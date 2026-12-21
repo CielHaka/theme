@@ -889,13 +889,6 @@
     },
     dialogueHighlight: 'always', readingProgress: true, readingStats: true, autoSaveProfile: true,
     splitModeColors: true, modeColors: { light: null, dark: null },
-    btnStyle: {
-      enabled: false,
-      topbar: { type: 'solid', c1: '', c2: '', deg: 135, icon: '' },
-      input:  { type: 'solid', c1: '', c2: '', deg: 135, icon: '' },
-      turn:   { type: 'solid', c1: '', c2: '', deg: 135, icon: '' },
-      runSeparate: false, runC1: '', runC2: ''
-    },
     fabOpacity: 0.90
   };
 
@@ -957,10 +950,6 @@
   if (!['off', 'mobile', 'both'].includes(CFG.scrubberMode)) CFG.scrubberMode = CFG.showMobileScrubber ? 'mobile' : 'off';
   if (!['always', 'zen', 'off'].includes(CFG.dialogueHighlight)) CFG.dialogueHighlight = 'always';
   if (!CFG.modeColors || typeof CFG.modeColors !== 'object') CFG.modeColors = { light: null, dark: null };
-  if (!CFG.btnStyle || typeof CFG.btnStyle !== 'object') CFG.btnStyle = JSON.parse(JSON.stringify(DEFAULT_CFG.btnStyle));
-  for (const grp of ['topbar', 'input', 'turn']) {
-    if (!CFG.btnStyle[grp] || typeof CFG.btnStyle[grp] !== 'object') CFG.btnStyle[grp] = { type: 'solid', c1: '', c2: '', deg: 135, icon: '' };
-  }
   CFG.fabOpacity = clamp(typeof CFG.fabOpacity === 'number' ? CFG.fabOpacity : 0.90, 0.2, 1);
   CFG.codeFontScale = clamp(typeof CFG.codeFontScale === 'number' ? CFG.codeFontScale : 0.80, 0.65, 1);
 
@@ -978,7 +967,6 @@
     opacity: CFG.opacity, bgOpacity: CFG.bgOpacity, bgDim: CFG.bgDim, bgBlur: CFG.bgBlur,
     emphStyle: CFG.emphStyle, partStyle: JSON.parse(JSON.stringify(CFG.partStyle || DEFAULT_CFG.partStyle)),
     bodyFont: CFG.bodyFont, headFont: CFG.headFont, codeFont: CFG.codeFont,
-    btnStyle: JSON.parse(JSON.stringify(CFG.btnStyle || DEFAULT_CFG.btnStyle)),
     modeColors: JSON.parse(JSON.stringify(CFG.modeColors || { light: null, dark: null }))
   });
   function saveLookSnapshot(label = '') {
@@ -3090,24 +3078,24 @@
 
       #grim-hub-menu {
         position: fixed !important; z-index: 2147483642 !important;
-        width: ${T.hubW || 'min(368px, calc(100vw - 18px))'} !important; box-sizing: border-box !important;
+        width: ${T.hubW || 'min(304px, calc(100vw - 24px))'} !important; box-sizing: border-box !important;
         background: ${T.uiBg} !important; border: ${T.uiBdr} !important; ${T.uiOutline ? `outline: ${T.uiOutline} !important;` : ''}
-        border-radius: ${T.uiRad} !important; padding: ${T.uiCoverPad || '10px'} !important;
+        border-radius: ${T.uiRad} !important; padding: 7px !important;
         box-shadow: ${T.uiShadow} !important; color: ${T.uiText} !important; font-family: var(--font-ui) !important;
         display: none !important; flex-direction: column !important;
       }
       #grim-hub-menu.is-open { display: flex !important; }
-      .grim-hub-page { display: flex !important; flex-direction: column !important; gap: 7px !important; }
+      .grim-hub-page { display: flex !important; flex-direction: column !important; gap: 5px !important; }
       .grim-hub-head {
-        display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 6px !important;
-        padding: 6px 10px !important; background: ${T.uiHeadBg} !important; border: ${T.uiHeadBdr} !important;
+        display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 4px !important;
+        padding: 4px 7px !important; background: ${T.uiHeadBg} !important; border: ${T.uiHeadBdr} !important;
         border-radius: ${T.uiHeadRad} !important; ${T.uiHeadShadow ? `box-shadow: ${T.uiHeadShadow} !important;` : ''} color: ${T.uiHeadText} !important;
       }
-      .grim-hub-brand { display: inline-flex !important; align-items: center !important; gap: 5px !important; font-family: ${T.uiHeadFont || 'var(--font-code)'} !important; font-size: ${T.uiHeadSize || '11.5px'} !important; font-weight: 900 !important; color: ${T.uiHeadText} !important; }
-      .grim-hub-grid { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 7px 6px !important; }
+      .grim-hub-brand { display: inline-flex !important; align-items: center !important; gap: 4px !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; font-family: ${T.uiHeadFont || 'var(--font-code)'} !important; font-size: 10.5px !important; font-weight: 900 !important; color: ${T.uiHeadText} !important; }
+      .grim-hub-grid { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 4px !important; }
       .grim-hub-tile {
         display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important;
-        gap: 4px !important; padding: 7px 2px 6px 2px !important;
+        gap: 2.5px !important; padding: 5px 2px 4px 2px !important;
         background: ${T.hubTileBg} !important; color: ${T.uiText} !important;
         border: ${T.hubTileBdr} !important; border-radius: ${T.hubTileRad} !important;
         box-shadow: ${T.hubTileShadow} !important; cursor: pointer !important; transition: transform 0.08s ease !important;
@@ -3115,27 +3103,27 @@
       .grim-hub-tile:hover { background: ${T.hubTileHoverBg} !important; border-color: ${T.hubTileHoverBdr} !important; }
       .grim-hub-tile:active { transform: translateY(1.5px) !important; }
       .grim-hub-ic {
-        width: 30px !important; height: 30px !important; border-radius: ${T.hubIcRad} !important;
+        width: 24px !important; height: 24px !important; border-radius: ${T.hubIcRad} !important;
         display: inline-flex !important; align-items: center !important; justify-content: center !important;
-        background: ${T.hubIcBg} !important; border: 1.5px solid ${T.hubIcBdr} !important; color: ${T.hubIcCol} !important;
+        background: ${T.hubIcBg} !important; border: 1.4px solid ${T.hubIcBdr} !important; color: ${T.hubIcCol} !important;
       }
-      .grim-hub-ic svg { width: 16px !important; height: 16px !important; stroke: currentColor !important; fill: none !important; stroke-width: 2 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
+      .grim-hub-ic svg { width: 13.5px !important; height: 13.5px !important; stroke: currentColor !important; fill: none !important; stroke-width: 2 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
       .grim-hub-tile.is-on { border-color: ${T.hubTileOnBdr} !important; background: ${T.hubTileOnBg} !important; }
       .grim-hub-tile.is-on .grim-hub-ic { background: ${T.hubIcOnBg} !important; color: ${T.hubIcOnCol} !important; border-color: ${T.hubTileOnBdr} !important; }
       .grim-hub-tile.is-on .grim-hub-lbl { color: ${T.hubTileOnText} !important; }
       .grim-hub-tile.is-pip-on .grim-hub-ic { background: #16A34A !important; color: #FFFFFF !important; border-color: #86EFAC !important; }
-      .grim-hub-lbl { font-family: var(--font-ui) !important; font-size: 9.8px !important; font-weight: 800 !important; color: ${T.uiText} !important; text-align: center !important; line-height: 1.2 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; max-width: 100% !important; }
+      .grim-hub-lbl { font-family: var(--font-ui) !important; font-size: 9px !important; font-weight: 800 !important; color: ${T.uiText} !important; text-align: center !important; line-height: 1.15 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; max-width: 100% !important; }
       .grim-hub-foot {
-        display: flex !important; align-items: center !important; justify-content: space-between !important;
-        padding: 4px 10px !important; background: ${T.hubFootBg} !important; border: 1.5px solid ${T.uiLine} !important; border-radius: ${T.uiBtnRad} !important;
-        font-family: var(--font-code) !important; font-size: 9.5px !important; font-weight: 800 !important; color: ${T.uiMuted} !important;
+        display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 6px !important;
+        padding: 3px 7px !important; background: ${T.hubFootBg} !important; border: 1.2px solid ${T.uiLine} !important; border-radius: ${T.uiBtnRad} !important;
+        font-family: var(--font-code) !important; font-size: 8.8px !important; font-weight: 800 !important; color: ${T.uiMuted} !important;
       }
-      .grim-hub-nav { display: inline-flex !important; align-items: center !important; gap: 4px !important; }
+      .grim-hub-nav { display: inline-flex !important; align-items: center !important; gap: 3px !important; flex: none !important; }
       .grim-hub-pill {
         display: inline-flex !important; align-items: center !important; gap: 2px !important;
-        padding: 3px 8px !important; border-radius: ${T.uiBtnRad} !important;
-        background: ${T.hubNavPillBg} !important; border: 1.5px solid ${T.hubNavPillBdr} !important; color: ${T.hubNavPillText} !important;
-        font-family: var(--font-code) !important; font-size: 9.5px !important; font-weight: 900 !important; cursor: pointer !important;
+        padding: 2px 6px !important; border-radius: ${T.uiBtnRad} !important;
+        background: ${T.hubNavPillBg} !important; border: 1.3px solid ${T.hubNavPillBdr} !important; color: ${T.hubNavPillText} !important;
+        font-family: var(--font-code) !important; font-size: 8.8px !important; font-weight: 900 !important; cursor: pointer !important;
       }
       .grim-hub-pill:hover { background: ${T.uiBtnOnBg} !important; color: ${T.uiBtnOnText} !important; }
 
@@ -3535,7 +3523,7 @@
       qaFabBg: rgba(P.bgCard, clamp(op + 0.22, 0.52, 0.92)), qaFabText: P.acc, qaBadgeBg: P.acc, qaBadgeRad: '999px',
       fabSize: '44px', fabRad: '12px 6px 12px 6px', fabBg: rgba(P.bgCard, 0.88), fabBgImg: svg.bookFabSVG, fabBgSize: '32px 32px',
       fabBdr: `2px solid ${bookGold}`, fabShadow: '0 5px 14px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(255,255,255,0.2)',
-      hubW: 'min(352px, calc(100vw - 18px))', hubTileBg: bookPageCard, hubTileRad: '9px', hubTileBdr: `1.5px solid ${bookLine}`, hubTileShadow: 'none',
+      hubW: 'min(298px, calc(100vw - 24px))', hubTileBg: bookPageCard, hubTileRad: '9px', hubTileBdr: `1.5px solid ${bookLine}`, hubTileShadow: 'none',
       hubTileHoverBg: rgba(P.pri, 0.18), hubTileHoverBdr: P.acc, hubTileOnBg: rgba(P.pri, P.dark ? 0.30 : 0.22), hubTileOnBdr: P.acc, hubTileOnText: P.boldCol,
       hubIcBg: bookPage, hubIcBdr: bookLine, hubIcCol: P.acc, hubIcRad: '8px', hubIcOnBg: P.pri, hubIcOnCol: P.headerText,
       hubFootBg: rgba(P.pri, 0.08), hubNavPillBg: bookPage, hubNavPillText: P.boldCol, hubNavPillBdr: bookLine,
@@ -3649,8 +3637,9 @@
         background: ${bookPage} !important; background-image: repeating-linear-gradient(to bottom, transparent 0 25px, ${rgba(P.pri, 0.06)} 25px 26px) !important;
         border: 2px solid ${bookLeatherEdge} !important; border-radius: 4px !important; box-shadow: inset 8px 0 12px -8px rgba(0,0,0,0.38) !important;
       }
-      .grim-hub-page { padding: 9px 9px 7px 9px !important; gap: 8px !important; }
-      .grim-hub-head { padding: 0 0 6px 0 !important; background: transparent !important; border: none !important; border-bottom: 1.5px dashed ${bookLine} !important; }
+      #grim-hub-menu { padding: 5px 5px 5px 11px !important; }
+      .grim-hub-page { padding: 6px 7px 5px 7px !important; gap: 5px !important; }
+      .grim-hub-head { padding: 0 0 4px 0 !important; background: transparent !important; border: none !important; border-bottom: 1.5px dashed ${bookLine} !important; }
       .grim-page-head { border-bottom: 2px solid ${bookLine} !important; }
       .grim-page-body { padding: 9px !important; gap: 9px !important; }
       .grim-page-foot { padding: 7px 9px !important; background: ${rgba(P.pri, 0.08)} !important; }
@@ -4264,7 +4253,7 @@
         cursor: pointer !important; white-space: nowrap !important; transition: all 0.14s ease !important;
       }
       html[data-grim-layout="pc"] .grim-top-tabs {
-        display: grid !important; grid-template-columns: repeat(7, minmax(0, 1fr)) !important; overflow: visible !important;
+        display: grid !important; grid-template-columns: repeat(6, minmax(0, 1fr)) !important; overflow: visible !important;
       }
       html[data-grim-layout="pc"] .grim-tabs-nav { display: none !important; }
       html[data-grim-layout="pc"] .grim-top-tab { padding: 6px 4px !important; font-size: 11px !important; }
@@ -4277,24 +4266,25 @@
       html[data-grim-layout="pc"] .grim-pc-2col { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 9px !important; align-items: start !important; }
       html[data-grim-layout="mobile"] .grim-pc-2col { display: flex !important; flex-direction: column !important; gap: 9px !important; }
 
-      /* 5. Quick Hub thích ứng: PC dạng lưới nổi · Mobile dạng Bottom Sheet vùng ngón cái */
+      /* 5. Quick Hub (HUD) nhỏ gọn thích ứng PC & Mobile */
       html[data-grim-layout="mobile"] #grim-hub-menu {
-        left: 6px !important; right: 6px !important; top: auto !important;
-        bottom: calc(6px + env(safe-area-inset-bottom, 0px)) !important;
-        width: auto !important; max-width: none !important;
-        border-radius: 16px 16px 10px 10px !important;
-        max-height: min(76dvh, 540px) !important;
+        left: 50% !important; right: auto !important; top: auto !important;
+        transform: translateX(-50%) !important;
+        bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+        width: min(326px, calc(100vw - 16px)) !important; max-width: calc(100vw - 16px) !important;
+        border-radius: 14px 14px 10px 10px !important;
+        max-height: min(64dvh, 420px) !important;
       }
       html[data-grim-layout="mobile"] #grim-hub-menu .grim-hub-page { overflow-y: auto !important; }
       .grim-hub-sec-lbl {
         display: flex !important; align-items: center !important; justify-content: space-between !important;
-        font-family: var(--font-code) !important; font-size: 9.5px !important; font-weight: 800 !important;
-        letter-spacing: 0.06em !important; text-transform: uppercase !important; opacity: 0.78 !important;
-        color: ${P.muted} !important; margin-top: 2px !important;
+        font-family: var(--font-code) !important; font-size: 8.8px !important; font-weight: 800 !important;
+        letter-spacing: 0.05em !important; text-transform: uppercase !important; opacity: 0.78 !important;
+        color: ${P.muted} !important; margin-top: 1px !important;
       }
-      .grim-hub-pins { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 5px !important; }
-      html[data-grim-ctrl="large"] .grim-hub-tile,
-      html[data-grim-layout="mobile"] .grim-hub-tile { min-height: 54px !important; padding: 7px 3px !important; }
+      .grim-hub-pins { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 4px !important; }
+      html[data-grim-layout="mobile"] .grim-hub-tile { min-height: 44px !important; padding: 5px 2px !important; }
+      html[data-grim-ctrl="large"] .grim-hub-tile { min-height: 50px !important; padding: 6px 3px !important; }
       html[data-grim-layout="mobile"] .grim-btn { min-height: 36px !important; }
       html[data-grim-ctrl="large"] .grim-btn { min-height: 42px !important; font-size: 12px !important; }
 
@@ -4499,47 +4489,6 @@
       .grim-search-hit b { font-family: var(--font-code) !important; font-size: 10px !important; color: ${P.acc} !important; margin-right: 6px !important; }
       ms-chat-turn.grim-find-flash { outline: 2.5px solid ${P.acc} !important; outline-offset: 2px !important; border-radius: 10px !important; }
 
-      /* 13. Tô màu riêng từng nhóm nút (Giao diện nâng cao) */
-      ${(() => {
-        const bs = CFG.btnStyle;
-        if (!bs || !bs.enabled) return '';
-        const mkBg = g => {
-          if (!g || !g.c1) return '';
-          if (g.type === 'gradient' && g.c2) return `background: linear-gradient(${parseInt(g.deg, 10) || 135}deg, ${g.c1}, ${g.c2}) !important;`;
-          return `background: ${g.c1} !important;`;
-        };
-        const mkIc = g => (g && g.icon) ? `color: ${g.icon} !important; fill: ${g.icon} !important;` : '';
-        let outCss = '';
-        if (bs.topbar && (bs.topbar.c1 || bs.topbar.icon)) {
-          outCss += `
-            [data-pico-pc="topbar"] button:not([data-pico]):not(.run-button),
-            ms-header button:not([data-pico]):not(.run-button),
-            ms-toolbar button:not([data-pico]):not(.run-button) { ${mkBg(bs.topbar)} ${mkIc(bs.topbar)} border-radius: 10px !important; }
-            [data-pico-pc="topbar"] button:not([data-pico]) :is(mat-icon,.material-symbols-outlined,svg) { ${mkIc(bs.topbar)} }
-          `;
-        }
-        if (bs.input && (bs.input.c1 || bs.input.icon)) {
-          outCss += `
-            .prompt-box-container button:not([data-pico]):not(.run-button),
-            ms-prompt-input button:not([data-pico]):not(.run-button) { ${mkBg(bs.input)} ${mkIc(bs.input)} border-radius: 10px !important; }
-            .prompt-box-container button:not([data-pico]):not(.run-button) :is(mat-icon,.material-symbols-outlined,svg) { ${mkIc(bs.input)} }
-          `;
-        }
-        if (bs.turn && (bs.turn.c1 || bs.turn.icon)) {
-          outCss += `
-            .grim-turn-foot .grim-foot-btn, .grim-turn-head .grim-head-pill, #grim-tap-act .grim-head-pill { ${mkBg(bs.turn)} ${mkIc(bs.turn)} }
-            .grim-turn-head .grim-head-btn, #grim-tap-act .grim-head-btn { ${mkIc(bs.turn)} }
-          `;
-        }
-        if (bs.runSeparate && bs.runC1) {
-          const rBg = bs.runC2 ? `linear-gradient(135deg, ${bs.runC1}, ${bs.runC2})` : bs.runC1;
-          const rTxt = getLum(bs.runC1) > 0.48 ? '#18181B' : '#FFFFFF';
-          outCss += `
-            button.run-button, ms-run-button button { background: ${rBg} !important; color: ${rTxt} !important; }
-          `;
-        }
-        return outCss;
-      })()}
       ${safeUserCss ? '/* === USER CUSTOM CSS === */\n' + safeUserCss : ''}
     `;
   }
@@ -10307,7 +10256,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       document.querySelectorAll('.grim-turn-speaker, .grim-vn-cast').forEach(el => el.remove());
     }
     const brandEl = document.querySelector('#grim-hub-menu .grim-hub-brand');
-    if (brandEl) brandEl.textContent = '🎨 Cat Painting · ' + (SKIN_META[CFG.skin] || SKIN_META.grimoire).label;
+    if (brandEl) brandEl.textContent = '🎨 Cat Painting';
   }
 
   function switchSkin(nextSkin, skipSnapshot = false) {
@@ -11277,55 +11226,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
           )
         );
 
-        // Giao diện nâng cao: Tô màu riêng từng nhóm nút (đơn sắc / gradient + nút Run riêng)
-        const bs = CFG.btnStyle;
-        const mkBtnGrpEditor = (grpKey, grpTitle) => {
-          const g = bs[grpKey];
-          return h('div', { style: `padding:7px;border-radius:7px;border:1px dashed ${bookLine};margin-bottom:6px;` },
-            h('div', { style: 'display:flex;align-items:center;justify-content:space-between;font-size:10.5px;font-weight:800;margin-bottom:5px;' },
-              h('span', {}, grpTitle),
-              h('div', { style: 'display:flex;gap:4px;' },
-                h('button', { className: 'grim-btn' + (g.type !== 'gradient' ? ' on' : ''), type: 'button', style: 'padding:2px 6px;font-size:9.5px;', textContent: 'Đơn sắc', on: { click: () => { g.type = 'solid'; saveCfg(); refreshAll(); renderPage(); } } }),
-                h('button', { className: 'grim-btn' + (g.type === 'gradient' ? ' on' : ''), type: 'button', style: 'padding:2px 6px;font-size:9.5px;', textContent: 'Gradient', on: { click: () => { g.type = 'gradient'; if (!g.c1) g.c1 = P.pri; if (!g.c2) g.c2 = P.acc; saveCfg(); refreshAll(); renderPage(); } } }),
-                h('button', { className: 'grim-btn', type: 'button', style: 'padding:2px 6px;font-size:9.5px;', textContent: 'Xoá', on: { click: () => { g.c1 = ''; g.c2 = ''; g.icon = ''; saveCfg(); refreshAll(); renderPage(); } } })
-              )
-            ),
-            h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:10px;' },
-              h('label', { style: 'display:inline-flex;align-items:center;gap:4px;' }, 'Màu 1', h('input', { type: 'color', value: g.c1 || P.pri, on: { input: e => { g.c1 = e.target.value; bs.enabled = true; saveCfg(); refreshAll(); } } })),
-              g.type === 'gradient' ? h('label', { style: 'display:inline-flex;align-items:center;gap:4px;' }, 'Màu 2', h('input', { type: 'color', value: g.c2 || P.acc, on: { input: e => { g.c2 = e.target.value; bs.enabled = true; saveCfg(); refreshAll(); } } })) : null,
-              g.type === 'gradient' ? h('label', { style: 'display:inline-flex;align-items:center;gap:4px;' }, 'Góc', h('input', { type: 'number', className: 'grim-input', style: 'width:54px;padding:2px 5px;', min: 0, max: 360, value: g.deg || 135, on: { change: e => { g.deg = clamp(parseInt(e.target.value, 10) || 135, 0, 360); saveCfg(); refreshAll(); } } })) : null,
-              h('label', { style: 'display:inline-flex;align-items:center;gap:4px;' }, 'Icon', h('input', { type: 'color', value: g.icon || P.headerText, on: { input: e => { g.icon = e.target.value; bs.enabled = true; saveCfg(); refreshAll(); } } }))
-            )
-          );
-        };
-        const advBtnCard = h('details', { className: 'grim-card', id: 'grim-sec-btns' },
-          h('summary', { style: 'cursor:pointer;font-size:11px;font-weight:800;list-style:none;display:flex;align-items:center;justify-content:space-between;' },
-            h('span', {}, '🎛️ GIAO DIỆN NÂNG CAO · TÔ MÀU RIÊNG TỪNG NHÓM NÚT'),
-            h('span', { style: 'font-size:10px;opacity:0.75;' }, bs.enabled ? 'Đang BẬT ▾' : 'Mở ▾')
-          ),
-          h('div', { style: 'margin-top:8px;' },
-            h('label', { style: 'display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;cursor:pointer;margin-bottom:7px;' },
-              h('input', { type: 'checkbox', checked: !!bs.enabled, on: { change: e => { saveLookSnapshot('Đổi tô màu nút'); bs.enabled = e.target.checked; saveCfg(); refreshAll(); renderPage(); } } }),
-              'Bật tô màu riêng các nhóm nút'
-            ),
-            mkBtnGrpEditor('topbar', '📌 Nút thanh tiêu đề'),
-            mkBtnGrpEditor('input', '💬 Nút khung nhập'),
-            mkBtnGrpEditor('turn', '📑 Thanh thao tác tin nhắn'),
-            h('div', { style: `padding:7px;border-radius:7px;border:1px dashed ${bookLine};` },
-              h('label', { style: 'display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;cursor:pointer;margin-bottom:5px;' },
-                h('input', { type: 'checkbox', checked: !!bs.runSeparate, on: { change: e => { bs.runSeparate = e.target.checked; if (bs.runSeparate && !bs.runC1) bs.runC1 = P.acc; bs.enabled = true; saveCfg(); refreshAll(); renderPage(); } } }),
-                'Tách màu riêng cho nút GỬI (Run)'
-              ),
-              bs.runSeparate ? h('div', { style: 'display:flex;gap:10px;align-items:center;font-size:10px;' },
-                h('label', { style: 'display:inline-flex;align-items:center;gap:4px;' }, 'Run 1', h('input', { type: 'color', value: bs.runC1 || P.acc, on: { input: e => { bs.runC1 = e.target.value; saveCfg(); refreshAll(); } } })),
-                h('label', { style: 'display:inline-flex;align-items:center;gap:4px;' }, 'Run 2', h('input', { type: 'color', value: bs.runC2 || P.pri, on: { input: e => { bs.runC2 = e.target.value; saveCfg(); refreshAll(); } } })),
-                h('button', { className: 'grim-btn', type: 'button', style: 'padding:2px 6px;font-size:9.5px;', textContent: 'Đơn sắc', on: { click: () => { bs.runC2 = ''; saveCfg(); refreshAll(); renderPage(); } } })
-              ) : null
-            )
-          )
-        );
-
-        bodyBox.append(skinCard, layoutCard, advBtnCard);
+        bodyBox.append(skinCard, layoutCard);
       }
 
       if (activeTab === 'tab2') {
@@ -12359,7 +12260,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     const hubMenu = h('div', { id: 'grim-hub-menu', 'data-pico': '1', role: 'dialog', 'aria-label': 'Cat Painting Hub' },
       h('div', { className: 'grim-hub-page' },
         h('div', { className: 'grim-hub-head' },
-          h('span', { className: 'grim-hub-brand' }, '🎨 Cat Painting · ' + (SKIN_META[CFG.skin] || SKIN_META.grimoire).label),
+          h('span', { className: 'grim-hub-brand' }, '🎨 Cat Painting'),
           h('div', { className: 'grim-hub-nav' },
             h('button', { className: 'grim-hub-pill', type: 'button', title: 'Tìm trong truyện (Ctrl+Shift+F)', textContent: 'Tìm', on: { click: () => { closeHub(); openChatSearchBar(); } } }),
             h('button', { className: 'grim-hub-pill', type: 'button', title: 'Lên đầu truyện', textContent: '↑ Đầu', on: { click: () => { closeHub(); scrollChatEdge('top'); } } }),
@@ -12409,8 +12310,8 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
         hubMenu.style.removeProperty('top');
         return;
       }
-      const mw = hubMenu.offsetWidth || Math.min(368, window.innerWidth - 20);
-      const mh = hubMenu.offsetHeight || 320;
+      const mw = hubMenu.offsetWidth || Math.min(304, window.innerWidth - 24);
+      const mh = hubMenu.offsetHeight || 255;
       const fx = clamp(Math.round((window.innerWidth - mw) / 2), 10, Math.max(10, window.innerWidth - mw - 10));
       const fy = clamp(Math.round((window.innerHeight - mh) / 2), 10, Math.max(10, window.innerHeight - mh - 10));
       hubMenu.style.setProperty('left', fx + 'px', 'important');
