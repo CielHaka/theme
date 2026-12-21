@@ -836,7 +836,7 @@
   };
 
   // ==================== 6. CẤU HÌNH MẶC ĐỊNH (BẢN LITE) ====================
-  const LITE_HUB_PINS = ['zen', 'book', 'pip', 'turnNo', 'lag', 'full', 'qScrub', 'upd'];
+  const LITE_HUB_PINS = ['zen', 'book', 'pip', 'turnNo', 'lag', 'upd'];
   const DEFAULT_CFG = {
     skin: 'grimoire',
     theme: 'monotone-bw',
@@ -946,7 +946,9 @@
   }
   CFG.partStyle.quote.weight = Math.min(700, Math.max(400, parseInt(CFG.partStyle.quote.weight, 10) || 600));
   if (!['slim', 'mini', 'standard'].includes(CFG.pipSize)) CFG.pipSize = 'slim';
-  if (!Array.isArray(CFG.pinnedHubLite) || !CFG.pinnedHubLite.length) CFG.pinnedHubLite = LITE_HUB_PINS.slice();
+  if (!Array.isArray(CFG.pinnedHubLite)) CFG.pinnedHubLite = LITE_HUB_PINS.slice();
+  CFG.pinnedHubLite = CFG.pinnedHubLite.filter(k => LITE_HUB_PINS.includes(k));
+  if (!CFG.pinnedHubLite.length) CFG.pinnedHubLite = LITE_HUB_PINS.slice();
   if (!['off', 'mobile', 'both'].includes(CFG.scrubberMode)) CFG.scrubberMode = CFG.showMobileScrubber ? 'mobile' : 'off';
   if (!['always', 'zen', 'off'].includes(CFG.dialogueHighlight)) CFG.dialogueHighlight = 'always';
   if (!CFG.modeColors || typeof CFG.modeColors !== 'object') CFG.modeColors = { light: null, dark: null };
@@ -3077,8 +3079,9 @@
       [data-grim-pg-hidden="1"] { display: none !important; }
 
       #grim-hub-menu {
-        position: fixed !important; z-index: 2147483642 !important;
-        width: ${T.hubW || 'min(304px, calc(100vw - 24px))'} !important; box-sizing: border-box !important;
+        position: fixed !important; left: 50% !important; top: 50% !important; right: auto !important; bottom: auto !important;
+        transform: translate(-50%, -50%) !important; z-index: 2147483642 !important;
+        width: ${T.hubW || 'min(304px, calc(100vw - 24px))'} !important; max-height: min(80dvh, 460px) !important; box-sizing: border-box !important;
         background: ${T.uiBg} !important; border: ${T.uiBdr} !important; ${T.uiOutline ? `outline: ${T.uiOutline} !important;` : ''}
         border-radius: ${T.uiRad} !important; padding: 7px !important;
         box-shadow: ${T.uiShadow} !important; color: ${T.uiText} !important; font-family: var(--font-ui) !important;
@@ -4266,23 +4269,21 @@
       html[data-grim-layout="pc"] .grim-pc-2col { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 9px !important; align-items: start !important; }
       html[data-grim-layout="mobile"] .grim-pc-2col { display: flex !important; flex-direction: column !important; gap: 9px !important; }
 
-      /* 5. Quick Hub (HUD) nhỏ gọn thích ứng PC & Mobile */
+      /* 5. Quick Hub (HUD) nhỏ gọn căn giữa màn hình cho cả PC & Mobile */
       html[data-grim-layout="mobile"] #grim-hub-menu {
-        left: 50% !important; right: auto !important; top: auto !important;
-        transform: translateX(-50%) !important;
-        bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;
-        width: min(326px, calc(100vw - 16px)) !important; max-width: calc(100vw - 16px) !important;
-        border-radius: 14px 14px 10px 10px !important;
-        max-height: min(64dvh, 420px) !important;
+        left: 50% !important; top: 50% !important; right: auto !important; bottom: auto !important;
+        transform: translate(-50%, -50%) !important;
+        width: min(312px, calc(100vw - 24px)) !important; max-width: calc(100vw - 24px) !important;
+        max-height: min(74dvh, 430px) !important;
       }
-      html[data-grim-layout="mobile"] #grim-hub-menu .grim-hub-page { overflow-y: auto !important; }
+      #grim-hub-menu .grim-hub-page { overflow-y: auto !important; }
       .grim-hub-sec-lbl {
         display: flex !important; align-items: center !important; justify-content: space-between !important;
         font-family: var(--font-code) !important; font-size: 8.8px !important; font-weight: 800 !important;
         letter-spacing: 0.05em !important; text-transform: uppercase !important; opacity: 0.78 !important;
         color: ${P.muted} !important; margin-top: 1px !important;
       }
-      .grim-hub-pins { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 4px !important; }
+      .grim-hub-pins { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 4px !important; }
       html[data-grim-layout="mobile"] .grim-hub-tile { min-height: 44px !important; padding: 5px 2px !important; }
       html[data-grim-ctrl="large"] .grim-hub-tile { min-height: 50px !important; padding: 6px 3px !important; }
       html[data-grim-layout="mobile"] .grim-btn { min-height: 36px !important; }
@@ -12178,8 +12179,6 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       pip:    { ico: 'pip',    lbl: 'Giữ phiên',   tip: 'Mở cửa sổ Mèo PiP giữ phiên chạy nền', toggle: true,  fn: togglePiP },
       turnNo: { ico: 'turnNo', lbl: 'Số đếm chat', tip: 'Bật/tắt bộ đếm số phản hồi (No.)', toggle: true,  fn: () => { CFG.showTurnNo = !CFG.showTurnNo; saveCfg(); refreshAll(); scanPage(true); updateHubTileStates(); showToast(CFG.showTurnNo ? 'Đã bật số đếm chat.' : 'Đã tắt số đếm chat.'); } },
       lag:    { ico: 'lag',    lbl: 'Gọn luồng',   tip: 'Bật/tắt Gọn luồng chống lag', toggle: true,  fn: () => { const next = !(CFG.antiLag || antiLagSessionAuto); CFG.antiLag = next; antiLagSessionAuto = false; antiLagUserDisabled = !next; antiLagExtra = 0; antiLagTempAll = false; saveCfg(); applyAntiLag(); updateHubTileStates(); showToast(next ? `Đã gọn luồng, giữ ${CFG.antiLagKeep} tin mới nhất.` : 'Đã tắt Gọn luồng.'); } },
-      full:   { ico: 'full',   lbl: 'Toàn cảnh',   tip: 'Bật/tắt Toàn màn hình', toggle: true,  fn: toggleFullscreen },
-      qScrub: { ico: 'qScrub', lbl: 'Thanh trượt', tip: 'Đổi chế độ Thanh trượt hội thoại', toggle: true,  fn: () => { const seq = ['off', 'mobile', 'both']; CFG.scrubberMode = seq[(seq.indexOf(CFG.scrubberMode) + 1) % 3]; CFG.showMobileScrubber = CFG.scrubberMode !== 'off'; saveCfg(); ensureMobileScrubber(); updateHubTileStates(); showToast(`Thanh trượt: ${CFG.scrubberMode}`); } },
       upd:    { ico: 'upd',    lbl: 'Cập nhật',    tip: 'Kiểm tra bản Cat Painting mới từ GitHub', toggle: false, fn: () => checkGrimUpdate(false) }
     };
 
@@ -12199,7 +12198,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     const renderPinnedRow = () => {
       pinRow.replaceChildren();
       const ids = (Array.isArray(CFG.pinnedHubLite) ? CFG.pinnedHubLite : LITE_HUB_PINS).filter(k => HUB_CATALOG[k]);
-      const cols = ids.length <= 3 ? Math.max(2, ids.length) : 4;
+      const cols = ids.length <= 2 ? 2 : (ids.length === 4 ? 4 : 3);
       pinRow.style.setProperty('grid-template-columns', `repeat(${cols}, minmax(0, 1fr))`, 'important');
       ids.forEach(k => {
         const it = HUB_CATALOG[k];
@@ -12239,8 +12238,8 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
             ),
             h('div', { className: 'grim-page-body' },
               h('div', { style: 'display:flex;gap:5px;' },
-                h('button', { className: 'grim-btn', type: 'button', style: 'flex:1;font-size:10.5px;', textContent: 'Hiện đủ 8 nút', on: { click: () => { keys.forEach(k => cur.add(k)); draw(); } } }),
-                h('button', { className: 'grim-btn', type: 'button', style: 'flex:1;font-size:10.5px;', textContent: 'Rút gọn 4 nút', on: { click: () => { cur.clear(); ['zen', 'book', 'pip', 'turnNo'].forEach(k => cur.add(k)); draw(); } } })
+                h('button', { className: 'grim-btn', type: 'button', style: 'flex:1;font-size:10.5px;', textContent: 'Hiện đủ 6 nút', on: { click: () => { keys.forEach(k => cur.add(k)); draw(); } } }),
+                h('button', { className: 'grim-btn', type: 'button', style: 'flex:1;font-size:10.5px;', textContent: 'Rút gọn 3 nút', on: { click: () => { cur.clear(); ['zen', 'book', 'pip'].forEach(k => cur.add(k)); draw(); } } })
               ),
               list
             ),
@@ -12305,25 +12304,16 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       hubMenu.classList.remove('is-open');
     }
     function placeHub() {
-      if (getEffectiveLayout() === 'mobile') {
-        hubMenu.style.removeProperty('left');
-        hubMenu.style.removeProperty('top');
-        return;
-      }
-      const mw = hubMenu.offsetWidth || Math.min(304, window.innerWidth - 24);
-      const mh = hubMenu.offsetHeight || 255;
-      const fx = clamp(Math.round((window.innerWidth - mw) / 2), 10, Math.max(10, window.innerWidth - mw - 10));
-      const fy = clamp(Math.round((window.innerHeight - mh) / 2), 10, Math.max(10, window.innerHeight - mh - 10));
-      hubMenu.style.setProperty('left', fx + 'px', 'important');
-      hubMenu.style.setProperty('top', fy + 'px', 'important');
+      hubMenu.style.removeProperty('left');
+      hubMenu.style.removeProperty('top');
+      hubMenu.style.removeProperty('right');
+      hubMenu.style.removeProperty('bottom');
     }
 
     window.__grimUpdateHubStates = () => {
       if (hubTiles.zen) hubTiles.zen.classList.toggle('is-on', !!CFG.zenMode);
-      if (hubTiles.full) hubTiles.full.classList.toggle('is-on', isFullscreenActive());
       if (hubTiles.lag) hubTiles.lag.classList.toggle('is-on', !!(CFG.antiLag || antiLagSessionAuto));
       if (hubTiles.pip) hubTiles.pip.classList.toggle('is-pip-on', isPiPActive());
-      if (hubTiles.qScrub) hubTiles.qScrub.classList.toggle('is-on', CFG.scrubberMode !== 'off');
       if (hubTiles.turnNo) hubTiles.turnNo.classList.toggle('is-on', !!CFG.showTurnNo);
     };
 
