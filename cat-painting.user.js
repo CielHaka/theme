@@ -4229,12 +4229,13 @@
       }
       #grim-run-launch svg, #grim-prompt-compact-btn svg { width: 15px !important; height: 15px !important; stroke: currentColor !important; fill: none !important; stroke-width: 2.1 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
 
-      /* === v1.2: THU GỌN Ô NHẬP THÀNH 1 THANH NGANG CAO NGANG NÚT RUN === */
+      /* === v1.2: THU GỌN Ô NHẬP THÀNH 1 THANH NGANG PILL CAO NGANG NÚT RUN (VẪN NHẬP PROMPT TRỰC TIẾP) === */
       html[data-grim-compact-prompt="1"] .prompt-box-container,
       html[data-grim-compact-prompt="1"] ms-prompt-input:not(:has(.prompt-box-container)),
       html[data-grim-compact-prompt="1"] .prompt-input-wrapper:not(:has(.prompt-box-container)) {
-        padding: 4px 8px !important; margin: 4px auto !important; min-height: 40px !important;
-        border-radius: 14px !important; background-image: none !important;
+        padding: 4px 6px 4px 8px !important; margin: 4px auto !important; min-height: 44px !important; height: auto !important;
+        border-radius: 999px !important; outline: none !important; background-image: none !important;
+        display: flex !important; align-items: center !important;
       }
       html[data-grim-compact-prompt="1"] .prompt-box-container::before,
       html[data-grim-compact-prompt="1"] .prompt-box-container::after,
@@ -4248,21 +4249,48 @@
       }
       html[data-grim-compact-prompt="1"] [data-grim-p-lca="1"] {
         display: flex !important; flex-direction: row !important; align-items: center !important;
-        flex-wrap: nowrap !important; gap: 6px !important; min-height: 34px !important; padding: 0 !important; margin: 0 !important;
+        flex-wrap: nowrap !important; gap: 6px !important; width: 100% !important; min-width: 0 !important;
+        min-height: 36px !important; padding: 0 !important; margin: 0 !important;
+      }
+      html[data-grim-compact-prompt="1"] [data-grim-p-unwrap="1"] {
+        display: contents !important;
+      }
+      html[data-grim-compact-prompt="1"] [data-grim-p-add="1"] {
+        order: -2 !important; flex: 0 0 auto !important; display: inline-flex !important;
+        align-items: center !important; justify-content: center !important; margin: 0 !important; padding: 0 !important;
       }
       html[data-grim-compact-prompt="1"] [data-grim-p-ta-branch="1"] {
-        flex: 1 1 0 !important; min-width: 0 !important; display: flex !important; align-items: center !important;
-        padding: 0 !important; margin: 0 !important; min-height: 32px !important; max-height: 36px !important; overflow: hidden !important;
+        order: 0 !important; flex: 1 1 0 !important; min-width: 0 !important; width: 100% !important;
+        display: flex !important; align-items: center !important;
+        padding: 0 !important; margin: 0 !important; min-height: 34px !important; max-height: 36px !important;
       }
-      html[data-grim-compact-prompt="1"] [data-grim-p-ta-branch="1"] textarea {
-        height: 32px !important; min-height: 32px !important; max-height: 34px !important;
-        line-height: 22px !important; padding: 5px 6px !important; margin: 0 !important;
-        overflow-y: auto !important; resize: none !important; box-sizing: border-box !important;
+      html[data-grim-compact-prompt="1"] [data-grim-p-ta-chain="1"] {
+        display: flex !important; align-items: center !important; flex: 1 1 0 !important;
+        width: 100% !important; min-width: 0 !important; min-height: 34px !important; max-height: 36px !important;
+        padding: 0 !important; margin: 0 !important; border: none !important; background: transparent !important;
+      }
+      html[data-grim-compact-prompt="1"] [data-grim-p-ta="1"] {
+        display: block !important; visibility: visible !important; opacity: 1 !important; pointer-events: auto !important;
+        width: 100% !important; min-width: 0 !important; height: 34px !important; min-height: 34px !important; max-height: 34px !important;
+        line-height: 24px !important; padding: 5px 8px !important; margin: 0 !important;
+        overflow-x: hidden !important; overflow-y: auto !important; resize: none !important;
+        box-sizing: border-box !important; font-size: 14px !important;
       }
       html[data-grim-compact-prompt="1"] [data-grim-p-run-branch="1"] {
-        flex: 0 0 auto !important; width: auto !important; display: inline-flex !important;
+        order: 2 !important; flex: 0 0 auto !important; width: auto !important; display: inline-flex !important;
         align-items: center !important; justify-content: flex-end !important; gap: 4px !important;
         padding: 0 !important; margin: 0 !important;
+      }
+      html[data-grim-compact-prompt="1"] [data-grim-p-run-branch="1"] button.run-button,
+      html[data-grim-compact-prompt="1"] [data-grim-p-run-branch="1"] ms-run-button button,
+      html[data-grim-compact-prompt="1"] button.run-button,
+      html[data-grim-compact-prompt="1"] ms-run-button button {
+        height: 34px !important; min-height: 34px !important; padding: 0 12px !important;
+        border-radius: 999px !important; margin: 0 !important;
+      }
+      html[data-grim-compact-prompt="1"] #grim-prompt-compact-btn,
+      html[data-grim-compact-prompt="1"] #grim-run-launch {
+        width: 30px !important; height: 30px !important; border-radius: 999px !important; margin: 0 !important;
       }
       html[data-grim-compact-prompt="1"] [data-grim-p-aux="1"] { display: none !important; }
       html[data-grim-zen="1"] #grim-top-launch,
@@ -7509,69 +7537,8 @@
 
     const runHost = runBtn.closest('ms-run-button') || runBtn;
     const runParent = runHost.parentElement;
-    const ta = promptRoot.querySelector('textarea:not([data-pico])');
 
-    // Gắn dấu LCA để CSS thu gọn ô nhập thành đúng 1 hàng ngang ngang nút Run
-    if (ta && runParent) {
-      let lca = ta.parentElement;
-      while (lca && lca !== promptRoot && !lca.contains(runHost)) lca = lca.parentElement;
-      if (lca && lca.contains(ta) && lca.contains(runHost)) {
-        promptRoot.querySelectorAll('[data-grim-p-lca], [data-grim-p-ta-branch], [data-grim-p-run-branch], [data-grim-p-aux]').forEach(el => {
-          el.removeAttribute('data-grim-p-lca');
-          el.removeAttribute('data-grim-p-ta-branch');
-          el.removeAttribute('data-grim-p-run-branch');
-          el.removeAttribute('data-grim-p-aux');
-        });
-        lca.setAttribute('data-grim-p-lca', '1');
-        let taBranch = ta;
-        while (taBranch.parentElement && taBranch.parentElement !== lca) taBranch = taBranch.parentElement;
-        let runBranch = runHost;
-        while (runBranch.parentElement && runBranch.parentElement !== lca) runBranch = runBranch.parentElement;
-
-        if (taBranch !== runBranch) {
-          taBranch.setAttribute('data-grim-p-ta-branch', '1');
-          runBranch.setAttribute('data-grim-p-run-branch', '1');
-          Array.from(lca.children).forEach(ch => {
-            if (ch !== taBranch && ch !== runBranch) ch.setAttribute('data-grim-p-aux', '1');
-          });
-          // Ẩn các nút phụ dọc theo nhánh chứa nút Run (giữ lại nút Run, nút thu gọn & nút mở bảng cạnh Run)
-          let cur = runHost;
-          while (cur && cur !== lca) {
-            const p = cur.parentElement;
-            if (p) {
-              Array.from(p.children).forEach(sib => {
-                if (sib === cur) return;
-                if (sib.id === 'grim-prompt-compact-btn' || sib.id === 'grim-run-launch') return;
-                if (sib.querySelector && sib.querySelector('#grim-prompt-compact-btn, #grim-run-launch, button.run-button, ms-run-button')) return;
-                sib.setAttribute('data-grim-p-aux', '1');
-              });
-            }
-            cur = p;
-          }
-          // Ẩn nút phụ bên trong nhánh textarea (trừ chính vùng chứa textarea)
-          let tcur = ta;
-          while (tcur && tcur !== taBranch) {
-            const p = tcur.parentElement;
-            if (p) {
-              Array.from(p.children).forEach(sib => {
-                if (sib !== tcur && !sib.contains(ta)) sib.setAttribute('data-grim-p-aux', '1');
-              });
-            }
-            tcur = p;
-          }
-        } else {
-          // Trường hợp textarea và runHost đã chung 1 hàng sẵn
-          taBranch.setAttribute('data-grim-p-lca', '1');
-          Array.from(taBranch.children).forEach(ch => {
-            if (ch.contains(ta)) ch.setAttribute('data-grim-p-ta-branch', '1');
-            else if (ch === runHost || ch.contains(runHost) || ch.id === 'grim-prompt-compact-btn' || ch.id === 'grim-run-launch') ch.setAttribute('data-grim-p-run-branch', '1');
-            else ch.setAttribute('data-grim-p-aux', '1');
-          });
-        }
-      }
-    }
-
-    // Nút thu gọn / mở rộng ô nhập đặt ngay cạnh nút Run
+    // 1. Nút thu gọn / mở rộng ô nhập đặt ngay cạnh nút Run (tạo trước để không bị đánh dấu ẩn)
     if (runParent) {
       let cBtn = document.getElementById('grim-prompt-compact-btn');
       if (!cBtn) {
@@ -7588,6 +7555,166 @@
         runParent.insertBefore(cBtn, runHost);
       }
     }
+
+    // 2. Tìm đúng ô nhập prompt thật (bỏ qua cdk-textarea-autosize-measurer ẩn của Angular)
+    const ta = promptRoot.querySelector('textarea:not([data-pico]):not(.cdk-textarea-autosize-measurer)')
+      || promptRoot.querySelector('[contenteditable="true"]:not([data-pico])');
+    if (!ta || !runParent) return true;
+
+    let lca = ta.parentElement;
+    while (lca && lca !== promptRoot && !lca.contains(runHost)) lca = lca.parentElement;
+    if (!lca || !lca.contains(ta) || !lca.contains(runHost)) return true;
+
+    // Tìm nút (+) thêm tệp/ảnh trong ô nhập để giữ lại gọn bên trái giống thanh mẫu
+    const findAddBtn = () => {
+      const direct = lca.querySelector('ms-add-chunk-menu, button[aria-label*="Insert" i], button[aria-label*="Add media" i], button[aria-label*="Attach" i], button[aria-label*="Upload" i]');
+      if (direct && !direct.closest('[data-pico]')) return direct;
+      const btns = Array.from(lca.querySelectorAll('button')).filter(b => !b.closest('[data-pico]') && b !== runBtn && !b.contains(runBtn));
+      return btns.find(b => /^(add|add_circle|add_circle_outline|\+)$/i.test((b.textContent || '').trim())) || null;
+    };
+    const addEl = findAddBtn();
+
+    // Xóa dấu cũ trên phạm vi promptRoot trước khi gắn lại chính xác
+    const MARK_ATTRS = ['data-grim-p-lca', 'data-grim-p-ta-branch', 'data-grim-p-ta-chain', 'data-grim-p-ta', 'data-grim-p-run-branch', 'data-grim-p-add', 'data-grim-p-unwrap', 'data-grim-p-aux'];
+    promptRoot.querySelectorAll(MARK_ATTRS.map(a => `[${a}]`).join(',')).forEach(el => {
+      MARK_ATTRS.forEach(a => el.removeAttribute(a));
+    });
+
+    // Bước lùi lên con trực tiếp của LCA cho 2 nhánh Textarea và Run
+    let taBranch = ta;
+    while (taBranch.parentElement && taBranch.parentElement !== lca) taBranch = taBranch.parentElement;
+    let runBranch = runHost;
+    while (runBranch.parentElement && runBranch.parentElement !== lca) runBranch = runBranch.parentElement;
+
+    const isKeepNode = el => (
+      !el || el === ta || el.contains(ta) ||
+      el === runHost || el.contains(runHost) ||
+      el.id === 'grim-prompt-compact-btn' || el.id === 'grim-run-launch' ||
+      (el.querySelector && !!el.querySelector('#grim-prompt-compact-btn, #grim-run-launch, button.run-button, ms-run-button')) ||
+      (addEl && (el === addEl || el.contains(addEl)))
+    );
+
+    lca.setAttribute('data-grim-p-lca', '1');
+    ta.setAttribute('data-grim-p-ta', '1');
+
+    if (taBranch !== runBranch) {
+      taBranch.setAttribute('data-grim-p-ta-branch', '1');
+      // Gắn chuỗi từ ta -> taBranch để đảm bảo chiều rộng 100% và chiều cao 1 dòng gọn
+      let tcur = ta.parentElement;
+      while (tcur && tcur !== lca) {
+        tcur.setAttribute('data-grim-p-ta-chain', '1');
+        tcur = tcur.parentElement;
+      }
+      // Ẩn các nút phụ nằm chung nhánh textarea (như nút xóa x) nhưng KHÔNG đụng tới chính textarea
+      let tWalk = ta;
+      while (tWalk && tWalk !== taBranch) {
+        const p = tWalk.parentElement;
+        if (p) {
+          Array.from(p.children).forEach(sib => {
+            if (sib !== tWalk && !sib.contains(ta)) sib.setAttribute('data-grim-p-aux', '1');
+          });
+        }
+        tWalk = p;
+      }
+
+      // Kiểm tra xem nút (+) có nằm trong runBranch hay là anh em trực tiếp của LCA
+      const addInRunBranch = !!(addEl && runBranch.contains(addEl) && !runHost.contains(addEl));
+      const canUnwrapRun = addInRunBranch && runBranch !== runHost && /^(DIV|SECTION|FORM|SPAN)$/.test(runBranch.tagName);
+
+      if (canUnwrapRun) {
+        // Dùng display:contents cho wrapper trung gian để (+), [textarea] và [nút gọn + Run] dàn trên 1 hàng ngang!
+        let addNode = addEl;
+        while (addNode.parentElement && addNode.parentElement !== runBranch) addNode = addNode.parentElement;
+        let runGroup = runHost;
+        while (runGroup.parentElement && runGroup.parentElement !== runBranch) runGroup = runGroup.parentElement;
+
+        if (addNode !== runGroup) {
+          runBranch.setAttribute('data-grim-p-unwrap', '1');
+          addNode.setAttribute('data-grim-p-add', '1');
+          runGroup.setAttribute('data-grim-p-run-branch', '1');
+          Array.from(runBranch.children).forEach(ch => {
+            if (ch !== addNode && ch !== runGroup && !isKeepNode(ch)) ch.setAttribute('data-grim-p-aux', '1');
+          });
+          // Ẩn nút phụ bên trong addNode (chỉ giữ nút +)
+          let aWalk = addEl;
+          while (aWalk && aWalk !== addNode) {
+            const p = aWalk.parentElement;
+            if (p) {
+              Array.from(p.children).forEach(sib => {
+                if (sib !== aWalk && !sib.contains(addEl)) sib.setAttribute('data-grim-p-aux', '1');
+              });
+            }
+            aWalk = p;
+          }
+          // Ẩn nút phụ bên trong runGroup (chỉ giữ Run, thu gọn, nút mở cạnh Run)
+          let rWalk = runHost;
+          while (rWalk && rWalk !== runGroup) {
+            const p = rWalk.parentElement;
+            if (p) {
+              Array.from(p.children).forEach(sib => {
+                if (sib !== rWalk && !isKeepNode(sib)) sib.setAttribute('data-grim-p-aux', '1');
+              });
+            }
+            rWalk = p;
+          }
+        } else {
+          runBranch.setAttribute('data-grim-p-run-branch', '1');
+          let rWalk = runHost;
+          while (rWalk && rWalk !== runBranch) {
+            const p = rWalk.parentElement;
+            if (p) {
+              Array.from(p.children).forEach(sib => {
+                if (sib !== rWalk && !isKeepNode(sib)) sib.setAttribute('data-grim-p-aux', '1');
+              });
+            }
+            rWalk = p;
+          }
+        }
+      } else {
+        runBranch.setAttribute('data-grim-p-run-branch', '1');
+        // Dừng tại runBranch (TUYỆT ĐỐI không leo lên lca để tránh ẩn nhầm taBranch!)
+        let rWalk = runHost;
+        while (rWalk && rWalk !== runBranch) {
+          const p = rWalk.parentElement;
+          if (p) {
+            Array.from(p.children).forEach(sib => {
+              if (sib !== rWalk && !isKeepNode(sib)) sib.setAttribute('data-grim-p-aux', '1');
+            });
+          }
+          rWalk = p;
+        }
+      }
+
+      // Ở cấp LCA: giữ taBranch, runBranch và nhánh chứa nút (+) nếu (+) nằm tách riêng
+      Array.from(lca.children).forEach(ch => {
+        if (ch === taBranch || ch === runBranch) return;
+        if (addEl && (ch === addEl || ch.contains(addEl))) {
+          ch.setAttribute('data-grim-p-add', '1');
+        } else if (!isKeepNode(ch)) {
+          ch.setAttribute('data-grim-p-aux', '1');
+        }
+      });
+    } else {
+      // Trường hợp textarea và runHost đã chung 1 hàng sẵn trong taBranch
+      taBranch.setAttribute('data-grim-p-lca', '1');
+      Array.from(taBranch.children).forEach(ch => {
+        if (ch === ta || ch.contains(ta)) {
+          ch.setAttribute('data-grim-p-ta-branch', '1');
+          let tcur = ta.parentElement;
+          while (tcur && tcur !== taBranch) {
+            tcur.setAttribute('data-grim-p-ta-chain', '1');
+            tcur = tcur.parentElement;
+          }
+        } else if (addEl && (ch === addEl || ch.contains(addEl)) && !ch.contains(runHost)) {
+          ch.setAttribute('data-grim-p-add', '1');
+        } else if (isKeepNode(ch)) {
+          ch.setAttribute('data-grim-p-run-branch', '1');
+        } else {
+          ch.setAttribute('data-grim-p-aux', '1');
+        }
+      });
+    }
+
     return true;
   }
 
