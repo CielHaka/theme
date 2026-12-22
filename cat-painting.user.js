@@ -2,10 +2,10 @@
 // @name         🎨 Cat Painting (Trang Trí & Đọc Truyện · 4-in-1)
 // @author       @Mèo-xù
 // @namespace    https://github.com/CielHaka/theme
-// @version      1.2
+// @version      1.2.1
 // @updateURL    https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
 // @downloadURL  https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
-// @description  Cat Painting v1.2 — Bản thuần Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 10 theme + Simple · Y2K Old Tech · Dreamcore), đổi vị trí nút mở (Thanh trên · Thanh bên · Cạnh Run · Nút nổi), thu gọn ô nhập 1 dòng, tắt nhanh Loading & Hiệu ứng cho máy yếu, Ảnh nền, Hồ sơ, Font & Màu chữ, Bộ đếm phản hồi, Đọc Truyện, Gọn luồng, Mèo PiP, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
+// @description  Cat Painting v1.2.1 — Bản thuần Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 10 theme + Simple · Y2K Old Tech · Dreamcore), đổi vị trí nút mở (Thanh trên · Thanh bên · Tự do), thu gọn ô nhập 1 dòng, tắt nhanh Loading & Hiệu ứng cho máy yếu, Hộp thư thông báo cập nhật, toàn bộ ô cài đặt dùng Line Icon đồng bộ, Ảnh nền, Hồ sơ, Font & Màu chữ, Bộ đếm phản hồi, Đọc Truyện, Gọn luồng, Mèo PiP, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
 // @match        https://aistudio.google.com/*
 // @run-at       document-idle
 // @noframes
@@ -29,11 +29,13 @@
   const LS_CFG = 'grimoireVN_cfg_v20';
   const LS_AV = 'picoY2K_av_v20';
   const LS_BG = 'grimoireVN_bg_v10';
-  const APP_VER = '1.2';
+  const APP_VER = '1.2.1';
   const GRIM_AUTHOR = '@Mèo-xù';
   const THEME_ID = 'cat_painting';
   const GH_BASE = 'https://raw.githubusercontent.com/CielHaka/theme/main/';
   const GH_SCRIPT_URL = GH_BASE + 'cat-painting.user.js';
+  const GH_ANN_URL = GH_BASE + 'cat-painting-news.json';
+  const GH_ANN_FALLBACK_URL = GH_BASE + 'tin.json';
 
   // ==================== 1. BỘ LƯU TRỮ GỌN NHẸ (TƯƠNG THÍCH BẢN ĐẦY ĐỦ) ====================
   const AISTUDIO_SEL = {
@@ -915,7 +917,7 @@
     bookFont: 'serif', bookSize: 13.5, bookPaper: 'cream', bookChapEvery: 6, bookCleanOoc: true,
     showMobileScrubber: true, scrubberMode: 'mobile', pipSize: 'slim',
     fabX: 16, fabY: 220,
-    uiMode: 'auto', density: 'standard', ctrlSize: 'standard', fxMode: 'auto', fabSide: 'left', launchPos: 'topbar', compactPrompt: false,
+    uiMode: 'auto', density: 'standard', ctrlSize: 'standard', fxMode: 'auto', fabSide: 'left', launchPos: 'topbar', compactPrompt: false, annOn: true,
     pinnedHubLite: LITE_HUB_PINS.slice(),
     showTurnActions: true, turnActPos: 'tap', turnActHover: true,
     partStyle: {
@@ -969,7 +971,8 @@
   if (!['standard', 'large'].includes(CFG.ctrlSize)) CFG.ctrlSize = 'standard';
   if (!['auto', 'full', 'reduced'].includes(CFG.fxMode)) CFG.fxMode = 'auto';
   if (!['left', 'right'].includes(CFG.fabSide)) CFG.fabSide = 'left';
-  if (!['topbar', 'sidebar', 'run', 'fab'].includes(CFG.launchPos)) CFG.launchPos = 'topbar';
+  if (!['topbar', 'sidebar', 'fab'].includes(CFG.launchPos)) CFG.launchPos = 'topbar';
+  if (typeof CFG.annOn !== 'boolean') CFG.annOn = true;
   CFG.compactPrompt = !!CFG.compactPrompt;
   if (typeof CFG.showTurnActions !== 'boolean') CFG.showTurnActions = true;
   if (!['tap', 'both', 'top', 'bottom'].includes(CFG.turnActPos)) CFG.turnActPos = 'tap';
@@ -2646,7 +2649,7 @@
         -webkit-backdrop-filter: blur(${T.blurPx}px) saturate(130%) !important; backdrop-filter: blur(${T.blurPx}px) saturate(130%) !important;
         border: none !important; border-radius: 0 !important; box-shadow: none !important;
       }
-      ms-toolbar > *, header > *, .playground-header > *, ms-playground-header > *, [data-pico-pc="topbar"] > *,
+      ms-toolbar > *:not(#grim-top-launch), header > *:not(#grim-top-launch), .playground-header > *:not(#grim-top-launch), ms-playground-header > *:not(#grim-top-launch), [data-pico-pc="topbar"] > *:not(#grim-top-launch),
       ms-toolbar div:not(.grim-top-av), header div:not(.grim-top-av), [data-pico-pc="topbar"] div:not(.grim-top-av),
       [data-pico-pc="topbar"] section, [data-pico-pc="topbar"] ms-toolbar, [data-pico-pc="topbar"] header {
         background: transparent !important; background-color: transparent !important;
@@ -3173,7 +3176,7 @@
       #grim-hub-menu {
         position: fixed !important; left: 50% !important; top: 50% !important; right: auto !important; bottom: auto !important;
         transform: translate(-50%, -50%) !important; z-index: 2147483642 !important;
-        width: ${T.hubW || 'min(304px, calc(100vw - 24px))'} !important; max-height: min(80dvh, 460px) !important; box-sizing: border-box !important;
+        width: ${T.hubW || 'min(308px, calc(100vw - 24px))'} !important; max-height: min(86dvh, 540px) !important; box-sizing: border-box !important;
         background: ${T.uiBg} !important; border: ${T.uiBdr} !important; ${T.uiOutline ? `outline: ${T.uiOutline} !important;` : ''}
         border-radius: ${T.uiRad} !important; padding: 7px !important;
         box-shadow: ${T.uiShadow} !important; color: ${T.uiText} !important; font-family: var(--font-ui) !important;
@@ -4183,51 +4186,58 @@
       html[data-grim-paused="1"] #grim-kao-quick-btn,
       html[data-grim-paused="1"] #grim-top-launch,
       html[data-grim-paused="1"] #grim-nav-launch,
-      html[data-grim-paused="1"] #grim-run-launch,
       html[data-grim-paused="1"] #grim-prompt-compact-btn,
       html[data-grim-paused="1"] #grim-resume-pill { display: none !important; }
 
-      /* === v1.2: NÚT MỞ BẢNG ĐIỀU KHIỂN ĐA VỊ TRÍ (THANH TRÊN / THANH BÊN / CẠNH RUN / NÚT NỔI) === */
+      /* === v1.2: NÚT MỞ BẢNG ĐIỀU KHIỂN 3 VỊ TRÍ (THANH TRÊN / THANH BÊN / TỰ DO) === */
       #grim-fab.is-dock-hidden { display: none !important; }
-      #grim-top-launch {
+      html body #grim-top-launch {
+        position: relative !important; z-index: 6 !important;
         display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 4px !important;
-        width: 34px !important; height: 34px !important; padding: 0 !important; margin: 0 3px !important; flex: none !important;
-        border-radius: 10px !important; border: 1.5px solid ${rgba(P.acc, 0.72)} !important;
-        background: ${rgba(P.bgCard, P.dark ? 0.78 : 0.88)} !important; color: ${P.acc} !important;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.22) !important; cursor: pointer !important;
+        width: 34px !important; height: 34px !important; min-width: 34px !important; padding: 0 !important; margin: 0 4px !important; flex: none !important;
+        border-radius: 10px !important; border: 1.5px solid ${rgba(P.acc, 0.78)} !important;
+        background: ${rgba(P.bgCard, P.dark ? 0.82 : 0.92)} !important; background-color: ${rgba(P.bgCard, P.dark ? 0.82 : 0.92)} !important;
+        color: ${P.acc} !important; box-shadow: 0 2px 8px rgba(0,0,0,0.24) !important; cursor: pointer !important;
+        opacity: 1 !important; visibility: visible !important; pointer-events: auto !important;
         transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease !important;
         vertical-align: middle !important;
       }
-      #grim-top-launch:hover { background: ${rgba(P.pri, 0.28)} !important; border-color: ${P.acc} !important; transform: scale(1.04) !important; }
-      #grim-top-launch svg { width: 17px !important; height: 17px !important; stroke: currentColor !important; fill: none !important; stroke-width: 2 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
-      #grim-nav-launch {
+      html body #grim-top-launch:hover { background: ${rgba(P.pri, 0.30)} !important; border-color: ${P.acc} !important; transform: scale(1.05) !important; }
+      html body #grim-top-launch svg { width: 17px !important; height: 17px !important; stroke: currentColor !important; fill: none !important; stroke-width: 1.95 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
+      html body #grim-top-launch.has-news::after, html body #grim-nav-launch.has-news::after, #grim-fab.has-news::after {
+        content: "" !important; position: absolute !important; top: -2px !important; right: -2px !important;
+        width: 8px !important; height: 8px !important; border-radius: 50% !important;
+        background: #EF4444 !important; border: 1.5px solid ${P.bgCard} !important; pointer-events: none !important;
+      }
+      html body #grim-nav-launch {
+        position: relative !important;
         display: flex !important; align-items: center !important; gap: 11px !important;
         width: calc(100% - 16px) !important; margin: 4px 8px !important; padding: 8px 12px !important;
-        border-radius: 999px !important; border: 1.3px solid ${rgba(P.acc, 0.45)} !important;
-        background: ${rgba(P.pri, 0.18)} !important; color: ${P.text} !important;
+        border-radius: 999px !important; border: 1.4px solid ${rgba(P.acc, 0.55)} !important;
+        background: ${rgba(P.pri, 0.18)} !important; background-color: ${rgba(P.pri, 0.18)} !important;
+        color: ${P.text} !important; opacity: 1 !important; visibility: visible !important; pointer-events: auto !important;
         font: 700 13px/1.25 var(--font-ui) !important; cursor: pointer !important; text-align: left !important;
         box-sizing: border-box !important; transition: background 0.15s ease, border-color 0.15s ease !important;
         flex: none !important;
       }
-      #grim-nav-launch:hover { background: ${rgba(P.pri, 0.32)} !important; border-color: ${P.acc} !important; }
-      #grim-nav-launch .grim-nav-ic { display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 20px !important; height: 20px !important; color: ${P.acc} !important; flex: none !important; }
-      #grim-nav-launch .grim-nav-ic svg { width: 17px !important; height: 17px !important; stroke: currentColor !important; fill: none !important; stroke-width: 2 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
-      #grim-nav-launch .grim-nav-lbl { flex: 1 1 auto !important; min-width: 0 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
-      #grim-nav-launch.is-compact { width: 40px !important; height: 40px !important; margin: 4px auto !important; padding: 0 !important; justify-content: center !important; gap: 0 !important; }
-      #grim-nav-launch.is-compact .grim-nav-lbl { display: none !important; }
+      html body #grim-nav-launch:hover { background: ${rgba(P.pri, 0.32)} !important; border-color: ${P.acc} !important; }
+      html body #grim-nav-launch .grim-nav-ic { display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 20px !important; height: 20px !important; color: ${P.acc} !important; flex: none !important; }
+      html body #grim-nav-launch .grim-nav-ic svg { width: 17px !important; height: 17px !important; stroke: currentColor !important; fill: none !important; stroke-width: 1.95 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
+      html body #grim-nav-launch .grim-nav-lbl { flex: 1 1 auto !important; min-width: 0 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+      html body #grim-nav-launch.is-compact { width: 40px !important; height: 40px !important; margin: 4px auto !important; padding: 0 !important; justify-content: center !important; gap: 0 !important; }
+      html body #grim-nav-launch.is-compact .grim-nav-lbl { display: none !important; }
 
-      #grim-run-launch, #grim-prompt-compact-btn {
+      #grim-prompt-compact-btn {
         display: inline-flex !important; align-items: center !important; justify-content: center !important;
         width: 30px !important; height: 30px !important; min-width: 30px !important; padding: 0 !important; margin: 0 2px !important; flex: none !important;
         border-radius: 8px !important; border: 1.4px solid ${rgba(P.acc, 0.65)} !important;
         background: ${rgba(P.bgCard, P.dark ? 0.72 : 0.86)} !important; color: ${P.text} !important;
         cursor: pointer !important; touch-action: manipulation !important; transition: all 0.14s ease !important;
       }
-      #grim-run-launch { color: ${P.acc} !important; }
-      #grim-run-launch:hover, #grim-prompt-compact-btn:hover, #grim-prompt-compact-btn.is-on {
+      #grim-prompt-compact-btn:hover, #grim-prompt-compact-btn.is-on {
         background: ${rgba(P.pri, 0.28)} !important; border-color: ${P.acc} !important; color: ${P.text} !important;
       }
-      #grim-run-launch svg, #grim-prompt-compact-btn svg { width: 15px !important; height: 15px !important; stroke: currentColor !important; fill: none !important; stroke-width: 2.1 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
+      #grim-prompt-compact-btn svg { width: 15px !important; height: 15px !important; stroke: currentColor !important; fill: none !important; stroke-width: 2.1 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
 
       /* === v1.2: THU GỌN Ô NHẬP THÀNH 1 THANH NGANG PILL CAO NGANG NÚT RUN (VẪN NHẬP PROMPT TRỰC TIẾP) === */
       html[data-grim-compact-prompt="1"] .prompt-box-container,
@@ -4288,24 +4298,34 @@
         height: 34px !important; min-height: 34px !important; padding: 0 12px !important;
         border-radius: 999px !important; margin: 0 !important;
       }
-      html[data-grim-compact-prompt="1"] #grim-prompt-compact-btn,
-      html[data-grim-compact-prompt="1"] #grim-run-launch {
+      html[data-grim-compact-prompt="1"] #grim-prompt-compact-btn {
         width: 30px !important; height: 30px !important; border-radius: 999px !important; margin: 0 !important;
       }
       html[data-grim-compact-prompt="1"] [data-grim-p-aux="1"] { display: none !important; }
       html[data-grim-zen="1"] #grim-top-launch,
-      html[data-grim-zen="1"] #grim-run-launch,
       html[data-grim-zen="1"] #grim-prompt-compact-btn { display: none !important; }
+      .grim-hub-brand svg { width: 14px !important; height: 14px !important; flex: none !important; stroke: currentColor !important; fill: none !important; stroke-width: 1.95 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
+      .grim-hub-pill { position: relative !important; }
+      .grim-hub-pill svg { width: 12.5px !important; height: 12.5px !important; flex: none !important; stroke: currentColor !important; fill: none !important; stroke-width: 1.95 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
+      .grim-hub-pill.is-icon-only { width: 24px !important; height: 22px !important; padding: 0 !important; justify-content: center !important; }
+      .grim-hub-pill.has-news::after {
+        content: "" !important; position: absolute !important; top: -2px !important; right: -2px !important;
+        width: 7px !important; height: 7px !important; border-radius: 50% !important;
+        background: #EF4444 !important; border: 1.5px solid ${bookPage} !important;
+      }
+      .grim-hub-pos-row { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 4px !important; }
       .grim-hub-quick-row { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 4px !important; margin-top: 2px !important; }
       .grim-hub-qbtn {
         display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 4px !important;
-        padding: 5px 6px !important; border-radius: 8px !important; border: 1.3px solid ${bookLine} !important;
+        padding: 5px 5px !important; border-radius: 8px !important; border: 1.3px solid ${bookLine} !important;
         background: ${bookPageCard} !important; color: ${P.text} !important;
-        font-family: var(--font-ui) !important; font-size: 9.5px !important; font-weight: 800 !important;
+        font-family: var(--font-ui) !important; font-size: 9.2px !important; font-weight: 800 !important;
         cursor: pointer !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
       }
+      .grim-hub-qbtn svg { width: 12.5px !important; height: 12.5px !important; flex: none !important; stroke: currentColor !important; fill: none !important; stroke-width: 1.95 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
       .grim-hub-qbtn:hover { border-color: ${P.acc} !important; }
       .grim-hub-qbtn.is-on { background: ${P.pri} !important; color: ${P.headerText} !important; border-color: ${P.acc} !important; }
+      .grim-zen-pill svg { width: 14px !important; height: 14px !important; stroke: currentColor !important; fill: none !important; stroke-width: 2 !important; stroke-linecap: round !important; stroke-linejoin: round !important; vertical-align: middle !important; }
       #grim-restore-pill {
         position: fixed !important; right: 12px !important; bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
         z-index: 2147483645 !important; padding: 7px 13px !important; border-radius: 999px !important;
@@ -5540,7 +5560,194 @@
     return { version: verM ? verM[1].trim().replace(/^v/i, '') : '', url: GH_SCRIPT_URL, note: descM ? descM[1].trim() : '' };
   }
 
-  function hideUpdateBar() { const b = document.getElementById('grim-upd-bar'); if (b) b.remove(); }
+  const ANN_CHECK_MS = 3 * 60 * 60 * 1000;
+  let annState = Object.assign({ lastCheck: 0, items: [], seen: [] }, Store.get('grim_ghAnn_' + THEME_ID, {}));
+  if (!Array.isArray(annState.items)) annState.items = [];
+  if (!Array.isArray(annState.seen)) annState.seen = [];
+  const saveAnnState = () => Store.set('grim_ghAnn_' + THEME_ID, annState);
+  const normExternalUrl = raw => {
+    const s = String(raw || '').trim();
+    if (!s || !/^https?:\/\//i.test(s)) return '';
+    return s;
+  };
+  const annSig = it => it ? `${it.id || ''}::${(it.title || '').slice(0, 60)}::${it.date || ''}` : '';
+
+  function parseAnnJson(rawText) {
+    const data = JSON.parse(String(rawText || '{}'));
+    const list = Array.isArray(data) ? data : (data && Array.isArray(data.items) ? data.items : []);
+    const now = Date.now();
+    const out = [];
+    const clean = (v, lim) => typeof v === 'string' ? v.trim().slice(0, lim) : '';
+    for (const it of list) {
+      if (!it || typeof it !== 'object') continue;
+      const target = it.target;
+      if (target && target !== 'all') {
+        const ok = Array.isArray(target)
+          ? target.map(x => String(x).toLowerCase()).includes(THEME_ID)
+          : String(target).toLowerCase() === THEME_ID;
+        if (!ok) continue;
+      }
+      const id = clean(String(it.id == null ? '' : it.id), 64);
+      const title = clean(it.title, 140);
+      const body = clean(it.body, 2200);
+      if (!id || (!title && !body)) continue;
+      if (it.until) {
+        const exp = Date.parse(String(it.until));
+        if (exp && exp < now) continue;
+      }
+      out.push({
+        id,
+        title: title || 'Thông báo cập nhật',
+        body,
+        date: clean(it.date, 28),
+        url: normExternalUrl(it.url),
+        linkLabel: clean(it.linkLabel, 40) || 'Xem thêm ↗'
+      });
+    }
+    return out.slice(0, 30);
+  }
+
+  function getUnreadAnns() {
+    const seenSet = new Set(annState.seen || []);
+    return (annState.items || []).filter(it => !seenSet.has(annSig(it)) && !seenSet.has(it.id));
+  }
+
+  function syncNewsBadges() {
+    const hasNews = getUnreadAnns().length > 0;
+    ['grim-hub-mail-btn', 'grim-top-launch', 'grim-nav-launch', 'grim-fab'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle('has-news', hasNews);
+    });
+  }
+
+  function markAllAnnsSeen() {
+    const seenSet = new Set(annState.seen || []);
+    for (const it of (annState.items || [])) {
+      seenSet.add(it.id);
+      seenSet.add(annSig(it));
+    }
+    annState.seen = Array.from(seenSet).slice(-200);
+    saveAnnState();
+    hideAnnBar();
+    syncNewsBadges();
+  }
+
+  function repositionTopBars() {
+    const ub = document.getElementById('grim-upd-bar');
+    const ab = document.getElementById('grim-ann-bar');
+    if (ab) ab.style.setProperty('top', ub ? '52px' : '10px', 'important');
+  }
+  function hideUpdateBar() { const b = document.getElementById('grim-upd-bar'); if (b) b.remove(); repositionTopBars(); }
+  function hideAnnBar() { const b = document.getElementById('grim-ann-bar'); if (b) b.remove(); repositionTopBars(); }
+
+  let annModal = null;
+  function openAnnModal() {
+    if (annModal) annModal.remove();
+    const items = annState.items || [];
+    const seenSet = new Set(annState.seen || []);
+    const bodyCards = items.length
+      ? items.map(it => {
+          const isNew = !seenSet.has(annSig(it)) && !seenSet.has(it.id);
+          return h('div', { className: 'grim-card grim-ann-item' + (isNew ? ' is-new' : '') },
+            h('div', { className: 'grim-card-title' },
+              h('span', { style: 'text-transform:none;font-size:12px;' }, (isNew ? '● ' : '') + it.title),
+              it.date ? h('span', { className: 'grim-badge', style: 'font-size:9px;min-width:auto;padding:2px 6px;' }, it.date) : null
+            ),
+            it.body ? h('div', { style: 'font-size:11.5px;line-height:1.55;white-space:pre-wrap;opacity:0.92;' }, it.body) : null,
+            it.url ? h('div', { style: 'margin-top:7px;' },
+              h('a', {
+                className: 'grim-btn on', href: it.url, target: '_blank', rel: 'noopener noreferrer',
+                style: 'display:inline-block;text-decoration:none;font-size:10.5px;padding:4px 10px;'
+              }, it.linkLabel || 'Xem thêm ↗')
+            ) : null
+          );
+        })
+      : [h('div', { className: 'grim-card', style: 'text-align:center;font-size:11.5px;opacity:0.82;padding:16px 10px;' }, 'Hiện chưa có thông báo mới từ ' + GRIM_AUTHOR + '. Bấm “Tải lại” để kiểm tra file thông báo trên GitHub!')];
+
+    const toggleAnnBtn = h('button', {
+      className: 'grim-btn' + (CFG.annOn ? ' on' : ''), type: 'button', style: 'flex:0.9;',
+      textContent: CFG.annOn ? 'Báo tin: BẬT' : 'Báo tin: TẮT',
+      on: {
+        click: () => {
+          CFG.annOn = !CFG.annOn;
+          saveCfg();
+          toggleAnnBtn.classList.toggle('on', CFG.annOn);
+          toggleAnnBtn.textContent = CFG.annOn ? 'Báo tin: BẬT' : 'Báo tin: TẮT';
+          if (!CFG.annOn) hideAnnBar();
+          showToast(CFG.annOn ? 'Đã bật tự động báo tin cập nhật!' : 'Đã tắt báo tin tự động.');
+        }
+      }
+    });
+
+    annModal = h('div', { className: 'grim-submodal-backdrop open', 'data-pico': '1' },
+      h('div', { className: 'grim-book-shell', style: 'width:min(430px,95vw);' },
+        h('div', { className: 'grim-book-cover' },
+          h('div', { className: 'grim-book-page' },
+            h('div', { className: 'grim-page-head' },
+              h('span', {}, 'Hộp thư cập nhật · Cat Painting'),
+              h('button', { className: 'grim-close-x', type: 'button', textContent: '✕', on: { click: () => { markAllAnnsSeen(); annModal.remove(); } } })
+            ),
+            h('div', { className: 'grim-page-body' }, ...bodyCards),
+            h('div', { className: 'grim-page-foot' },
+              toggleAnnBtn,
+              h('button', {
+                className: 'grim-btn', type: 'button', textContent: 'Tải lại',
+                on: { click: async () => { await checkAuthorAnns(false, false); openAnnModal(); } }
+              }),
+              h('button', {
+                className: 'grim-save-btn', style: 'flex:1;', type: 'button', textContent: '✓ Đã đọc',
+                on: { click: () => { markAllAnnsSeen(); annModal.remove(); } }
+              })
+            )
+          )
+        )
+      )
+    );
+    annModal.addEventListener('pointerdown', e => { if (e.target === annModal) { markAllAnnsSeen(); annModal.remove(); } });
+    document.body.append(annModal);
+  }
+
+  function showAnnBar() {
+    syncNewsBadges();
+    if (!CFG.annOn) { hideAnnBar(); return; }
+    const unread = getUnreadAnns();
+    if (!unread.length) { hideAnnBar(); return; }
+    hideAnnBar();
+    const first = unread[0];
+    const extra = unread.length > 1 ? ` (+${unread.length - 1})` : '';
+    const bar = h('div', { id: 'grim-ann-bar', 'data-pico': '1' },
+      h('span', {}, `Tin cập nhật từ ${GRIM_AUTHOR}: ${first.title}${extra}`),
+      h('button', { className: 'grim-btn on', style: 'padding:3px 9px;font-size:11px;', type: 'button', textContent: 'Đọc', on: { click: () => { hideAnnBar(); openAnnModal(); } } }),
+      h('button', {
+        className: 'grim-btn', style: 'padding:3px 7px;font-size:11px;', type: 'button', title: 'Đánh dấu đã đọc', textContent: '✕',
+        on: { click: () => markAllAnnsSeen() }
+      })
+    );
+    document.body.append(bar);
+    repositionTopBars();
+  }
+
+  async function checkAuthorAnns(silent = true, autoShowBar = true) {
+    try {
+      let txt = '';
+      try {
+        txt = await fetchRawGitHub(GH_ANN_URL);
+      } catch (e1) {
+        txt = await fetchRawGitHub(GH_ANN_FALLBACK_URL);
+      }
+      const items = parseAnnJson(txt);
+      annState.lastCheck = Date.now();
+      annState.items = items;
+      saveAnnState();
+      syncNewsBadges();
+      if (autoShowBar) showAnnBar();
+      if (!silent) showToast(`✓ Đã tải ${items.length} thông báo cập nhật!`);
+      return items;
+    } catch (e) {
+      if (!silent) showToast('Chưa tải được file thông báo (cat-painting-news.json) trên GitHub.');
+      return null;
+    }
+  }
 
   let updModal = null;
   function openUpdateModal(info) {
@@ -5593,6 +5800,7 @@
       })
     );
     document.body.append(bar);
+    repositionTopBars();
   }
 
   async function checkGrimUpdate(silent = false) {
@@ -5603,6 +5811,7 @@
       updState.lastCheck = Date.now();
       if (info.version) updState.latest = info;
       saveUpdState();
+      if (!silent) checkAuthorAnns(true, true);
       if (info.version && isNewerVer(info.version, APP_VER)) {
         if (!silent) { updState.dismissedVer = ''; saveUpdState(); openUpdateModal(info); }
         showUpdateBar(info);
@@ -5617,7 +5826,11 @@
 
   function initUpdateCheck() {
     if (updState.latest && isNewerVer(updState.latest.version, APP_VER)) showUpdateBar(updState.latest);
-    if (Date.now() - updState.lastCheck >= UPD_CHECK_MS) checkGrimUpdate(true);
+    if (CFG.annOn) showAnnBar();
+    else syncNewsBadges();
+    const now = Date.now();
+    if (now - updState.lastCheck >= UPD_CHECK_MS) checkGrimUpdate(true);
+    if (CFG.annOn && now - annState.lastCheck >= ANN_CHECK_MS) checkAuthorAnns(true, true);
   }
 
   let thBusy = false;
@@ -7278,20 +7491,26 @@
   }
 
   function findTopbarScope() {
-    const direct = document.querySelector('ms-toolbar, header, .playground-header, ms-playground-header, [data-pico-pc="topbar"]');
-    if (direct && direct.isConnected) {
-      const r = direct.getBoundingClientRect();
-      if (r.width > 120 && r.height >= 36 && r.height <= 96 && r.top <= 20) return direct;
+    const skipRx = '#grim-modal-backdrop, .grim-submodal-backdrop, #grim-hub-menu, .pico-qa-panel, .pico-qa-fab, #grim-fab, #anom-ticker, #anom-scanlines, ms-chat-turn, nav, mat-sidenav, ms-navbar, [data-pico-pc="leftnav"], [data-pico-pc="rightpanel"]';
+    const directs = document.querySelectorAll('ms-toolbar, .playground-header, ms-playground-header, [data-pico-pc="topbar"], header');
+    for (let i = 0; i < directs.length; i++) {
+      const el = directs[i];
+      if (!el || !el.isConnected || el.closest(skipRx)) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width > 160 && r.height >= 34 && r.height <= 104 && r.top >= -4 && r.top <= 48) return el;
     }
     if (typeof document.elementsFromPoint === 'function') {
-      const xs = [Math.round(window.innerWidth * 0.28), Math.round(window.innerWidth * 0.45)];
-      for (const x of xs) {
-        const els = document.elementsFromPoint(x, 26) || [];
-        for (const el of els) {
-          if (!el || el.closest('#grim-modal-backdrop, .grim-submodal-backdrop, #grim-hub-menu, .pico-qa-panel, .pico-qa-fab, #grim-fab, ms-chat-turn, nav, mat-sidenav')) continue;
-          const r = el.getBoundingClientRect();
-          if (r.width >= window.innerWidth * 0.5 && r.height >= 40 && r.height <= 96 && r.top >= -4 && r.top <= 18) {
-            return el;
+      const xs = [Math.round(window.innerWidth * 0.28), Math.round(window.innerWidth * 0.52)];
+      const ys = [26, 44];
+      for (const y of ys) {
+        for (const x of xs) {
+          const els = document.elementsFromPoint(x, y) || [];
+          for (const el of els) {
+            if (!el || el.closest(skipRx)) continue;
+            const r = el.getBoundingClientRect();
+            if (r.width >= window.innerWidth * 0.45 && r.height >= 36 && r.height <= 104 && r.top >= -4 && r.top <= 48) {
+              return el;
+            }
           }
         }
       }
@@ -7589,8 +7808,8 @@
     const isKeepNode = el => (
       !el || el === ta || el.contains(ta) ||
       el === runHost || el.contains(runHost) ||
-      el.id === 'grim-prompt-compact-btn' || el.id === 'grim-run-launch' ||
-      (el.querySelector && !!el.querySelector('#grim-prompt-compact-btn, #grim-run-launch, button.run-button, ms-run-button')) ||
+      el.id === 'grim-prompt-compact-btn' ||
+      (el.querySelector && !!el.querySelector('#grim-prompt-compact-btn, button.run-button, ms-run-button')) ||
       (addEl && (el === addEl || el.contains(addEl)))
     );
 
@@ -7718,8 +7937,23 @@
     return true;
   }
 
+  function setLaunchPos(nextPos, silent = false) {
+    if (!['topbar', 'sidebar', 'fab'].includes(nextPos)) nextPos = 'topbar';
+    CFG.launchPos = nextPos;
+    saveCfg();
+    safeRun('launchTrig', syncLaunchTriggers);
+    updateHubTileStates();
+    if (!silent) {
+      showToast(
+        nextPos === 'topbar'
+          ? '✓ Đã chuyển nút mở lên Thanh trên cùng!'
+          : (nextPos === 'sidebar' ? '✓ Đã chuyển nút mở vào Thanh bên (trên ô Email)!' : '✓ Đã chuyển sang chế độ nút Tự do (kéo thả)!')
+      );
+    }
+  }
+
   function syncLaunchTriggers() {
-    const pos = CFG.launchPos || 'topbar';
+    const pos = ['topbar', 'sidebar', 'fab'].includes(CFG.launchPos) ? CFG.launchPos : 'topbar';
     const fab = document.getElementById('grim-fab');
     const toggleFn = () => { if (typeof window.__grimToggleHub === 'function') window.__grimToggleHub(); };
 
@@ -7738,10 +7972,16 @@
             on: { click: e => { e.preventDefault(); e.stopPropagation(); toggleFn(); } }
           }, makeLaunchPaletteSvg());
         }
-        // Đặt ngay trước cụm nút bên phải của thanh trên cùng để không che tiêu đề / màn hình đọc
-        const btns = Array.from(topScope.querySelectorAll('button')).filter(b =>
-          b !== btn && !b.closest('[data-pico]') && b.getBoundingClientRect().width > 12 && b.getBoundingClientRect().left > (window.innerWidth || 600) * 0.38
-        );
+        // Chọn cụm nút đang hiển thị phía bên phải trên thanh tiêu đề để không che tiêu đề hoặc rơi vào nút bị ẩn
+        const minX = (window.innerWidth || 600) * 0.35;
+        const btns = Array.from(topScope.querySelectorAll('button')).filter(b => {
+          if (b === btn || b.closest('[data-pico], [data-sph]')) return false;
+          const r = b.getBoundingClientRect();
+          if (r.width < 14 || r.height < 14 || r.left < minX) return false;
+          const cs = window.getComputedStyle(b);
+          return cs.display !== 'none' && cs.visibility !== 'hidden' && cs.opacity !== '0';
+        }).sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
+
         const targetBtn = btns[0] || null;
         if (targetBtn && targetBtn.parentElement && topScope.contains(targetBtn.parentElement)) {
           if (btn.parentElement !== targetBtn.parentElement || btn.nextSibling !== targetBtn) {
@@ -7750,7 +7990,7 @@
         } else if (btn.parentElement !== topScope) {
           topScope.append(btn);
         }
-        mounted = btn.isConnected;
+        mounted = btn.isConnected && btn.getBoundingClientRect().width > 0;
       } else if (oldTop) {
         oldTop.remove();
       }
@@ -7758,7 +7998,7 @@
       oldTop.remove();
     }
 
-    // 2. Thanh bên trái (phía trên ô Email, giống nút Prompt Studio)
+    // 2. Thanh bên trái (phía trên cụm icon & ô Email, tương tự Prompt Studio)
     const oldNav = document.getElementById('grim-nav-launch');
     if (pos === 'sidebar') {
       const nav = findLeftNavRoot();
@@ -7791,7 +8031,7 @@
             inserted = true;
           }
           if (!inserted) {
-            const ICON_RX = /(chevron_\w+|arrow_\w+|open_in_new|launch|dashboard|description|menu_book|history|auto_awesome|apps|collections)/gi;
+            const ICON_RX = /\b(chevron_\w+|arrow_\w+|open_in_new|launch|dashboard|description|menu_book|history|auto_awesome|apps|collections)\b/gi;
             const navLinks = Array.from(nav.querySelectorAll('a, button')).filter(x => !x.closest('[data-pico], [data-sph]'));
             const docAnchor = navLinks.find(x => /^(Documentation|Dashboard)$/i.test((x.textContent || '').replace(ICON_RX, ' ').trim()))
               || navLinks.find(x => /^(History|Playground|Gallery|My apps)$/i.test((x.textContent || '').replace(ICON_RX, ' ').trim()));
@@ -7816,40 +8056,16 @@
       oldNav.remove();
     }
 
-    // 3. Cạnh nút Run
-    const oldRun = document.getElementById('grim-run-launch');
-    if (pos === 'run') {
-      const promptRoot = document.querySelector('.prompt-box-container') || document.querySelector('ms-prompt-input, .prompt-input-wrapper, ms-prompt-box');
-      const runBtn = promptRoot ? promptRoot.querySelector('button.run-button, ms-run-button button') : null;
-      const runHost = runBtn ? (runBtn.closest('ms-run-button') || runBtn) : null;
-      const runParent = runHost ? runHost.parentElement : null;
-      if (runParent) {
-        let btn = oldRun;
-        if (!btn) {
-          btn = h('button', {
-            id: 'grim-run-launch', type: 'button', 'data-pico': '1',
-            title: `Mở Cat Painting v${APP_VER}`, 'aria-label': `Mở Cat Painting v${APP_VER}`,
-            on: { click: e => { e.preventDefault(); e.stopPropagation(); toggleFn(); } }
-          }, makeLaunchPaletteSvg());
-        }
-        const cBtn = document.getElementById('grim-prompt-compact-btn');
-        const beforeNode = (cBtn && cBtn.parentElement === runParent) ? cBtn : runHost;
-        if (btn.parentElement !== runParent || btn.nextSibling !== beforeNode) {
-          runParent.insertBefore(btn, beforeNode);
-        }
-        mounted = btn.isConnected;
-      } else if (oldRun) {
-        oldRun.remove();
-      }
-    } else if (oldRun) {
-      oldRun.remove();
-    }
+    // Dọn nút cũ nếu còn sót
+    const staleRun = document.getElementById('grim-run-launch');
+    if (staleRun) staleRun.remove();
 
-    // 4. Nút nổi (#grim-fab): chỉ hiện khi chọn 'fab' HOẶC khi vị trí neo tạm thời chưa có trên trang hiện tại (ví dụ trang History không có nút Run)
+    // 3. Tự do (#grim-fab): chỉ hiện khi chọn 'fab' HOẶC khi vị trí neo chưa tìm thấy trong DOM
     if (fab) {
       const showFab = (pos === 'fab') || !mounted;
       fab.classList.toggle('is-dock-hidden', !showFab);
     }
+    syncNewsBadges();
   }
 
 
@@ -8262,7 +8478,7 @@
         }
       });
       const statBadge = h('span', { id: 'grim-zen-stat', className: 'grim-zen-stat' }, '');
-      const zenHubBtn = h('button', { className: 'grim-zen-pill', type: 'button', title: 'Mở Cat Painting', textContent: '🎨', on: { click: () => { if (typeof window.__grimToggleHub === 'function') window.__grimToggleHub(); } } });
+      const zenHubBtn = h('button', { className: 'grim-zen-pill', type: 'button', title: 'Mở Cat Painting', 'aria-label': 'Mở Cat Painting', on: { click: () => { if (typeof window.__grimToggleHub === 'function') window.__grimToggleHub(); } } }, makeLaunchPaletteSvg());
       zenBarEl = h('div', { id: 'grim-zen-bar', 'data-pico': '1' }, statBadge, zenHubBtn, toggleUserBtn, exitBtn);
       document.body.append(zenBarEl);
     }
@@ -10946,8 +11162,8 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     } else {
       document.querySelectorAll('.grim-turn-speaker, .grim-vn-cast').forEach(el => el.remove());
     }
-    const brandEl = document.querySelector('#grim-hub-menu .grim-hub-brand');
-    if (brandEl) brandEl.textContent = '🎨 Cat Painting';
+    const brandTxt = document.querySelector('#grim-hub-menu .grim-hub-brand-txt');
+    if (brandTxt) brandTxt.textContent = 'Cat Painting';
   }
 
   function switchSkin(nextSkin, skipSnapshot = false) {
@@ -10962,7 +11178,10 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     const P = getPalette();
     applyGlassToChrome(P);
     updateVNPromptCast();
+    safeRun('promptCompact', syncPromptCompactControls);
+    safeRun('launchTrig', syncLaunchTriggers);
     scanPage(true);
+    setTimeout(() => safeRun('launchTrig', syncLaunchTriggers), 140);
     if (isPiPActive()) drawPiPFrame();
     updateHubTileStates();
   }
@@ -11906,7 +12125,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
             h('span', {}, `📱 BỐ CỤC PC / MOBILE (Đang dùng: ${getEffectiveLayout().toUpperCase()})`),
             h('button', { className: 'grim-btn', style: 'padding:2px 7px;font-size:10px;', type: 'button', textContent: '↺ Reset nút nổi', on: { click: resetFloatingPositions } })
           ),
-          mkSegRow('Vị trí nút mở bảng điều khiển:', CFG.launchPos || 'topbar', [['topbar', 'Thanh trên'], ['sidebar', 'Thanh bên'], ['run', 'Cạnh Run'], ['fab', 'Nút nổi']], v => { CFG.launchPos = v; setTimeout(() => safeRun('launchTrig', syncLaunchTriggers), 0); showToast(v === 'topbar' ? '✓ Đã chuyển nút mở lên Thanh trên cùng!' : (v === 'sidebar' ? '✓ Đã chuyển nút mở vào Thanh bên (trên ô Email)!' : (v === 'run' ? '✓ Đã đặt nút mở cạnh nút Run!' : '✓ Đã bật nút nổi kéo thả!'))); }),
+          mkSegRow('Vị trí nút mở bảng điều khiển:', CFG.launchPos || 'topbar', [['topbar', 'Thanh trên'], ['sidebar', 'Thanh bên'], ['fab', 'Tự do']], v => { setLaunchPos(v); }),
           mkSegRow('Chế độ giao diện:', CFG.uiMode, [['auto', 'Tự động'], ['pc', '🖥️ PC'], ['mobile', '📱 Mobile']], v => { CFG.uiMode = v; }),
           mkSegRow('Mật độ điều khiển:', CFG.density, [['minimal', 'Tối giản'], ['standard', 'Tiêu chuẩn'], ['full', 'Đầy đủ']], v => { CFG.density = v; }),
           mkSegRow('Cỡ nút thao tác:', CFG.ctrlSize, [['standard', 'Tiêu chuẩn'], ['large', 'Lớn (dễ chạm)']], v => { CFG.ctrlSize = v; }),
@@ -12874,6 +13093,39 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       } else if (name === 'upd') {
         add('path', { d: 'M21 12a9 9 0 1 1-2.64-6.36' });
         add('path', { d: 'M21 3v6h-6' });
+      } else if (name === 'mail') {
+        add('rect', { x: '3', y: '5', width: '18', height: '14', rx: '2' });
+        add('polyline', { points: '3 7 12 13 21 7' });
+      } else if (name === 'search') {
+        add('circle', { cx: '11', cy: '11', r: '7' });
+        add('line', { x1: '20', y1: '20', x2: '16.65', y2: '16.65' });
+      } else if (name === 'up') {
+        add('line', { x1: '12', y1: '19', x2: '12', y2: '5' });
+        add('polyline', { points: '6 11 12 5 18 11' });
+      } else if (name === 'down') {
+        add('line', { x1: '12', y1: '5', x2: '12', y2: '19' });
+        add('polyline', { points: '6 13 12 19 18 13' });
+      } else if (name === 'close') {
+        add('line', { x1: '6', y1: '6', x2: '18', y2: '18' });
+        add('line', { x1: '18', y1: '6', x2: '6', y2: '18' });
+      } else if (name === 'topbar') {
+        add('rect', { x: '3', y: '4', width: '18', height: '16', rx: '2' });
+        add('line', { x1: '3', y1: '9', x2: '21', y2: '9' });
+      } else if (name === 'sidebar') {
+        add('rect', { x: '3', y: '4', width: '18', height: '16', rx: '2' });
+        add('line', { x1: '9', y1: '4', x2: '9', y2: '20' });
+      } else if (name === 'float') {
+        add('polyline', { points: '9 5 12 2 15 5' });
+        add('polyline', { points: '9 19 12 22 15 19' });
+        add('polyline', { points: '5 9 2 12 5 15' });
+        add('polyline', { points: '19 9 22 12 19 15' });
+        add('line', { x1: '12', y1: '2', x2: '12', y2: '22' });
+        add('line', { x1: '2', y1: '12', x2: '22', y2: '12' });
+      } else if (name === 'bolt') {
+        add('polygon', { points: '13 2 4 14 12 14 11 22 20 10 12 10 13 2' });
+      } else if (name === 'compact') {
+        add('rect', { x: '3', y: '8', width: '18', height: '8', rx: '4' });
+        add('line', { x1: '7', y1: '12', x2: '14', y2: '12' });
       }
       return s;
     };
@@ -12962,20 +13214,59 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       document.body.append(box);
     };
 
+    const hubPosBtns = {};
+    const mkHubPosBtn = (posId, ico, lbl, tip) => {
+      const b = h('button', {
+        className: 'grim-hub-qbtn', type: 'button', title: tip, 'aria-label': tip,
+        on: { click: e => { e.stopPropagation(); setLaunchPos(posId); } }
+      }, makeHubSvg(ico), h('span', {}, lbl));
+      hubPosBtns[posId] = b;
+      return b;
+    };
+
+    const qLowLbl = h('span', {}, 'Tắt hiệu ứng');
+    const qCmpLbl = h('span', {}, 'Thu gọn ô nhập');
+
     const hubMenu = h('div', { id: 'grim-hub-menu', 'data-pico': '1', role: 'dialog', 'aria-label': 'Cat Painting Hub' },
       h('div', { className: 'grim-hub-page' },
         h('div', { className: 'grim-hub-head' },
-          h('span', { className: 'grim-hub-brand' }, '🎨 Cat Painting'),
+          h('span', { className: 'grim-hub-brand' }, makeHubSvg('palette'), h('span', { className: 'grim-hub-brand-txt' }, 'Cat Painting')),
           h('div', { className: 'grim-hub-nav' },
-            h('button', { className: 'grim-hub-pill', type: 'button', title: 'Tìm trong truyện (Ctrl+Shift+F)', textContent: 'Tìm', on: { click: () => { closeHub(); openChatSearchBar(); } } }),
-            h('button', { className: 'grim-hub-pill', type: 'button', title: 'Lên đầu truyện', textContent: '↑ Đầu', on: { click: () => { closeHub(); scrollChatEdge('top'); } } }),
-            h('button', { className: 'grim-hub-pill', type: 'button', title: 'Xuống cuối truyện', textContent: '↓ Cuối', on: { click: () => { closeHub(); scrollChatEdge('bottom'); } } }),
-            h('button', { className: 'grim-hub-pill', type: 'button', 'aria-label': 'Đóng', textContent: '×', on: { click: () => closeHub() } })
+            h('button', {
+              id: 'grim-hub-mail-btn', className: 'grim-hub-pill is-icon-only', type: 'button',
+              title: 'Hộp thư thông báo cập nhật', 'aria-label': 'Hộp thư thông báo cập nhật',
+              on: {
+                click: async () => {
+                  closeHub();
+                  if (!annState.items || !annState.items.length) await checkAuthorAnns(true, false);
+                  openAnnModal();
+                }
+              }
+            }, makeHubSvg('mail')),
+            h('button', {
+              className: 'grim-hub-pill', type: 'button', title: 'Tìm trong truyện (Ctrl+Shift+F)', 'aria-label': 'Tìm trong truyện',
+              on: { click: () => { closeHub(); openChatSearchBar(); } }
+            }, makeHubSvg('search'), h('span', {}, 'Tìm')),
+            h('button', {
+              className: 'grim-hub-pill is-icon-only', type: 'button', title: 'Lên đầu truyện', 'aria-label': 'Lên đầu truyện',
+              on: { click: () => { closeHub(); scrollChatEdge('top'); } }
+            }, makeHubSvg('up')),
+            h('button', {
+              className: 'grim-hub-pill is-icon-only', type: 'button', title: 'Xuống cuối truyện', 'aria-label': 'Xuống cuối truyện',
+              on: { click: () => { closeHub(); scrollChatEdge('bottom'); } }
+            }, makeHubSvg('down')),
+            h('button', {
+              className: 'grim-hub-pill is-icon-only', type: 'button', title: 'Đóng', 'aria-label': 'Đóng',
+              on: { click: () => closeHub() }
+            }, makeHubSvg('close'))
           )
         ),
         h('div', { className: 'grim-hub-sec-lbl' },
           h('span', {}, 'GHIM NHANH'),
-          h('button', { className: 'grim-hub-pill', type: 'button', style: 'padding:1px 7px;font-size:9px;', textContent: 'Rút gọn', on: { click: () => { closeHub(); openPinPicker(); } } })
+          h('button', {
+            className: 'grim-hub-pill', type: 'button', style: 'padding:1px 7px;font-size:9px;',
+            on: { click: () => { closeHub(); openPinPicker(); } }
+          }, makeHubSvg('tools'), h('span', {}, 'Rút gọn'))
         ),
         pinRow,
         h('div', { className: 'grim-hub-sec-lbl' }, h('span', {}, 'TRANG TRÍ & CÀI ĐẶT')),
@@ -12987,19 +13278,23 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
           mkHubTile('audio', 'audio', 'Âm thanh', 'Chuông báo & đọc giọng nói TTS', () => openModal('tabAudio')),
           mkHubTile('read', 'tools', 'Đọc Truyện', 'Gọn luồng, PiP, Hiệu ứng & Xuất Truyện', () => openModal('tabRead'))
         ),
+        h('div', { className: 'grim-hub-sec-lbl' }, h('span', {}, 'VỊ TRÍ NÚT CÀI ĐẶT')),
+        h('div', { className: 'grim-hub-pos-row' },
+          mkHubPosBtn('topbar', 'topbar', 'Thanh trên', 'Đặt nút mở trên thanh tiêu đề phía trên cùng'),
+          mkHubPosBtn('sidebar', 'sidebar', 'Thanh bên', 'Đặt nút mở trong thanh menu bên trái (trên ô Email)'),
+          mkHubPosBtn('fab', 'float', 'Tự do', 'Bật nút nổi kéo thả tự do')
+        ),
         h('div', { className: 'grim-hub-quick-row' },
           h('button', {
             id: 'grim-hub-q-lowend', className: 'grim-hub-qbtn', type: 'button',
             title: 'Tắt nhanh màn hình loading & hiệu ứng cho máy yếu',
-            textContent: '⚡ Tắt loading & hiệu ứng',
             on: { click: e => { e.stopPropagation(); toggleLowEndMode(); } }
-          }),
+          }, makeHubSvg('bolt'), qLowLbl),
           h('button', {
             id: 'grim-hub-q-compact', className: 'grim-hub-qbtn', type: 'button',
             title: 'Thu gọn ô nhập thành 1 thanh ngang cao ngang nút Run',
-            textContent: '▬ Thu gọn ô nhập',
             on: { click: e => { e.stopPropagation(); toggleCompactPrompt(); } }
-          })
+          }, makeHubSvg('compact'), qCmpLbl)
         ),
         h('div', { className: 'grim-hub-foot' },
           h('span', { id: 'grim-hub-stat' }, _lastReadStatsText || `Cat Painting v${APP_VER}`),
@@ -13035,24 +13330,27 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       if (hubTiles.lag) hubTiles.lag.classList.toggle('is-on', !!(CFG.antiLag || antiLagSessionAuto));
       if (hubTiles.pip) hubTiles.pip.classList.toggle('is-pip-on', isPiPActive());
       if (hubTiles.turnNo) hubTiles.turnNo.classList.toggle('is-on', !!CFG.showTurnNo);
+      const curPos = ['topbar', 'sidebar', 'fab'].includes(CFG.launchPos) ? CFG.launchPos : 'topbar';
+      Object.entries(hubPosBtns).forEach(([pId, el]) => { if (el) el.classList.toggle('is-on', curPos === pId); });
       const qLow = document.getElementById('grim-hub-q-lowend');
       if (qLow) {
         const lowOn = isLowEndMode();
         qLow.classList.toggle('is-on', lowOn);
-        qLow.textContent = lowOn ? '⚡ Máy yếu: BẬT' : '⚡ Tắt loading & hiệu ứng';
+        qLowLbl.textContent = lowOn ? 'Máy yếu: BẬT' : 'Tắt hiệu ứng';
       }
       const qCmp = document.getElementById('grim-hub-q-compact');
       if (qCmp) {
         qCmp.classList.toggle('is-on', !!CFG.compactPrompt);
-        qCmp.textContent = CFG.compactPrompt ? '▬ Ô nhập gọn: BẬT' : '▬ Thu gọn ô nhập';
+        qCmpLbl.textContent = CFG.compactPrompt ? 'Ô nhập gọn: BẬT' : 'Thu gọn ô nhập';
       }
+      syncNewsBadges();
     };
 
     const toggleHub = () => { if (hubOpen) closeHub(); else openHub(); };
     window.__grimToggleHub = toggleHub;
 
     document.addEventListener('pointerdown', e => {
-      if (hubOpen && !e.target.closest('#grim-hub-menu, #grim-fab, #grim-top-launch, #grim-nav-launch, #grim-run-launch')) closeHub();
+      if (hubOpen && !e.target.closest('#grim-hub-menu, #grim-fab, #grim-top-launch, #grim-nav-launch')) closeHub();
     }, true);
 
     const fab = h('button', { id: 'grim-fab', type: 'button', title: 'Mở Cat Painting (Kéo để di chuyển)' });
@@ -13263,14 +13561,14 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       if (b && !b.disabled && !/stop|dừng|cancel/i.test((b.textContent || '') + ' ' + (b.getAttribute('aria-label') || ''))) {
         resetGenTimer(); playSound('send');
       }
-      setTimeout(() => safeRun('sysFreeze', syncSysPromptFreeze), 110);
+      setTimeout(() => { safeRun('sysFreeze', syncSysPromptFreeze); safeRun('launchTrig', syncLaunchTriggers); }, 110);
       const target = e.target instanceof Element ? e.target : e.target?.parentElement;
       if (!target) return;
       if (!target.closest('.grim-turn-head, #grim-tap-act')) closeAllTurnMenus();
       if (tapActEl && tapActEl.classList.contains('is-open') && !target.closest('#grim-tap-act')) {
         if (!target.closest('ms-chat-turn')) hideTapTurnBar();
       }
-      if (target.closest('#grim-modal-backdrop, .grim-submodal-backdrop, #grim-hub-menu, #grim-zen-bar, #grim-fs-exit, #grim-antilag-bar, #grim-tap-act, #grim-fab, #grim-top-launch, #grim-nav-launch, #grim-run-launch, #grim-prompt-compact-btn, #grim-scrubber, .cdk-overlay-container')) return;
+      if (target.closest('#grim-modal-backdrop, .grim-submodal-backdrop, #grim-hub-menu, #grim-zen-bar, #grim-fs-exit, #grim-antilag-bar, #grim-tap-act, #grim-fab, #grim-top-launch, #grim-nav-launch, #grim-prompt-compact-btn, #grim-scrubber, .cdk-overlay-container')) return;
       if (CFG.zenMode || CFG.showTurnActions === false) return;
       const clickedTurn = target.closest('ms-chat-turn');
       document.querySelectorAll('ms-chat-turn.grim-turn-active').forEach(el => {
