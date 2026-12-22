@@ -2,10 +2,10 @@
 // @name         🎨 Cat Painting (Trang Trí & Đọc Truyện · 4-in-1)
 // @author       @Mèo-xù
 // @namespace    https://github.com/CielHaka/theme
-// @version      1.1
+// @version      1.2
 // @updateURL    https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
 // @downloadURL  https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
-// @description  Cat Painting v1.1 — Bản thuần Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 9 theme · Y2K Old Tech · Dreamcore), Ảnh nền, Hồ sơ & Avatar, 3 nhóm Font & Màu chữ, Bộ đếm phản hồi, Đọc Truyện (tự ẩn suy nghĩ khi đọc), Gọn luồng, Cửa sổ Mèo PiP, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
+// @description  Cat Painting v1.2 — Bản thuần Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 10 theme + Simple · Y2K Old Tech · Dreamcore), đổi vị trí nút mở (Thanh trên · Thanh bên · Cạnh Run · Nút nổi), thu gọn ô nhập 1 dòng, tắt nhanh Loading & Hiệu ứng cho máy yếu, Ảnh nền, Hồ sơ, Font & Màu chữ, Bộ đếm phản hồi, Đọc Truyện, Gọn luồng, Mèo PiP, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
 // @match        https://aistudio.google.com/*
 // @run-at       document-idle
 // @noframes
@@ -29,7 +29,7 @@
   const LS_CFG = 'grimoireVN_cfg_v20';
   const LS_AV = 'picoY2K_av_v20';
   const LS_BG = 'grimoireVN_bg_v10';
-  const APP_VER = '1.1';
+  const APP_VER = '1.2';
   const GRIM_AUTHOR = '@Mèo-xù';
   const THEME_ID = 'cat_painting';
   const GH_BASE = 'https://raw.githubusercontent.com/CielHaka/theme/main/';
@@ -521,6 +521,14 @@
       ph: 'Viết lời thoại cho khung truyện tiếp theo... 💥',
       dark:  { bg: '#121215', panel: '#09090b', panel2: '#1f1f24', text: '#fafafa', a1: '#e11d48', a2: '#ffffff', q: '#38bdf8', it: '#facc15', bq: '#fb7185', bold: '#e11d48' },
       light: { bg: '#e4e4e7', panel: '#ffffff', panel2: '#f4f4f5', text: '#09090b', a1: '#e11d48', a2: '#18181b', q: '#0369a1', it: '#b45309', bq: '#be123c', bold: '#e11d48' }
+    },
+    simple: {
+      id: 'simple', label: '✨ Simple',
+      defFont: 'lora', defHead: 'playfair', defCodeFont: 'quicksand-c', defBg: 'solid', defBq: 'simple', defCode: 'simple', defArt: 'vector', defFx: 'star',
+      uTag: '', mTag: '', uKao: '', foot: '', runText: '✦ Gửi',
+      ph: 'Viết tiếp trang truyện của bạn tại đây... ✦',
+      dark:  { bg: '#0d0e14', panel: '#151622', panel2: '#1c1d2c', text: '#f2effa', a1: '#e2c275', a2: '#8b7ec8', q: '#f9b4ce', it: '#f3d689', bq: '#e2c275', bold: '#b8c4ff' },
+      light: { bg: '#f5f2eb', panel: '#fffdf8', panel2: '#f4eee0', text: '#241f2e', a1: '#a88256', a2: '#6b5b95', q: '#a63a66', it: '#9a6324', bq: '#a88256', bold: '#5b459e' }
     }
   };
 
@@ -568,6 +576,7 @@
   };
 
   const CAT_BOX_STYLES = {
+    simple:    '✨ Simple (Nền trơn · Viền màu)',
     y2k:       '💻 Y2K Daizy!★ & Sao',
     lolita:    '🎀 Lolita Sổ Lò Xo & Folder',
     dreamy:    '☁️ Dreamy Sweet Memo & Tem',
@@ -906,7 +915,7 @@
     bookFont: 'serif', bookSize: 13.5, bookPaper: 'cream', bookChapEvery: 6, bookCleanOoc: true,
     showMobileScrubber: true, scrubberMode: 'mobile', pipSize: 'slim',
     fabX: 16, fabY: 220,
-    uiMode: 'auto', density: 'standard', ctrlSize: 'standard', fxMode: 'auto', fabSide: 'left',
+    uiMode: 'auto', density: 'standard', ctrlSize: 'standard', fxMode: 'auto', fabSide: 'left', launchPos: 'topbar', compactPrompt: false,
     pinnedHubLite: LITE_HUB_PINS.slice(),
     showTurnActions: true, turnActPos: 'tap', turnActHover: true,
     partStyle: {
@@ -960,6 +969,8 @@
   if (!['standard', 'large'].includes(CFG.ctrlSize)) CFG.ctrlSize = 'standard';
   if (!['auto', 'full', 'reduced'].includes(CFG.fxMode)) CFG.fxMode = 'auto';
   if (!['left', 'right'].includes(CFG.fabSide)) CFG.fabSide = 'left';
+  if (!['topbar', 'sidebar', 'run', 'fab'].includes(CFG.launchPos)) CFG.launchPos = 'topbar';
+  CFG.compactPrompt = !!CFG.compactPrompt;
   if (typeof CFG.showTurnActions !== 'boolean') CFG.showTurnActions = true;
   if (!['tap', 'both', 'top', 'bottom'].includes(CFG.turnActPos)) CFG.turnActPos = 'tap';
   if (typeof CFG.useCustomBg !== 'boolean') CFG.useCustomBg = true;
@@ -1601,7 +1612,16 @@
     `;
 
     let bqCSS = '';
-    if (CFG.cat.bqStyle === 'y2k') {
+    if (CFG.cat.bqStyle === 'simple') {
+      bqCSS = `
+        ms-chat-turn blockquote, ms-cmark-node blockquote {
+          position: relative !important; background-color: ${bqBgBase} !important; background-image: none !important; ${blurCSS}
+          border: ${bOn ? `1.5px solid ${rgba(a1, 0.78)}` : 'none'} !important; border-radius: 10px !important;
+          box-shadow: ${shOn ? '0 4px 16px rgba(0, 0, 0, 0.25)' : 'none'} !important; padding: 12px 14px !important; margin: 12px 0 !important; color: ${P.text} !important;
+        }
+        ms-chat-turn blockquote::before, ms-chat-turn blockquote::after { content: none !important; display: none !important; }
+      `;
+    } else if (CFG.cat.bqStyle === 'y2k') {
       bqCSS = `
         ms-chat-turn blockquote, ms-cmark-node blockquote {
           position: relative !important; background-color: ${bqBgBase} !important; ${blurCSS}
@@ -1718,6 +1738,7 @@
 
     let codeCSS = '';
     const codeHdrLabels = {
+      simple: '',
       y2k: '💻 CODE_VIEW.DAT ── [─][□][✕]',
       lolita: '📁 PIXEL_FILE.DAT ✦',
       dreamy: '💌 AIRMAIL STAMP ☁️',
@@ -1729,7 +1750,18 @@
     };
     const cHdrTxt = codeHdrLabels[CFG.cat.codeStyle] || codeHdrLabels.y2k;
 
-    if (CFG.cat.codeStyle === 'vampire') {
+    if (CFG.cat.codeStyle === 'simple') {
+      codeCSS = `
+        ms-code-block, .code-block:not(ms-code-block .code-block) {
+          display: block !important; background-color: ${codeBgBase} !important; background-image: none !important;
+          border: ${bOn ? `1.5px solid ${rgba(a1, 0.85)}` : 'none'} !important; border-radius: 12px !important; margin: 12px 0 !important;
+          box-shadow: ${shOn ? '0 4px 18px rgba(0, 0, 0, 0.28)' : 'none'} !important; overflow: hidden !important;
+        }
+        ms-code-block .code-block-header, .code-block-header {
+          background: transparent !important; border-bottom: 1px dashed ${rgba(a1, 0.42)} !important; padding: 6px 12px !important;
+        }
+      `;
+    } else if (CFG.cat.codeStyle === 'vampire') {
       codeCSS = `
         ms-code-block, .code-block:not(ms-code-block .code-block) {
           display: block !important; background-color: ${codeBgBase} !important; background-image: ${ast.vampireTarot} !important;
@@ -1799,8 +1831,9 @@
       ${bqCSS}
       ${codeCSS}
       ms-code-block .code-block-header::before, .code-block-header::before {
-        content: "${cHdrTxt}" !important;
-        font-family: var(--font-code) !important; font-size: 10px !important; font-weight: 800 !important; color: ${P.text} !important;
+        ${CFG.cat.codeStyle === 'simple'
+          ? 'content: none !important; display: none !important;'
+          : `content: "${cHdrTxt}" !important; font-family: var(--font-code) !important; font-size: 10px !important; font-weight: 800 !important; color: ${P.text} !important;`}
       }
     `;
   }
@@ -1833,7 +1866,35 @@
     let turnCardsCSS = '';
     let promptCSS = '';
 
-    if (CFG.cat.theme === 'cotrang') {
+    if (CFG.cat.theme === 'simple') {
+      const rad = '12px';
+      turnCardsCSS = `
+        ms-chat-turn:not(.pico-user) {
+          background-color: ${rgba(c.panel, op)} !important; background-image: none !important; ${blurCSS}
+          border: ${bOn ? `1.5px solid ${rgba(a1, 0.85)}` : 'none'} !important; border-radius: ${rad} !important;
+          padding: 16px 16px 14px 16px !important; box-shadow: ${shOn ? '0 4px 18px rgba(0, 0, 0, 0.28)' : 'none'} !important;
+          margin: ${CFG.cat.showTurnAvatar ? '30px' : '12px'} auto 14px auto !important;
+        }
+        ms-chat-turn.pico-user {
+          background-color: ${rgba(c.panel2, opUser)} !important; background-image: none !important; ${blurCSS}
+          border: ${bOn ? `1.5px solid ${rgba(a2, 0.85)}` : 'none'} !important; border-radius: ${rad} !important;
+          padding: 13px 16px 12px 16px !important; box-shadow: ${shOn ? '0 4px 14px rgba(0, 0, 0, 0.22)' : 'none'} !important;
+          margin: ${CFG.cat.showTurnAvatar ? '28px' : '10px'} auto 12px auto !important;
+        }
+        ms-chat-turn:not(.pico-user)::after, ms-chat-turn.pico-user::after,
+        ms-chat-turn:not(.pico-user):not(.y2k-is-thought)::before, ms-chat-turn.pico-user::before {
+          content: none !important; display: none !important;
+        }
+      `;
+      promptCSS = `
+        .prompt-box-container, ms-prompt-input:not(:has(.prompt-box-container)), .prompt-input-wrapper:not(:has(.prompt-box-container)) {
+          position: relative !important; box-sizing: border-box !important; background-color: ${rgba(c.panel, opPrompt)} !important; background-image: none !important; ${blurCSS}
+          border: ${bOn ? `1.5px solid ${rgba(a1, 0.82)}` : 'none'} !important; border-radius: ${rad} !important;
+          padding: 8px 12px !important; box-shadow: ${shOn ? '0 6px 20px rgba(0, 0, 0, 0.22)' : 'none'} !important; margin-top: 8px !important; overflow: visible !important;
+        }
+        .cat-prompt-ear-l, .cat-prompt-ear-r { display: none !important; }
+      `;
+    } else if (CFG.cat.theme === 'cotrang') {
       const rad = isPx ? '3px' : '10px';
       turnCardsCSS = `
         ms-chat-turn:not(.pico-user) {
@@ -2139,8 +2200,7 @@
       }
     `;
 
-    return `
-      ${turnCardsCSS}
+    const catFootersCSS = CFG.cat.theme === 'simple' ? '' : `
       ms-chat-turn:not(.pico-user):not(.y2k-is-thought)::before {
         content: "${footTxt}" !important; position: absolute !important; bottom: 5px !important; left: 50% !important; transform: translateX(-50%) !important;
         font-family: var(--font-code) !important; font-size: 9.5px !important; color: ${P.muted} !important; opacity: 0.85 !important; white-space: nowrap !important; pointer-events: none !important;
@@ -2149,6 +2209,10 @@
         content: "${uKaoTxt}" !important; position: absolute !important; bottom: 5px !important; left: 18px !important;
         font-family: var(--font-code) !important; font-size: 9px !important; font-weight: 700 !important; color: ${a2} !important; opacity: 0.85 !important; pointer-events: none !important;
       }
+    `;
+    return `
+      ${turnCardsCSS}
+      ${catFootersCSS}
       ${promptCSS}
       ${button3DCSS}
     `;
@@ -4117,7 +4181,103 @@
       html[data-grim-paused="1"] #grim-draft-bar,
       html[data-grim-paused="1"] #grim-search-bar,
       html[data-grim-paused="1"] #grim-kao-quick-btn,
+      html[data-grim-paused="1"] #grim-top-launch,
+      html[data-grim-paused="1"] #grim-nav-launch,
+      html[data-grim-paused="1"] #grim-run-launch,
+      html[data-grim-paused="1"] #grim-prompt-compact-btn,
       html[data-grim-paused="1"] #grim-resume-pill { display: none !important; }
+
+      /* === v1.2: NÚT MỞ BẢNG ĐIỀU KHIỂN ĐA VỊ TRÍ (THANH TRÊN / THANH BÊN / CẠNH RUN / NÚT NỔI) === */
+      #grim-fab.is-dock-hidden { display: none !important; }
+      #grim-top-launch {
+        display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 4px !important;
+        width: 34px !important; height: 34px !important; padding: 0 !important; margin: 0 3px !important; flex: none !important;
+        border-radius: 10px !important; border: 1.5px solid ${rgba(P.acc, 0.72)} !important;
+        background: ${rgba(P.bgCard, P.dark ? 0.78 : 0.88)} !important; color: ${P.acc} !important;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.22) !important; cursor: pointer !important;
+        transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease !important;
+        vertical-align: middle !important;
+      }
+      #grim-top-launch:hover { background: ${rgba(P.pri, 0.28)} !important; border-color: ${P.acc} !important; transform: scale(1.04) !important; }
+      #grim-top-launch svg { width: 17px !important; height: 17px !important; stroke: currentColor !important; fill: none !important; stroke-width: 2 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
+      #grim-nav-launch {
+        display: flex !important; align-items: center !important; gap: 11px !important;
+        width: calc(100% - 16px) !important; margin: 4px 8px !important; padding: 8px 12px !important;
+        border-radius: 999px !important; border: 1.3px solid ${rgba(P.acc, 0.45)} !important;
+        background: ${rgba(P.pri, 0.18)} !important; color: ${P.text} !important;
+        font: 700 13px/1.25 var(--font-ui) !important; cursor: pointer !important; text-align: left !important;
+        box-sizing: border-box !important; transition: background 0.15s ease, border-color 0.15s ease !important;
+        flex: none !important;
+      }
+      #grim-nav-launch:hover { background: ${rgba(P.pri, 0.32)} !important; border-color: ${P.acc} !important; }
+      #grim-nav-launch .grim-nav-ic { display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 20px !important; height: 20px !important; color: ${P.acc} !important; flex: none !important; }
+      #grim-nav-launch .grim-nav-ic svg { width: 17px !important; height: 17px !important; stroke: currentColor !important; fill: none !important; stroke-width: 2 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
+      #grim-nav-launch .grim-nav-lbl { flex: 1 1 auto !important; min-width: 0 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+      #grim-nav-launch.is-compact { width: 40px !important; height: 40px !important; margin: 4px auto !important; padding: 0 !important; justify-content: center !important; gap: 0 !important; }
+      #grim-nav-launch.is-compact .grim-nav-lbl { display: none !important; }
+
+      #grim-run-launch, #grim-prompt-compact-btn {
+        display: inline-flex !important; align-items: center !important; justify-content: center !important;
+        width: 30px !important; height: 30px !important; min-width: 30px !important; padding: 0 !important; margin: 0 2px !important; flex: none !important;
+        border-radius: 8px !important; border: 1.4px solid ${rgba(P.acc, 0.65)} !important;
+        background: ${rgba(P.bgCard, P.dark ? 0.72 : 0.86)} !important; color: ${P.text} !important;
+        cursor: pointer !important; touch-action: manipulation !important; transition: all 0.14s ease !important;
+      }
+      #grim-run-launch { color: ${P.acc} !important; }
+      #grim-run-launch:hover, #grim-prompt-compact-btn:hover, #grim-prompt-compact-btn.is-on {
+        background: ${rgba(P.pri, 0.28)} !important; border-color: ${P.acc} !important; color: ${P.text} !important;
+      }
+      #grim-run-launch svg, #grim-prompt-compact-btn svg { width: 15px !important; height: 15px !important; stroke: currentColor !important; fill: none !important; stroke-width: 2.1 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
+
+      /* === v1.2: THU GỌN Ô NHẬP THÀNH 1 THANH NGANG CAO NGANG NÚT RUN === */
+      html[data-grim-compact-prompt="1"] .prompt-box-container,
+      html[data-grim-compact-prompt="1"] ms-prompt-input:not(:has(.prompt-box-container)),
+      html[data-grim-compact-prompt="1"] .prompt-input-wrapper:not(:has(.prompt-box-container)) {
+        padding: 4px 8px !important; margin: 4px auto !important; min-height: 40px !important;
+        border-radius: 14px !important; background-image: none !important;
+      }
+      html[data-grim-compact-prompt="1"] .prompt-box-container::before,
+      html[data-grim-compact-prompt="1"] .prompt-box-container::after,
+      html[data-grim-compact-prompt="1"] ms-prompt-input::before,
+      html[data-grim-compact-prompt="1"] ms-prompt-input::after,
+      html[data-grim-compact-prompt="1"] .prompt-input-wrapper::before,
+      html[data-grim-compact-prompt="1"] .prompt-input-wrapper::after,
+      html[data-grim-compact-prompt="1"] .cat-prompt-ear,
+      html[data-grim-compact-prompt="1"] .grim-vn-cast {
+        display: none !important; content: none !important;
+      }
+      html[data-grim-compact-prompt="1"] [data-grim-p-lca="1"] {
+        display: flex !important; flex-direction: row !important; align-items: center !important;
+        flex-wrap: nowrap !important; gap: 6px !important; min-height: 34px !important; padding: 0 !important; margin: 0 !important;
+      }
+      html[data-grim-compact-prompt="1"] [data-grim-p-ta-branch="1"] {
+        flex: 1 1 0 !important; min-width: 0 !important; display: flex !important; align-items: center !important;
+        padding: 0 !important; margin: 0 !important; min-height: 32px !important; max-height: 36px !important; overflow: hidden !important;
+      }
+      html[data-grim-compact-prompt="1"] [data-grim-p-ta-branch="1"] textarea {
+        height: 32px !important; min-height: 32px !important; max-height: 34px !important;
+        line-height: 22px !important; padding: 5px 6px !important; margin: 0 !important;
+        overflow-y: auto !important; resize: none !important; box-sizing: border-box !important;
+      }
+      html[data-grim-compact-prompt="1"] [data-grim-p-run-branch="1"] {
+        flex: 0 0 auto !important; width: auto !important; display: inline-flex !important;
+        align-items: center !important; justify-content: flex-end !important; gap: 4px !important;
+        padding: 0 !important; margin: 0 !important;
+      }
+      html[data-grim-compact-prompt="1"] [data-grim-p-aux="1"] { display: none !important; }
+      html[data-grim-zen="1"] #grim-top-launch,
+      html[data-grim-zen="1"] #grim-run-launch,
+      html[data-grim-zen="1"] #grim-prompt-compact-btn { display: none !important; }
+      .grim-hub-quick-row { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 4px !important; margin-top: 2px !important; }
+      .grim-hub-qbtn {
+        display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 4px !important;
+        padding: 5px 6px !important; border-radius: 8px !important; border: 1.3px solid ${bookLine} !important;
+        background: ${bookPageCard} !important; color: ${P.text} !important;
+        font-family: var(--font-ui) !important; font-size: 9.5px !important; font-weight: 800 !important;
+        cursor: pointer !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
+      }
+      .grim-hub-qbtn:hover { border-color: ${P.acc} !important; }
+      .grim-hub-qbtn.is-on { background: ${P.pri} !important; color: ${P.headerText} !important; border-color: ${P.acc} !important; }
       #grim-restore-pill {
         position: fixed !important; right: 12px !important; bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
         z-index: 2147483645 !important; padding: 7px 13px !important; border-radius: 999px !important;
@@ -4990,6 +5150,50 @@
   }
 
   // ==================== 13. LOADING MỞ SÁCH PIXEL ====================
+  function isLowEndMode() {
+    return !CFG.introOn && !CFG.fxEnabled && CFG.fxMode === 'reduced';
+  }
+  function toggleLowEndMode(forceOn) {
+    const next = typeof forceOn === 'boolean' ? forceOn : !isLowEndMode();
+    if (next) {
+      CFG.introOn = false;
+      CFG.fxEnabled = false;
+      CFG.fxMode = 'reduced';
+      CFG.bgBlur = 0;
+      CFG.idleSleep = true;
+      CFG.turboRender = true;
+    } else {
+      CFG.introOn = true;
+      CFG.fxEnabled = true;
+      if (!Array.isArray(CFG.fxList) || !CFG.fxList.length) CFG.fxList = getSkinDefaultFx(CFG.skin);
+      CFG.fxMode = 'auto';
+    }
+    saveCfg();
+    refreshAll();
+    updateHubTileStates();
+    showToast(next ? '⚡ Đã tắt Loading & Hiệu ứng (Chế độ máy yếu)!' : '✨ Đã bật lại Loading & Hiệu ứng!');
+    return next;
+  }
+  function toggleCompactPrompt(forceOn) {
+    CFG.compactPrompt = typeof forceOn === 'boolean' ? forceOn : !CFG.compactPrompt;
+    saveCfg();
+    syncResponsiveState();
+    safeRun('promptCompact', syncPromptCompactControls);
+    updateHubTileStates();
+    showToast(CFG.compactPrompt ? '▬ Đã thu gọn ô nhập thành 1 dòng!' : '▭ Đã mở rộng ô nhập!');
+  }
+  function makeIntroLowEndBtn(closeFn) {
+    return h('button', {
+      type: 'button',
+      style: 'margin-top:10px;padding:5px 10px;border-radius:999px;border:1.3px solid rgba(255,255,255,0.38);background:rgba(0,0,0,0.32);color:#F8FAFC;font-family:var(--font-code);font-size:10px;font-weight:800;cursor:pointer;',
+      textContent: '⚡ Tắt loading & hiệu ứng (Máy yếu)',
+      on: {
+        pointerdown: e => { e.stopPropagation(); },
+        click: e => { e.preventDefault(); e.stopPropagation(); toggleLowEndMode(true); if (typeof closeFn === 'function') closeFn(); }
+      }
+    });
+  }
+
   function showCatLoadingIntro() {
     const P = computePalette();
     const angelKittySVG = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 74' shape-rendering='crispEdges'%3E%3Cpath d='M16,44 h8 v-6 h6 v-6 h6 v16 h-4 v6 h-12 v-4 h-4 z' fill='%23ffffff' stroke='%234c1d95' stroke-width='2'/%3E%3Crect x='20' y='40' width='8' height='4' fill='%23bae6fd'/%3E%3Cpath d='M134,44 h-8 v-6 h-6 v-6 h-6 v16 h4 v6 h12 v-4 h4 z' fill='%23ffffff' stroke='%234c1d95' stroke-width='2'/%3E%3Crect x='122' y='40' width='8' height='4' fill='%23bae6fd'/%3E%3Crect x='38' y='34' width='74' height='26' rx='4' fill='%23a78bfa' stroke='%234c1d95' stroke-width='2'/%3E%3Crect x='41' y='37' width='68' height='16' fill='%23c4b5fd'/%3E%3Ctext x='46' y='49' fill='%23ffffff' font-family='monospace' font-weight='900' font-size='9.5'%3ECAT.STUDIO%3C/text%3E%3Cpath d='M80,34 v-14 h4 v-4 h4 v4 h6 v-4 h4 v4 h4 v14 z' fill='%23fde68a' stroke='%234c1d95' stroke-width='2'/%3E%3Crect x='84' y='24' width='2' height='3' fill='%231e1b4b'/%3E%3Crect x='92' y='24' width='2' height='3' fill='%231e1b4b'/%3E%3Crect x='82' y='27' width='3' height='2' fill='%23f472b6'/%3E%3Crect x='93' y='27' width='3' height='2' fill='%23f472b6'/%3E%3Cpath d='M100,32 h4 v10 h-4 z' fill='%23f59e0b'/%3E%3Crect x='18' y='14' width='16' height='3' fill='%23fbcfe8'/%3E%3Crect x='22' y='17' width='12' height='3' fill='%23bae6fd'/%3E%3Crect x='34' y='12' width='8' height='8' fill='%23fef08a' stroke='%23c084fc' stroke-width='1.5'/%3E%3C/svg%3E")`;
@@ -5014,7 +5218,8 @@
           h('div', { style: `width:150px;height:74px;margin:0 auto 10px;background-image:${angelKittySVG};background-repeat:no-repeat;background-position:center;background-size:contain;animation:tmFloat 1.8s ease-in-out infinite;` }),
           h('div', { style: `font-size:9.5px;opacity:0.78;margin-bottom:8px;` }, 'CAT THEME STUDIO v' + APP_VER + ' · by ' + GRIM_AUTHOR),
           h('div', { style: `width:100%;height:19px;padding:3px;background:#090D16;border:2px solid #818CF8;border-radius:6px;display:flex;gap:3px;box-sizing:border-box;` }, ...segs),
-          pctLabel
+          pctLabel,
+          makeIntroLowEndBtn(() => closeIntro())
         )
       )
     );
@@ -5061,7 +5266,8 @@
           h('div', { style: `width:140px;height:72px;margin:0 auto 10px;background-image:${retroMonitorSVG};background-repeat:no-repeat;background-position:center;background-size:contain;animation:y2kPulse 1.4s ease-in-out infinite;` }),
           h('div', { style: `font-size:9.5px;color:${P.muted};margin-bottom:8px;` }, 'MEM: 640K OK  │  Y2K OLD TECH · by ' + GRIM_AUTHOR),
           h('div', { style: `width:100%;height:18px;padding:3px;background:#090D16;border:2px solid ${P.border};border-radius:4px;display:flex;gap:3px;box-sizing:border-box;` }, ...segs),
-          pctLabel
+          pctLabel,
+          makeIntroLowEndBtn(() => closeIntro())
         )
       )
     );
@@ -5105,21 +5311,24 @@
           h('div', { style: `font-size:28px;line-height:1;margin-bottom:8px;text-shadow:-2px 0 ${P.alert}, 2px 0 ${P.sec};` }, B.id === 'apoc' ? '☢️' : (B.id === 'lab' ? '🧪' : '👁️')),
           h('div', { style: `font-size:11px;font-weight:900;color:${P.text};margin-bottom:8px;letter-spacing:0.6px;` }, B.name),
           h('div', { style: `display:flex;gap:3px;height:12px;padding:2px;background:${P.bgMain};border:1.5px solid ${P.border};` }, segs),
-          pctLabel
+          pctLabel,
+          makeIntroLowEndBtn(() => closeIntro())
         )
       )
     );
     (document.body || document.documentElement).append(intro);
     let step = 0;
+    const closeIntro = () => { clearInterval(iv); intro.classList.add('hide'); setTimeout(() => { try { intro.remove(); } catch (e) {} }, 400); };
     const iv = setInterval(() => {
       if (step < segs.length) segs[step].style.opacity = '1';
       step++;
       pctLabel.textContent = `SYNCING ${B.id.toUpperCase()} SIGNAL... ${Math.min(100, Math.round((step / segs.length) * 100))}%`;
       if (step >= segs.length) {
         clearInterval(iv);
-        setTimeout(() => { intro.classList.add('hide'); setTimeout(() => intro.remove(), 420); }, 180);
+        setTimeout(closeIntro, 180);
       }
     }, 65);
+    intro.addEventListener('pointerdown', closeIntro, { once: true });
   }
 
   function showLoadingIntro(forceShow) {
@@ -5164,7 +5373,8 @@
         h('div', {
           style: `width:100%;height:14px;padding:2px;background:rgba(0,0,0,0.35);border:1.5px solid ${P.acc};border-radius:5px;display:flex;gap:3px;box-sizing:border-box;`
         }, ...segs),
-        pctLabel
+        pctLabel,
+        makeIntroLowEndBtn(() => closeIntro())
       )
     );
 
@@ -7244,6 +7454,277 @@
     if (uNm && uNm.textContent !== names.u) uNm.textContent = names.u;
     if (aNm && aNm.textContent !== names.a) aNm.textContent = names.a;
   }
+  function makeLaunchPaletteSvg() {
+    const NS = 'http://www.w3.org/2000/svg';
+    const s = document.createElementNS(NS, 'svg');
+    s.setAttribute('viewBox', '0 0 24 24');
+    s.setAttribute('aria-hidden', 'true');
+    const p1 = document.createElementNS(NS, 'path');
+    p1.setAttribute('d', 'M12 3a9 9 0 1 0 0 18h1.5a2.5 2.5 0 0 0 0-5H12a2 2 0 0 1 0-4h4.5A4.5 4.5 0 0 0 12 3z');
+    s.appendChild(p1);
+    [[7.5, 10.5], [10.5, 7.5], [14.5, 7.5]].forEach(([cx, cy]) => {
+      const c = document.createElementNS(NS, 'circle');
+      c.setAttribute('cx', String(cx)); c.setAttribute('cy', String(cy)); c.setAttribute('r', '1.15');
+      c.setAttribute('fill', 'currentColor'); c.setAttribute('stroke', 'none');
+      s.appendChild(c);
+    });
+    return s;
+  }
+
+  function makeCompactChevronSvg(isCompact) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const s = document.createElementNS(NS, 'svg');
+    s.setAttribute('viewBox', '0 0 24 24');
+    s.setAttribute('aria-hidden', 'true');
+    const p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', isCompact ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6');
+    s.appendChild(p);
+    return s;
+  }
+
+  function closeLeftDrawerOnMobile() {
+    if ((window.innerWidth || 0) > 960) return;
+    const backdrop = document.querySelector('.mat-drawer-backdrop.mat-drawer-shown, .cdk-overlay-backdrop-showing');
+    if (backdrop) { try { backdrop.click(); } catch (e) {} return; }
+    const closeBtn = document.querySelector('ms-navbar button[aria-label*="Close" i], ms-navbar button[aria-label*="Collapse" i], mat-sidenav button[aria-label*="Close" i]');
+    if (closeBtn) { try { closeBtn.click(); } catch (e) {} }
+  }
+
+  function findLeftNavRoot() {
+    const cands = document.querySelectorAll('ms-navbar, ms-nav-bar, ms-nav-sidebar, ms-side-nav, mat-sidenav, nav');
+    for (let i = 0; i < cands.length; i++) {
+      const n = cands[i];
+      if (!n.isConnected || n.closest('[data-sph], [data-pico], ms-chat-turn, ms-right-side-panel, ms-run-settings')) continue;
+      if (n.querySelector('a[href*="/prompts"], a[href*="/library"], ms-nav-items-v2, [class*="nav-item" i]')) return n;
+    }
+    return null;
+  }
+
+  function syncPromptCompactControls() {
+    const promptRoot = document.querySelector('.prompt-box-container') || document.querySelector('ms-prompt-input, .prompt-input-wrapper, ms-prompt-box');
+    const runBtn = promptRoot
+      ? (promptRoot.querySelector('button.run-button, ms-run-button button') || document.querySelector('button.run-button, ms-run-button button'))
+      : null;
+    if (!promptRoot || !runBtn || !runBtn.isConnected) return false;
+
+    const runHost = runBtn.closest('ms-run-button') || runBtn;
+    const runParent = runHost.parentElement;
+    const ta = promptRoot.querySelector('textarea:not([data-pico])');
+
+    // Gắn dấu LCA để CSS thu gọn ô nhập thành đúng 1 hàng ngang ngang nút Run
+    if (ta && runParent) {
+      let lca = ta.parentElement;
+      while (lca && lca !== promptRoot && !lca.contains(runHost)) lca = lca.parentElement;
+      if (lca && lca.contains(ta) && lca.contains(runHost)) {
+        promptRoot.querySelectorAll('[data-grim-p-lca], [data-grim-p-ta-branch], [data-grim-p-run-branch], [data-grim-p-aux]').forEach(el => {
+          el.removeAttribute('data-grim-p-lca');
+          el.removeAttribute('data-grim-p-ta-branch');
+          el.removeAttribute('data-grim-p-run-branch');
+          el.removeAttribute('data-grim-p-aux');
+        });
+        lca.setAttribute('data-grim-p-lca', '1');
+        let taBranch = ta;
+        while (taBranch.parentElement && taBranch.parentElement !== lca) taBranch = taBranch.parentElement;
+        let runBranch = runHost;
+        while (runBranch.parentElement && runBranch.parentElement !== lca) runBranch = runBranch.parentElement;
+
+        if (taBranch !== runBranch) {
+          taBranch.setAttribute('data-grim-p-ta-branch', '1');
+          runBranch.setAttribute('data-grim-p-run-branch', '1');
+          Array.from(lca.children).forEach(ch => {
+            if (ch !== taBranch && ch !== runBranch) ch.setAttribute('data-grim-p-aux', '1');
+          });
+          // Ẩn các nút phụ dọc theo nhánh chứa nút Run (giữ lại nút Run, nút thu gọn & nút mở bảng cạnh Run)
+          let cur = runHost;
+          while (cur && cur !== lca) {
+            const p = cur.parentElement;
+            if (p) {
+              Array.from(p.children).forEach(sib => {
+                if (sib === cur) return;
+                if (sib.id === 'grim-prompt-compact-btn' || sib.id === 'grim-run-launch') return;
+                if (sib.querySelector && sib.querySelector('#grim-prompt-compact-btn, #grim-run-launch, button.run-button, ms-run-button')) return;
+                sib.setAttribute('data-grim-p-aux', '1');
+              });
+            }
+            cur = p;
+          }
+          // Ẩn nút phụ bên trong nhánh textarea (trừ chính vùng chứa textarea)
+          let tcur = ta;
+          while (tcur && tcur !== taBranch) {
+            const p = tcur.parentElement;
+            if (p) {
+              Array.from(p.children).forEach(sib => {
+                if (sib !== tcur && !sib.contains(ta)) sib.setAttribute('data-grim-p-aux', '1');
+              });
+            }
+            tcur = p;
+          }
+        } else {
+          // Trường hợp textarea và runHost đã chung 1 hàng sẵn
+          taBranch.setAttribute('data-grim-p-lca', '1');
+          Array.from(taBranch.children).forEach(ch => {
+            if (ch.contains(ta)) ch.setAttribute('data-grim-p-ta-branch', '1');
+            else if (ch === runHost || ch.contains(runHost) || ch.id === 'grim-prompt-compact-btn' || ch.id === 'grim-run-launch') ch.setAttribute('data-grim-p-run-branch', '1');
+            else ch.setAttribute('data-grim-p-aux', '1');
+          });
+        }
+      }
+    }
+
+    // Nút thu gọn / mở rộng ô nhập đặt ngay cạnh nút Run
+    if (runParent) {
+      let cBtn = document.getElementById('grim-prompt-compact-btn');
+      if (!cBtn) {
+        cBtn = h('button', {
+          id: 'grim-prompt-compact-btn', type: 'button', 'data-pico': '1',
+          on: { click: e => { e.preventDefault(); e.stopPropagation(); toggleCompactPrompt(); } }
+        });
+      }
+      cBtn.classList.toggle('is-on', !!CFG.compactPrompt);
+      cBtn.title = CFG.compactPrompt ? 'Mở rộng ô nhập đầy đủ' : 'Thu gọn ô nhập thành 1 thanh ngang';
+      cBtn.setAttribute('aria-label', cBtn.title);
+      cBtn.replaceChildren(makeCompactChevronSvg(!!CFG.compactPrompt));
+      if (cBtn.parentElement !== runParent || cBtn.nextSibling !== runHost) {
+        runParent.insertBefore(cBtn, runHost);
+      }
+    }
+    return true;
+  }
+
+  function syncLaunchTriggers() {
+    const pos = CFG.launchPos || 'topbar';
+    const fab = document.getElementById('grim-fab');
+    const toggleFn = () => { if (typeof window.__grimToggleHub === 'function') window.__grimToggleHub(); };
+
+    let mounted = false;
+
+    // 1. Thanh trên cùng (Topbar) — mặc định
+    const oldTop = document.getElementById('grim-top-launch');
+    if (pos === 'topbar') {
+      const topScope = findTopbarScope();
+      if (topScope) {
+        let btn = oldTop;
+        if (!btn) {
+          btn = h('button', {
+            id: 'grim-top-launch', type: 'button', 'data-pico': '1',
+            title: `Mở Cat Painting v${APP_VER}`, 'aria-label': `Mở Cat Painting v${APP_VER}`,
+            on: { click: e => { e.preventDefault(); e.stopPropagation(); toggleFn(); } }
+          }, makeLaunchPaletteSvg());
+        }
+        // Đặt ngay trước cụm nút bên phải của thanh trên cùng để không che tiêu đề / màn hình đọc
+        const btns = Array.from(topScope.querySelectorAll('button')).filter(b =>
+          b !== btn && !b.closest('[data-pico]') && b.getBoundingClientRect().width > 12 && b.getBoundingClientRect().left > (window.innerWidth || 600) * 0.38
+        );
+        const targetBtn = btns[0] || null;
+        if (targetBtn && targetBtn.parentElement && topScope.contains(targetBtn.parentElement)) {
+          if (btn.parentElement !== targetBtn.parentElement || btn.nextSibling !== targetBtn) {
+            targetBtn.parentElement.insertBefore(btn, targetBtn);
+          }
+        } else if (btn.parentElement !== topScope) {
+          topScope.append(btn);
+        }
+        mounted = btn.isConnected;
+      } else if (oldTop) {
+        oldTop.remove();
+      }
+    } else if (oldTop) {
+      oldTop.remove();
+    }
+
+    // 2. Thanh bên trái (phía trên ô Email, giống nút Prompt Studio)
+    const oldNav = document.getElementById('grim-nav-launch');
+    if (pos === 'sidebar') {
+      const nav = findLeftNavRoot();
+      if (nav) {
+        const navRect = nav.getBoundingClientRect();
+        const isCompact = navRect.width > 10 && navRect.width < 115;
+        let btn = oldNav;
+        if (!btn) {
+          btn = h('button', {
+            id: 'grim-nav-launch', type: 'button', 'data-pico': '1',
+            title: `Mở Cat Painting v${APP_VER}`, 'aria-label': `Mở Cat Painting v${APP_VER}`,
+            on: {
+              click: e => {
+                e.preventDefault(); e.stopPropagation();
+                closeLeftDrawerOnMobile();
+                setTimeout(toggleFn, (window.innerWidth || 0) <= 960 ? 60 : 0);
+              }
+            }
+          },
+            h('span', { className: 'grim-nav-ic' }, makeLaunchPaletteSvg()),
+            h('span', { className: 'grim-nav-lbl' }, 'Cat Painting')
+          );
+        }
+        btn.classList.toggle('is-compact', isCompact);
+        if (!nav.contains(btn)) {
+          const sphBtn = nav.querySelector('#sph-nav-item');
+          let inserted = false;
+          if (sphBtn && sphBtn.parentElement && nav.contains(sphBtn.parentElement)) {
+            sphBtn.parentElement.insertBefore(btn, sphBtn.nextSibling);
+            inserted = true;
+          }
+          if (!inserted) {
+            const ICON_RX = /(chevron_\w+|arrow_\w+|open_in_new|launch|dashboard|description|menu_book|history|auto_awesome|apps|collections)/gi;
+            const navLinks = Array.from(nav.querySelectorAll('a, button')).filter(x => !x.closest('[data-pico], [data-sph]'));
+            const docAnchor = navLinks.find(x => /^(Documentation|Dashboard)$/i.test((x.textContent || '').replace(ICON_RX, ' ').trim()))
+              || navLinks.find(x => /^(History|Playground|Gallery|My apps)$/i.test((x.textContent || '').replace(ICON_RX, ' ').trim()));
+            if (docAnchor) {
+              const rowHost = docAnchor.closest('li, ms-nav-item, .nav-item, .nav-item-wrapper') || docAnchor;
+              if (rowHost.parentElement && nav.contains(rowHost.parentElement)) {
+                rowHost.parentElement.insertBefore(btn, rowHost.nextSibling);
+                inserted = true;
+              }
+            }
+          }
+          if (!inserted) {
+            const itemsBox = nav.querySelector('ms-nav-items-v2, mat-nav-list, ul') || nav;
+            itemsBox.append(btn);
+          }
+        }
+        mounted = btn.isConnected;
+      } else if (oldNav) {
+        oldNav.remove();
+      }
+    } else if (oldNav) {
+      oldNav.remove();
+    }
+
+    // 3. Cạnh nút Run
+    const oldRun = document.getElementById('grim-run-launch');
+    if (pos === 'run') {
+      const promptRoot = document.querySelector('.prompt-box-container') || document.querySelector('ms-prompt-input, .prompt-input-wrapper, ms-prompt-box');
+      const runBtn = promptRoot ? promptRoot.querySelector('button.run-button, ms-run-button button') : null;
+      const runHost = runBtn ? (runBtn.closest('ms-run-button') || runBtn) : null;
+      const runParent = runHost ? runHost.parentElement : null;
+      if (runParent) {
+        let btn = oldRun;
+        if (!btn) {
+          btn = h('button', {
+            id: 'grim-run-launch', type: 'button', 'data-pico': '1',
+            title: `Mở Cat Painting v${APP_VER}`, 'aria-label': `Mở Cat Painting v${APP_VER}`,
+            on: { click: e => { e.preventDefault(); e.stopPropagation(); toggleFn(); } }
+          }, makeLaunchPaletteSvg());
+        }
+        const cBtn = document.getElementById('grim-prompt-compact-btn');
+        const beforeNode = (cBtn && cBtn.parentElement === runParent) ? cBtn : runHost;
+        if (btn.parentElement !== runParent || btn.nextSibling !== beforeNode) {
+          runParent.insertBefore(btn, beforeNode);
+        }
+        mounted = btn.isConnected;
+      } else if (oldRun) {
+        oldRun.remove();
+      }
+    } else if (oldRun) {
+      oldRun.remove();
+    }
+
+    // 4. Nút nổi (#grim-fab): chỉ hiện khi chọn 'fab' HOẶC khi vị trí neo tạm thời chưa có trên trang hiện tại (ví dụ trang History không có nút Run)
+    if (fab) {
+      const showFab = (pos === 'fab') || !mounted;
+      fab.classList.toggle('is-dock-hidden', !showFab);
+    }
+  }
+
 
   let lastKnownChatId = getChatId();
   let lastScrollTs = 0, lastTypeTs = 0, lastChromeTs = 0, lastLibTs = 0, lastPathScanned = '';
@@ -7347,6 +7828,8 @@
     }
 
     safeRun('vnCast', updateVNPromptCast);
+    safeRun('promptCompact', syncPromptCompactControls);
+    safeRun('launchTrig', syncLaunchTriggers);
 
     const P = getPalette();
     // Tạm dừng quét lại khung viền định kỳ khi bảng System Instructions đang mở để tránh kích hoạt reflow / nhảy textarea
@@ -7652,7 +8135,8 @@
         }
       });
       const statBadge = h('span', { id: 'grim-zen-stat', className: 'grim-zen-stat' }, '');
-      zenBarEl = h('div', { id: 'grim-zen-bar', 'data-pico': '1' }, statBadge, toggleUserBtn, exitBtn);
+      const zenHubBtn = h('button', { className: 'grim-zen-pill', type: 'button', title: 'Mở Cat Painting', textContent: '🎨', on: { click: () => { if (typeof window.__grimToggleHub === 'function') window.__grimToggleHub(); } } });
+      zenBarEl = h('div', { id: 'grim-zen-bar', 'data-pico': '1' }, statBadge, zenHubBtn, toggleUserBtn, exitBtn);
       document.body.append(zenBarEl);
     }
     updateHubTileStates();
@@ -9674,6 +10158,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     de.setAttribute('data-grim-turnno', CFG.showTurnNo ? '1' : '0');
     de.setAttribute('data-grim-turnhover', CFG.turnActHover ? '1' : '0');
     de.setAttribute('data-grim-paused', GRIM_PAUSED ? '1' : '0');
+    de.setAttribute('data-grim-compact-prompt', CFG.compactPrompt ? '1' : '0');
     const prog = document.getElementById('grim-read-prog');
     if (prog) prog.style.setProperty('display', CFG.readingProgress && !GRIM_PAUSED ? 'block' : 'none', 'important');
   }
@@ -10401,6 +10886,8 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     if (!GRIM_PAUSED) styleNode.textContent = buildMasterCSS();
     safeRun('lightGuard', syncMobileLightGuard);
     if (typeof window.__grimSyncFxLoop === 'function') window.__grimSyncFxLoop();
+    safeRun('promptCompact', syncPromptCompactControls);
+    safeRun('launchTrig', syncLaunchTriggers);
   }
 
   function buildGrimoireModal() {
@@ -10506,6 +10993,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
         } else if (CFG.skin === 'cat') {
         const curN = getCurrentNames();
         const codeHdrLabels = {
+          simple: '< > Markdown',
           y2k: '💻 CODE_VIEW.DAT ── [─][□][✕]',
           lolita: '📁 PIXEL_FILE.DAT ✦',
           dreamy: '💌 AIRMAIL STAMP ☁️',
@@ -10584,7 +11072,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
 
         const themeCard = h('div', { className: 'grim-card', id: 'grim-sec-theme' },
           h('div', { className: 'grim-card-title' },
-            h('span', {}, '🐱 CHẾ ĐỘ & 9 THEME NGUYÊN BẢN'),
+            h('span', {}, '🐱 CHẾ ĐỘ & 10 THEME CAT STUDIO'),
             h('button', { className: 'grim-btn', style: 'padding:2px 7px;font-size:10px;', type: 'button', title: 'Hoàn tác giao diện trước đó', textContent: `↩️ Hoàn tác${LOOK_UNDO_STACK.length ? ' (' + LOOK_UNDO_STACK.length + ')' : ''}`, on: { click: () => { if (undoLastLook()) renderPage(); } } })
           ),
           h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:7px;' },
@@ -11291,6 +11779,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
             h('span', {}, `📱 BỐ CỤC PC / MOBILE (Đang dùng: ${getEffectiveLayout().toUpperCase()})`),
             h('button', { className: 'grim-btn', style: 'padding:2px 7px;font-size:10px;', type: 'button', textContent: '↺ Reset nút nổi', on: { click: resetFloatingPositions } })
           ),
+          mkSegRow('Vị trí nút mở bảng điều khiển:', CFG.launchPos || 'topbar', [['topbar', 'Thanh trên'], ['sidebar', 'Thanh bên'], ['run', 'Cạnh Run'], ['fab', 'Nút nổi']], v => { CFG.launchPos = v; setTimeout(() => safeRun('launchTrig', syncLaunchTriggers), 0); showToast(v === 'topbar' ? '✓ Đã chuyển nút mở lên Thanh trên cùng!' : (v === 'sidebar' ? '✓ Đã chuyển nút mở vào Thanh bên (trên ô Email)!' : (v === 'run' ? '✓ Đã đặt nút mở cạnh nút Run!' : '✓ Đã bật nút nổi kéo thả!'))); }),
           mkSegRow('Chế độ giao diện:', CFG.uiMode, [['auto', 'Tự động'], ['pc', '🖥️ PC'], ['mobile', '📱 Mobile']], v => { CFG.uiMode = v; }),
           mkSegRow('Mật độ điều khiển:', CFG.density, [['minimal', 'Tối giản'], ['standard', 'Tiêu chuẩn'], ['full', 'Đầy đủ']], v => { CFG.density = v; }),
           mkSegRow('Cỡ nút thao tác:', CFG.ctrlSize, [['standard', 'Tiêu chuẩn'], ['large', 'Lớn (dễ chạm)']], v => { CFG.ctrlSize = v; }),
@@ -11303,7 +11792,8 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
             h('button', { className: 'grim-btn' + (CFG.turnActHover ? ' on' : ''), type: 'button', style: 'font-size:10.5px;', textContent: 'PC: Hover hiện nút', on: { click: () => { CFG.turnActHover = !CFG.turnActHover; saveCfg(); syncResponsiveState(); renderPage(); } } }),
             h('button', { className: 'grim-btn' + (CFG.readingProgress ? ' on' : ''), type: 'button', style: 'font-size:10.5px;', textContent: 'Thanh tiến độ 2px', on: { click: () => { CFG.readingProgress = !CFG.readingProgress; saveCfg(); syncResponsiveState(); renderPage(); } } }),
             h('button', { className: 'grim-btn' + (CFG.readingStats ? ' on' : ''), type: 'button', style: 'font-size:10.5px;', textContent: 'Đếm từ & phút đọc', on: { click: () => { CFG.readingStats = !CFG.readingStats; saveCfg(); updateReadingStatsUI(); renderPage(); } } }),
-            h('button', { className: 'grim-btn', type: 'button', style: 'font-size:10.5px;grid-column:1/-1;', textContent: `Vị trí nút Sổ tay: Cạnh ${CFG.fabSide === 'right' ? 'Phải' : 'Trái'}`, on: { click: () => { CFG.fabSide = CFG.fabSide === 'right' ? 'left' : 'right'; resetFloatingPositions(); renderPage(); } } })
+            h('button', { className: 'grim-btn' + (CFG.compactPrompt ? ' on' : ''), type: 'button', style: 'font-size:10.5px;', textContent: CFG.compactPrompt ? '▬ Thu gọn ô nhập: BẬT' : '▬ Thu gọn ô nhập: TẮT', on: { click: () => { toggleCompactPrompt(); renderPage(); } } }),
+            h('button', { className: 'grim-btn', type: 'button', style: 'font-size:10.5px;', textContent: `Nút nổi: Cạnh ${CFG.fabSide === 'right' ? 'Phải' : 'Trái'}`, on: { click: () => { CFG.fabSide = CFG.fabSide === 'right' ? 'left' : 'right'; resetFloatingPositions(); renderPage(); } } })
           )
         );
 
@@ -12079,7 +12569,9 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
             h('button', { className: 'grim-btn' + (CFG.scrubberMode !== 'off' ? ' on' : ''), type: 'button', textContent: `Thanh trượt: ${CFG.scrubberMode === 'both' ? 'PC+MB' : (CFG.scrubberMode === 'mobile' ? 'Mobile' : 'Tắt')}`, on: { click: () => { const seq = ['off', 'mobile', 'both']; CFG.scrubberMode = seq[(seq.indexOf(CFG.scrubberMode) + 1) % 3]; CFG.showMobileScrubber = CFG.scrubberMode !== 'off'; saveCfg(); ensureMobileScrubber(); updateHubTileStates(); renderPage(); } } }),
             h('button', { className: 'grim-btn' + (CFG.introOn ? ' on' : ''), type: 'button', textContent: CFG.introOn ? 'Loading mở sách: BẬT' : 'Loading mở sách: TẮT', on: { click: () => { CFG.introOn = !CFG.introOn; saveCfg(); renderPage(); } } }),
             h('button', { className: 'grim-btn on', type: 'button', textContent: '📚 Xuất Truyện', on: { click: () => { backdrop.classList.remove('open'); openExportBookModal(); } } }),
-            h('button', { className: 'grim-btn', type: 'button', textContent: '🔎 Tìm trong truyện', on: { click: () => { backdrop.classList.remove('open'); openChatSearchBar(); } } })
+            h('button', { className: 'grim-btn', type: 'button', textContent: '🔎 Tìm trong truyện', on: { click: () => { backdrop.classList.remove('open'); openChatSearchBar(); } } }),
+            h('button', { className: 'grim-btn' + (CFG.compactPrompt ? ' on' : ''), type: 'button', textContent: CFG.compactPrompt ? '▬ Thu gọn ô nhập: BẬT' : '▬ Thu gọn ô nhập: TẮT', on: { click: () => { toggleCompactPrompt(); renderPage(); } } }),
+            h('button', { className: 'grim-btn' + (isLowEndMode() ? ' on' : ''), type: 'button', textContent: isLowEndMode() ? '⚡ Chế độ máy yếu: BẬT' : '⚡ Tắt Loading & Hiệu ứng', on: { click: () => { toggleLowEndMode(); renderPage(); } } })
           ),
           h('div', { style: 'padding-top:7px;border-top:1px dashed currentColor;' },
             h('div', { style: 'display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;' },
@@ -12130,6 +12622,11 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
               on: { click: () => { CFG.fxEnabled = !CFG.fxEnabled; if (CFG.fxEnabled) { if (!CFG.fxList.length) CFG.fxList = getSkinDefaultFx(CFG.skin); if (CFG.fxMode === 'reduced') CFG.fxMode = 'full'; } saveCfg(); refreshAll(); renderPage(); } }
             })
           ),
+          h('button', {
+            className: 'grim-btn' + (isLowEndMode() ? ' on' : ''), type: 'button', style: 'width:100%;margin-bottom:7px;font-size:10.5px;',
+            textContent: isLowEndMode() ? '⚡ Máy yếu: ĐANG TẮT Loading & Hiệu ứng (Bấm bật lại)' : '⚡ Tắt nhanh Loading & Hiệu ứng cho máy yếu',
+            on: { click: () => { toggleLowEndMode(); renderPage(); } }
+          }),
           h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:8px;' },
             Object.entries(FX_ITEMS).map(([k, lbl]) =>
               h('button', {
@@ -12363,6 +12860,20 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
           mkHubTile('audio', 'audio', 'Âm thanh', 'Chuông báo & đọc giọng nói TTS', () => openModal('tabAudio')),
           mkHubTile('read', 'tools', 'Đọc Truyện', 'Gọn luồng, PiP, Hiệu ứng & Xuất Truyện', () => openModal('tabRead'))
         ),
+        h('div', { className: 'grim-hub-quick-row' },
+          h('button', {
+            id: 'grim-hub-q-lowend', className: 'grim-hub-qbtn', type: 'button',
+            title: 'Tắt nhanh màn hình loading & hiệu ứng cho máy yếu',
+            textContent: '⚡ Tắt loading & hiệu ứng',
+            on: { click: e => { e.stopPropagation(); toggleLowEndMode(); } }
+          }),
+          h('button', {
+            id: 'grim-hub-q-compact', className: 'grim-hub-qbtn', type: 'button',
+            title: 'Thu gọn ô nhập thành 1 thanh ngang cao ngang nút Run',
+            textContent: '▬ Thu gọn ô nhập',
+            on: { click: e => { e.stopPropagation(); toggleCompactPrompt(); } }
+          })
+        ),
         h('div', { className: 'grim-hub-foot' },
           h('span', { id: 'grim-hub-stat' }, _lastReadStatsText || `Cat Painting v${APP_VER}`),
           h('span', {}, `Cat Painting v${APP_VER} · ${GRIM_AUTHOR}`)
@@ -12397,12 +12908,24 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       if (hubTiles.lag) hubTiles.lag.classList.toggle('is-on', !!(CFG.antiLag || antiLagSessionAuto));
       if (hubTiles.pip) hubTiles.pip.classList.toggle('is-pip-on', isPiPActive());
       if (hubTiles.turnNo) hubTiles.turnNo.classList.toggle('is-on', !!CFG.showTurnNo);
+      const qLow = document.getElementById('grim-hub-q-lowend');
+      if (qLow) {
+        const lowOn = isLowEndMode();
+        qLow.classList.toggle('is-on', lowOn);
+        qLow.textContent = lowOn ? '⚡ Máy yếu: BẬT' : '⚡ Tắt loading & hiệu ứng';
+      }
+      const qCmp = document.getElementById('grim-hub-q-compact');
+      if (qCmp) {
+        qCmp.classList.toggle('is-on', !!CFG.compactPrompt);
+        qCmp.textContent = CFG.compactPrompt ? '▬ Ô nhập gọn: BẬT' : '▬ Thu gọn ô nhập';
+      }
     };
 
     const toggleHub = () => { if (hubOpen) closeHub(); else openHub(); };
+    window.__grimToggleHub = toggleHub;
 
     document.addEventListener('pointerdown', e => {
-      if (hubOpen && !e.target.closest('#grim-hub-menu, #grim-fab')) closeHub();
+      if (hubOpen && !e.target.closest('#grim-hub-menu, #grim-fab, #grim-top-launch, #grim-nav-launch, #grim-run-launch')) closeHub();
     }, true);
 
     const fab = h('button', { id: 'grim-fab', type: 'button', title: 'Mở Cat Painting (Kéo để di chuyển)' });
@@ -12413,6 +12936,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       toggleHub
     );
     document.body.append(fab);
+    safeRun('launchTrig', syncLaunchTriggers);
 
     return openModal;
   }
@@ -12556,7 +13080,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
 
     window.addEventListener('resize', () => {
       bumpDomGen();
-      GrimSched.schedule('resizeCast', updateVNPromptCast, { delay: 120 });
+      GrimSched.schedule('resizeCast', () => { updateVNPromptCast(); syncPromptCompactControls(); syncLaunchTriggers(); }, { delay: 120 });
     }, { passive: true });
 
     document.addEventListener('input', () => { lastTypeTs = Date.now(); }, true);
@@ -12619,7 +13143,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       if (tapActEl && tapActEl.classList.contains('is-open') && !target.closest('#grim-tap-act')) {
         if (!target.closest('ms-chat-turn')) hideTapTurnBar();
       }
-      if (target.closest('#grim-modal-backdrop, .grim-submodal-backdrop, #grim-hub-menu, #grim-zen-bar, #grim-fs-exit, #grim-antilag-bar, #grim-tap-act, #grim-fab, #grim-scrubber, .cdk-overlay-container')) return;
+      if (target.closest('#grim-modal-backdrop, .grim-submodal-backdrop, #grim-hub-menu, #grim-zen-bar, #grim-fs-exit, #grim-antilag-bar, #grim-tap-act, #grim-fab, #grim-top-launch, #grim-nav-launch, #grim-run-launch, #grim-prompt-compact-btn, #grim-scrubber, .cdk-overlay-container')) return;
       if (CFG.zenMode || CFG.showTurnActions === false) return;
       const clickedTurn = target.closest('ms-chat-turn');
       document.querySelectorAll('ms-chat-turn.grim-turn-active').forEach(el => {
