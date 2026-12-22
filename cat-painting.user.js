@@ -2,10 +2,10 @@
 // @name         🎨 Cat Painting (Trang Trí & Đọc Truyện · 4-in-1)
 // @author       @Mèo-xù
 // @namespace    https://github.com/CielHaka/theme
-// @version      1.0
+// @version      1.1
 // @updateURL    https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
 // @downloadURL  https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
-// @description  Cat Painting v1.0 — Bản thuần Trang trí & Đọc truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 9 theme · Y2K Old Tech · Dreamcore), Ảnh nền, Hồ sơ & Avatar, 3 nhóm Font & Màu chữ, Số đếm phản hồi (No.), Đọc truyện (Zen), Gọn luồng, Cửa sổ Mèo PiP, Xuất sách (PDF/EPUB/TXT) & Âm thanh/TTS. (by @Mèo-xù)
+// @description  Cat Painting v1.1 — Bản thuần Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 9 theme · Y2K Old Tech · Dreamcore), Ảnh nền, Hồ sơ & Avatar, 3 nhóm Font & Màu chữ, Bộ đếm phản hồi, Đọc Truyện (tự ẩn suy nghĩ khi đọc), Gọn luồng, Cửa sổ Mèo PiP, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
 // @match        https://aistudio.google.com/*
 // @run-at       document-idle
 // @noframes
@@ -29,7 +29,7 @@
   const LS_CFG = 'grimoireVN_cfg_v20';
   const LS_AV = 'picoY2K_av_v20';
   const LS_BG = 'grimoireVN_bg_v10';
-  const APP_VER = '1.0';
+  const APP_VER = '1.1';
   const GRIM_AUTHOR = '@Mèo-xù';
   const THEME_ID = 'cat_painting';
   const GH_BASE = 'https://raw.githubusercontent.com/CielHaka/theme/main/';
@@ -446,7 +446,7 @@
   const CAT_THEMES = {
     y2k: {
       id: 'y2k', label: '💻 Y2K',
-      defFont: 'chakra', defHead: 'chakra-h', defCodeFont: 'jetbrains', defBg: 'y2k', defBq: 'y2k', defCode: 'y2k', defArt: 'pixel',
+      defFont: 'chakra', defHead: 'chakra-h', defCodeFont: 'jetbrains', defBg: 'y2k', defBq: 'y2k', defCode: 'y2k', defArt: 'pixel', defFx: 'starfall',
       uTag: '★ PRETTY.EXE ── ( ^ 3 ^ )✧  [─][✕]', mTag: '♥♥♥ CHAT.EXE ── ( ≧ u ≦ ) ★  [─][□][✕]', uKao: '[ ( ✧ ω ✧ ) PLAYER_1 // 03:40 ]', foot: "[ ( ' ω ' ) SPARKLE // 03:40 ]", runText: '★ Gửi',
       ph: 'Nhập tin nhắn vào cửa sổ CHAT.EXE... ★',
       dark:  { bg: '#09090b', panel: '#121215', panel2: '#27272a', text: '#f4f4f5', a1: '#e4e4e7', a2: '#60a5fa', q: '#7dd3fc', it: '#fef08a', bq: '#f9a8d4', bold: '#93c5fd' },
@@ -454,7 +454,7 @@
     },
     pico: {
       id: 'pico', label: '☂️ Pico',
-      defFont: 'chakra', defHead: 'chakra-h', defCodeFont: 'jetbrains', defBg: 'pico', defBq: 'y2k', defCode: 'y2k', defArt: 'pixel',
+      defFont: 'chakra', defHead: 'chakra-h', defCodeFont: 'jetbrains', defBg: 'pico', defBq: 'y2k', defCode: 'y2k', defArt: 'pixel', defFx: 'paw',
       uTag: '( ✧ ∇ ✧ )╯ PLAYER 1 ★', mTag: 'PicoChat ☂ ヽ( ˘ ▽ ˘ )ノ', uKao: "☂ ( * ´ ᴗ ' ) // PICO_USER", foot: '( ✧ ω ✧ ) ☕', runText: '☂ Gửi',
       ph: 'Viết lời nhắn vào phòng PicoChat ☂...',
       dark:  { bg: '#0b0f17', panel: '#141d2b', panel2: '#2c4259', text: '#e2e8f0', a1: '#7aa2c4', a2: '#4b6b88', q: '#38bdf8', it: '#93c5fd', bq: '#f472b6', bold: '#38bdf8' },
@@ -462,7 +462,7 @@
     },
     lolita: {
       id: 'lolita', label: '🎀 Lolita',
-      defFont: 'chakra', defHead: 'comfortaa-h', defCodeFont: 'quicksand-c', defBg: 'lolita', defBq: 'lolita', defCode: 'lolita', defArt: 'pixel',
+      defFont: 'chakra', defHead: 'comfortaa-h', defCodeFont: 'quicksand-c', defBg: 'lolita', defBq: 'lolita', defCode: 'lolita', defArt: 'pixel', defFx: 'spring',
       uTag: '🩹 PRETTY_USER ★ ── X X X', mTag: '🎀 LOLITA_BOT ── ✦ ── 🎀', uKao: '── X X X ────── 🧷 ──', foot: '︶︶︶ 🎀 ︶︶︶ 🍰 ︶︶︶', runText: '🎀 Gửi',
       ph: 'Ghi chú vào sổ lò xo Juminocore... 🎀',
       dark:  { bg: '#120914', panel: '#1f1326', panel2: '#342042', text: '#fdf2f8', a1: '#f9a8d4', a2: '#c084fc', q: '#2dd4bf', it: '#fde047', bq: '#ff4d8d', bold: '#ff4d8d' },
@@ -470,7 +470,7 @@
     },
     dreamy: {
       id: 'dreamy', label: '☁️ Dreamy',
-      defFont: 'quicksand', defHead: 'quicksand-h', defCodeFont: 'quicksand-c', defBg: 'dreamy', defBq: 'dreamy', defCode: 'dreamy', defArt: 'vector',
+      defFont: 'quicksand', defHead: 'quicksand-h', defCodeFont: 'quicksand-c', defBg: 'dreamy', defBq: 'dreamy', defCode: 'dreamy', defArt: 'vector', defFx: 'meteor',
       uTag: '🌙 KITTY_USER ── 🐱☁️ ✦', mTag: '🌙 BUNNY_BOT ── 🐰🐰 🎀', uKao: '☁️ 12:00 PM ── ✿', foot: '────── ✦ 🐰 ✦ ──────', runText: '☁️ Gửi',
       ph: 'Thì thầm giấc mơ lên đám mây nhỏ... ☁️',
       dark:  { bg: '#161829', panel: '#241e38', panel2: '#31294a', text: '#ede9f5', a1: '#d99bb8', a2: '#8eb2db', q: '#88d4cc', it: '#f5e1a4', bq: '#f7d1e0', bold: '#f0a8c8' },
@@ -478,7 +478,7 @@
     },
     vampire: {
       id: 'vampire', label: '🦇 Vampire',
-      defFont: 'chakra', defHead: 'playfair', defCodeFont: 'jetbrains', defBg: 'vampire', defBq: 'vampire', defCode: 'vampire', defArt: 'pixel',
+      defFont: 'chakra', defHead: 'playfair', defCodeFont: 'jetbrains', defBg: 'vampire', defBq: 'vampire', defCode: 'vampire', defArt: 'pixel', defFx: 'firefly',
       uTag: '🩸 BLOOD COVENANT ── 🗝️ [✕]', mTag: '🌹 ⟦ R ⟧ ── SANCTUARY OF ROSES ── 🥀', uKao: '🗡️ ── 🌹 ── 🗡️', foot: '🦇 ── ⚰️ THE END // 02:30 ── 🦇', runText: '🥀 Gửi',
       ph: 'Khắc lời thề lên cuộn giấy huyết nguyệt... 🥀',
       dark:  { bg: '#09090c', panel: '#100f14', panel2: '#1f0d13', text: '#f4f4f5', a1: '#d4af37', a2: '#991b1b', q: '#ff6b7b', it: '#fef08a', bq: '#ff6b7b', bold: '#d8b4fe' },
@@ -486,7 +486,7 @@
     },
     ocean: {
       id: 'ocean', label: '🐋 Ocean',
-      defFont: 'quicksand', defHead: 'quicksand-h', defCodeFont: 'quicksand-c', defBg: 'ocean', defBq: 'ocean', defCode: 'ocean', defArt: 'vector',
+      defFont: 'quicksand', defHead: 'quicksand-h', defCodeFont: 'quicksand-c', defBg: 'ocean', defBq: 'ocean', defCode: 'ocean', defArt: 'vector', defFx: 'bubble',
       uTagDark: '🐋 CELESTIAL WHALE ｡°✩ 🌟', uTagLight: '🐋 STARLIGHT WHALE ｡°✩ 🌟',
       mTagDark: '🪼 drifting in starlight ｡°🌙 🐋', mTagLight: '🪼 drifting in daydreams ｡°✩ 🐋',
       uKao: '🫧 ｡° 🐚 ( ˘ ᵕ ˘ ) ✩°｡', footDark: '🫧 ｡° 🌙 ( ˘ ᵕ ˘ ) deep sea ✩°｡', footLight: '🫧 ｡° 🐚 ( ˘ ᵕ ˘ ) coral reef ✩°｡', runText: '🐋 Gửi',
@@ -496,7 +496,7 @@
     },
     cotrang: {
       id: 'cotrang', label: '🪭 Cổ trang',
-      defFont: 'spectral-b', defHead: 'spectral', defCodeFont: 'ibm-plex', defBg: 'cotrang', defBq: 'cotrang', defCode: 'cotrang', defArt: 'vector',
+      defFont: 'spectral-b', defHead: 'spectral', defCodeFont: 'ibm-plex', defBg: 'cotrang', defBq: 'cotrang', defCode: 'cotrang', defArt: 'vector', defFx: 'autumn',
       uTagDark: '🏮 DẠ QUANG BÔI ── ✦', uTagLight: '🏮 CỐ NHÂN ĐỀ BÚT ── ✦',
       mTagDark: '🦋 ── ☁ XÍCH TÚ THOẠI BẢN ☁ ── 🦋', mTagLight: '❖ ── ☁ VÂN MỘNG THOẠI BẢN ☁ ── ❖',
       uKao: '回 ── ❀ ── 回', footDark: '回 ── ❀ Phong Hoa Tuyết Nguyệt ❀ ── 回', footLight: '回 ── ❀ Cẩm Tú Sơn Hà ❀ ── 回', runText: '🏮 Đề',
@@ -506,7 +506,7 @@
     },
     cyberpunk: {
       id: 'cyberpunk', label: '🤖 Cyberpunk',
-      defFont: 'chakra', defHead: 'chakra-h', defCodeFont: 'jetbrains', defBg: 'cyberpunk', defBq: 'cyberpunk', defCode: 'cyberpunk', defArt: 'pixel',
+      defFont: 'chakra', defHead: 'chakra-h', defCodeFont: 'jetbrains', defBg: 'cyberpunk', defBq: 'cyberpunk', defCode: 'cyberpunk', defArt: 'pixel', defFx: 'rain',
       uTagDark: '★ NETRUNNER_ID // root@user:~#  [─][✕]', uTagLight: '★ NETRUNNER_USER // playing ◄ II ■ ►',
       mTagDark: '🐱 CAT_CYBER_Y2K.EXE // ● LIVE  [▲][✕]', mTagLight: 'ⓘ VIEWING: AI_STREAM ///////  ● ● ●',
       uKao: '////// SYS.STATUS: ONLINE ── ✦', footDark: '////// SYS.STATUS: ONLINE ── ✦ P2U STREAM ✦', footLight: '||||||| CYBER_Y2K_PROTOCOL ◊', runText: '⚡ Run',
@@ -516,7 +516,7 @@
     },
     manga: {
       id: 'manga', label: '💥 Manga',
-      defFont: 'patrick-hand', defHead: 'chakra-h', defCodeFont: 'space-mono', defBg: 'manga', defBq: 'manga', defCode: 'manga', defArt: 'vector',
+      defFont: 'patrick-hand', defHead: 'chakra-h', defCodeFont: 'space-mono', defBg: 'manga', defBq: 'manga', defCode: 'manga', defArt: 'vector', defFx: 'star',
       uTag: 'L2 ▸ ORDER // ACTION', mTag: '△ ▸ PERSONA // SKILL', uKao: '─── ★ PHANTOM THIEVES ★ ───', foot: '─── 💥 TAKE YOUR HEART 💥 ───', runText: '💥 Gửi',
       ph: 'Viết lời thoại cho khung truyện tiếp theo... 💥',
       dark:  { bg: '#121215', panel: '#09090b', panel2: '#1f1f24', text: '#fafafa', a1: '#e11d48', a2: '#ffffff', q: '#38bdf8', it: '#facc15', bq: '#fb7185', bold: '#e11d48' },
@@ -829,11 +829,38 @@
   };
 
   const SOUND_ITEMS = {
-    chime: '🎐 Chuông Chiêm Tinh',
+    typewriter: '⌨️ Máy Đánh Chữ',
+    chime: '🎐 Chuông Gió',
     pixel: '👾 Phím Pixel 8-Bit',
     piano: '🎹 Tiếng Đàn Cổ Điển',
     dreamcore: '📡 Nhiễu Sóng / Máy Cũ'
   };
+
+  function getGrimDefFx(themeId) {
+    if (themeId === 'aquadulce-forest' || themeId === 'mauve-duck-egg') return 'firefly';
+    if (themeId === 'orchid-dream' || themeId === 'back-in-black-heather') return 'flower';
+    if (themeId === 'neon-cyber-night') return 'rain';
+    if (themeId === 'candid-blue-dark') return 'snow';
+    return 'star';
+  }
+  function getY2kDefFx(themeId) {
+    if (themeId === 'cyber-cyan' || themeId === 'cyber-magenta' || themeId === 'post-apoc-amber' || themeId === 'post-apoc-phosphor') return 'rain';
+    if (themeId === 'pastel-cotton' || themeId === 'winamp-pink') return 'starfall';
+    return 'plus';
+  }
+  function getCatDefFx(themeId) {
+    return (CAT_THEMES[themeId] || CAT_THEMES.y2k).defFx || 'starfall';
+  }
+  function getDreamcoreDefFx(branchId) {
+    return (DREAMCORE_BRANCHES[branchId] || DREAMCORE_BRANCHES.lab).defFx || 'anom_hud';
+  }
+  function getSkinDefaultFx(skinId) {
+    const sk = skinId || CFG.skin;
+    if (sk === 'dreamcore') return [getDreamcoreDefFx(CFG.dreamcore.branch)];
+    if (sk === 'cat') return [getCatDefFx(CFG.cat.theme)];
+    if (sk === 'y2k') return [getY2kDefFx(CFG.y2k.theme)];
+    return [getGrimDefFx(CFG.theme)];
+  }
 
   // ==================== 6. CẤU HÌNH MẶC ĐỊNH (BẢN LITE) ====================
   const LITE_HUB_PINS = ['zen', 'book', 'pip', 'turnNo', 'lag', 'upd'];
@@ -874,7 +901,7 @@
     antiLag: false, antiLagKeep: 8, antiLagAuto: true, antiLagAutoFold: true,
     turboRender: true, freezeSys: true, bgKeepAlive: true, idleSleep: true,
     introOn: true, fxEnabled: true, fxList: ['star'], fxDensity: 0.75,
-    soundOn: true, soundType: 'chime', soundVol: 0.85,
+    soundOn: true, soundType: 'typewriter', soundVol: 0.85,
     ttsEnabled: true, ttsVoice: '', ttsRate: 1.0, ttsPitch: 1.0, ttsVol: 1.0,
     bookFont: 'serif', bookSize: 13.5, bookPaper: 'cream', bookChapEvery: 6, bookCleanOoc: true,
     showMobileScrubber: true, scrubberMode: 'mobile', pipSize: 'slim',
@@ -895,6 +922,7 @@
   let CFG = Object.assign({}, DEFAULT_CFG, Store.get(LS_CFG, {}));
   if (!CFG.custom || typeof CFG.custom !== 'object') CFG.custom = Object.assign({}, DEFAULT_CFG.custom);
   if (!Array.isArray(CFG.fxList)) CFG.fxList = ['star'];
+  if (!SOUND_ITEMS[CFG.soundType]) CFG.soundType = 'typewriter';
   if (typeof CFG.skin !== 'string' || !CFG.skin) CFG.skin = 'grimoire';
   if (!THEMES.some(t => t.id === CFG.theme)) CFG.theme = 'monotone-bw';
   CFG.cat = Object.assign({}, DEFAULT_CFG.cat, (CFG.cat && typeof CFG.cat === 'object') ? CFG.cat : {});
@@ -3141,6 +3169,16 @@
         font-family: var(--font-code) !important; font-size: 11px !important; font-weight: 800 !important;
       }
 
+      /* Ẩn Thought chạy ngầm — chỉ bật khi ở chế độ Đọc Truyện */
+      html[data-grim-zen="1"] ms-thought-chunk, html[data-grim-zen="1"] ms-thinking-chunk,
+      html[data-grim-zen="1"] ms-collapsible-thought-chunk, html[data-grim-zen="1"] ms-thought-summary,
+      html[data-grim-zen="1"] [data-thought], html[data-grim-zen="1"] [class*="thought-chunk" i],
+      html[data-grim-zen="1"] [class*="thinking-chunk" i], html[data-grim-zen="1"] [class*="thoughts-container" i],
+      html[data-grim-zen="1"] [class*="thought-container" i], html[data-grim-zen="1"] [class*="thought-panel" i],
+      html[data-grim-zen="1"] [class*="thought-wrapper" i], html[data-grim-zen="1"] [class*="model-thought" i],
+      html[data-grim-zen="1"] [class*="thinking-block" i], html[data-grim-zen="1"] [data-grim-th="1"],
+      html[data-grim-zen="1"] ms-chat-turn.pico-thought-only, html[data-grim-zen="1"] ms-chat-turn.grim-is-thought,
+      html[data-grim-zen="1"] ms-chat-turn.y2k-is-thought { display: none !important; }
       html[data-grim-zen="1"] ms-toolbar, html[data-grim-zen="1"] header, html[data-grim-zen="1"] [data-pico-pc="topbar"],
       html[data-grim-zen="1"] .playground-header, html[data-grim-zen="1"] ms-playground-header,
       html[data-grim-zen="1"] ms-navbar, html[data-grim-zen="1"] mat-sidenav, html[data-grim-zen="1"] [data-pico-pc="leftnav"],
@@ -4321,7 +4359,7 @@
       html[data-grim-turnact="0"] .grim-turn-foot {
         display: none !important;
       }
-      /* Ẩn tuyệt đối toàn bộ thanh thao tác, nút nổi, Kaomoji & nháp khi ở chế độ Đọc truyện (Zen) + thêm đệm đầu trang */
+      /* Ẩn tuyệt đối toàn bộ thanh thao tác, nút nổi, Kaomoji & nháp khi ở chế độ Đọc Truyện + thêm đệm đầu trang */
       html[data-grim-zen="1"] #grim-tap-act,
       html[data-grim-zen="1"] ms-chat-turn > .grim-turn-head,
       html[data-grim-zen="1"] ms-chat-turn.grim-turn-active > .grim-turn-head,
@@ -4697,7 +4735,38 @@
       try {
         const now = ctx.currentTime + 0.004;
         const v = base => base * masterVol;
-        if (CFG.soundType === 'dreamcore') {
+        const playTypeKey = (at, volScale = 1, pitchMul = 1) => {
+          // Tiếng gõ máy đánh chữ cơ học: click kim loại sắc gọn + lực đập thân phím trầm
+          playNoiseBurst(ctx, at, 0.022, v(0.24 * volScale), Math.round(3200 * pitchMul), 2.1);
+          playNoiseBurst(ctx, at + 0.003, 0.016, v(0.14 * volScale), Math.round(1350 * pitchMul), 1.4);
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = 'triangle';
+          o.frequency.setValueAtTime(225 * pitchMul, at);
+          o.frequency.exponentialRampToValueAtTime(82 * pitchMul, at + 0.024);
+          g.gain.setValueAtTime(Math.max(0.0008, v(0.16 * volScale)), at);
+          g.gain.exponentialRampToValueAtTime(0.0006, at + 0.028);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(at); o.stop(at + 0.03);
+        };
+        if (CFG.soundType === 'typewriter') {
+          if (stage === 'ui') {
+            playTypeKey(now, 0.95, 1.0 + (Math.random() - 0.5) * 0.14);
+          } else if (stage === 'send') {
+            playTypeKey(now, 0.9, 1.06);
+            playTypeKey(now + 0.055, 1.15, 0.88);
+            playNoiseBurst(ctx, now + 0.062, 0.045, v(0.14), 850, 1.1);
+          } else if (stage === 'think') {
+            playTypeKey(now, 0.85, 1.08);
+            playTypeKey(now + 0.068, 0.92, 0.96);
+            playTypeKey(now + 0.138, 0.88, 1.04);
+          } else {
+            // Tiếng trả con trượt & chuông "ting!" cổ điển của máy đánh chữ
+            playTypeKey(now, 0.9, 0.92);
+            playNoiseBurst(ctx, now + 0.04, 0.065, v(0.12), 1600, 1.5);
+            playTone(ctx, 2637.02, now + 0.065, 0.68, v(0.20), 'sine', 2.0, 0.002);
+            playTone(ctx, 3951.07, now + 0.068, 0.42, v(0.09), 'sine', 0, 0.002);
+          }
+        } else if (CFG.soundType === 'dreamcore') {
           if (stage === 'ui') {
             playNoiseBurst(ctx, now, 0.075, v(0.18), 1950, 1.4);
             playTone(ctx, 720, now, 0.045, v(0.13), 'sawtooth', 0, 0.002);
@@ -5378,7 +5447,7 @@
     t.classList.toggle('pico-user', isUser);
     t.classList.toggle('grim-is-thought', isThoughtOnly);
     if (thRoot) thRoot.setAttribute('data-grim-th', '1');
-    t.classList.remove('pico-thought-only');
+    t.classList.toggle('pico-thought-only', isThoughtOnly && !!CFG.zenMode);
     const key = turnKey(t);
     if (isUser) turnKinds.set(key, 'u');
     else if (isThoughtOnly) turnKinds.set(key, 't');
@@ -5414,6 +5483,7 @@
     });
     const isTh = !hasText;
     t.classList.toggle('grim-is-thought', isTh);
+    t.classList.toggle('pico-thought-only', isTh && !!CFG.zenMode);
     turnKinds.set(key, isTh ? 't' : 'm');
     return isTh;
   }
@@ -7547,11 +7617,16 @@
     const root = document.documentElement;
     root.setAttribute('data-grim-zen', CFG.zenMode ? '1' : '0');
     root.setAttribute('data-grim-zen-nouser', CFG.zenHideUser ? '1' : '0');
+    document.querySelectorAll('ms-chat-turn').forEach(el => {
+      const isTh = el.classList.contains('grim-is-thought') || el.classList.contains('y2k-is-thought');
+      el.classList.toggle('pico-thought-only', isTh && !!CFG.zenMode);
+    });
     if (CFG.zenMode) {
       hideTapTurnBar();
       closeAllTurnMenus();
       document.querySelectorAll('ms-chat-turn.grim-turn-active').forEach(el => el.classList.remove('grim-turn-active'));
     }
+    try { scanPage(true); } catch (e) {}
     if (!zenBarEl && document.body) {
       const toggleUserBtn = h('button', {
         className: 'grim-zen-pill', type: 'button',
@@ -7587,7 +7662,7 @@
     CFG.zenMode = !CFG.zenMode;
     saveCfg();
     applyZenState();
-    showToast(CFG.zenMode ? '📖 Đã bật chế độ Đọc truyện!' : 'Đã thoát chế độ Đọc truyện');
+    showToast(CFG.zenMode ? '📖 Đã bật Đọc Truyện!' : 'Đã thoát Đọc Truyện');
   }
 
   function isFullscreenActive() {
@@ -9224,7 +9299,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
         h('div', { className: 'grim-book-cover' },
           h('div', { className: 'grim-book-page' },
             h('div', { className: 'grim-page-head' },
-              h('span', {}, '📚 Đóng Sách (PDF · EPUB · TXT)'),
+              h('span', {}, '📚 Xuất Truyện'),
               h('button', { className: 'grim-close-x', textContent: '✕', on: { click: () => exportModal.remove() } })
             ),
             h('div', { className: 'grim-page-body' },
@@ -9845,7 +9920,8 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       if (th.defFont) CFG.bodyFont = th.defFont;
       if (th.defHead) CFG.headFont = th.defHead;
       if (th.defCode) CFG.codeFont = th.defCode;
-      if (CFG.soundType === 'dreamcore') CFG.soundType = 'chime';
+      CFG.soundType = 'typewriter';
+      if (CFG.fxEnabled) CFG.fxList = [getGrimDefFx(CFG.theme)];
     },
     getActiveThemeName: () => CFG.theme,
     getBookVars: P => ({
@@ -9883,7 +9959,8 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       if (th.defFont) CFG.bodyFont = th.defFont;
       if (th.defHead) CFG.headFont = th.defHead;
       if (th.defCodeFont) CFG.codeFont = th.defCodeFont;
-      if (CFG.soundType === 'dreamcore') CFG.soundType = 'chime';
+      CFG.soundType = 'chime';
+      if (CFG.fxEnabled) CFG.fxList = [getCatDefFx(CFG.cat.theme)];
     },
     getActiveThemeName: () => CFG.cat.theme,
     getBookVars: P => ({
@@ -9946,7 +10023,8 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       if (th.defFont) CFG.bodyFont = th.defFont;
       if (th.defHead) CFG.headFont = th.defHead;
       if (th.defCode) CFG.codeFont = th.defCode;
-      if (CFG.soundType === 'dreamcore') CFG.soundType = 'pixel';
+      CFG.soundType = 'pixel';
+      if (CFG.fxEnabled) CFG.fxList = [getY2kDefFx(CFG.y2k.theme)];
     },
     getActiveThemeName: () => CFG.y2k.theme,
     getBookVars: P => ({
@@ -10005,7 +10083,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     buildCSS: buildDreamcoreMasterCSS,
     showIntro: showDreamcoreLoadingIntro,
     drawPiP: drawDreamcorePiPFrame,
-    onSwitchIn: () => { applyDreamcoreBranchFonts(CFG.dreamcore.branch); CFG.soundType = 'dreamcore'; },
+    onSwitchIn: () => { applyDreamcoreBranchFonts(CFG.dreamcore.branch); CFG.soundType = 'dreamcore'; if (CFG.fxEnabled) CFG.fxList = [getDreamcoreDefFx(CFG.dreamcore.branch)]; },
     onTurnBadgePass: (t, st) => {
       const br = DREAMCORE_BRANCHES[CFG.dreamcore.branch] || DREAMCORE_BRANCHES.lab;
       if (st.isTh) {
@@ -10337,7 +10415,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       ['tab3', '', 'Chữ & Màu', '3 · Font, Cỡ Chữ & Màu Nhấn'],
       ['tab2', '', 'Hồ sơ', '4 · Tên, Avatar & Thư Viện Hồ Sơ'],
       ['tabAudio', '', 'Âm thanh', '5 · Âm Báo & Giọng Đọc (TTS)'],
-      ['tabRead', '', 'Đọc truyện', '6 · Đọc Truyện, PiP, Hiệu Ứng & Chống Lag']
+      ['tabRead', '', 'Đọc Truyện', '6 · Đọc Truyện, PiP, Hiệu Ứng & Chống Lag']
     ];
     const sideBtns = {};
     const topTabsBar = h('div', { className: 'grim-top-tabs', role: 'tablist' });
@@ -10533,6 +10611,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
                     if (t.defFont) CFG.bodyFont = t.defFont;
                     if (t.defHead) CFG.headFont = t.defHead;
                     if (t.defCodeFont) CFG.codeFont = t.defCodeFont;
+                    if (CFG.fxEnabled && t.defFx) CFG.fxList = [t.defFx];
                     saveCfg(); refreshAll(); scanPage(true); renderPage();
                   }
                 }
@@ -10790,7 +10869,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
           h('div', { style: 'margin-bottom:6px;' },
             h('select', {
               className: 'grim-select',
-              on: { change: e => { saveLookSnapshot('Đổi theme Y2K'); CFG.y2k.theme = e.target.value; const yt = Y2K_THEMES.find(x => x.id === CFG.y2k.theme); if (yt) { if (yt.defFont) CFG.bodyFont = yt.defFont; if (yt.defHead) CFG.headFont = yt.defHead; if (yt.defCode) CFG.codeFont = yt.defCode; } saveCurrentModeColorOverride(); saveCfg(); refreshAll(); scanPage(true); renderPage(); } }
+              on: { change: e => { saveLookSnapshot('Đổi theme Y2K'); CFG.y2k.theme = e.target.value; const yt = Y2K_THEMES.find(x => x.id === CFG.y2k.theme); if (yt) { if (yt.defFont) CFG.bodyFont = yt.defFont; if (yt.defHead) CFG.headFont = yt.defHead; if (yt.defCode) CFG.codeFont = yt.defCode; } if (CFG.fxEnabled) CFG.fxList = [getY2kDefFx(CFG.y2k.theme)]; saveCurrentModeColorOverride(); saveCfg(); refreshAll(); scanPage(true); renderPage(); } }
             }, ...Y2K_THEMES.map(t => h('option', { value: t.id, selected: CFG.y2k.theme === t.id, textContent: `${t.group} · ${t.name}` })))
           ),
           h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:6px;' },
@@ -11150,6 +11229,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
                   if (gth.defHead) CFG.headFont = gth.defHead;
                   if (gth.defCode) CFG.codeFont = gth.defCode;
                 }
+                if (CFG.fxEnabled) CFG.fxList = [getGrimDefFx(CFG.theme)];
                 saveCurrentModeColorOverride();
                 saveCfg(); refreshAll(); scanPage(true); renderPage();
               }
@@ -11938,9 +12018,11 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
             })
           ),
           h('div', { style: 'display:grid;grid-template-columns:repeat(2,1fr);gap:5px;margin-bottom:8px;' },
-            Object.entries(SOUND_ITEMS).map(([k, lbl]) =>
+            Object.entries(SOUND_ITEMS).map(([k, lbl], idx, arr) =>
               h('button', {
-                className: 'grim-btn' + (CFG.soundType === k ? ' on' : ''), style: 'font-size:10.5px;', 'data-grim-nosnd': '1', textContent: lbl,
+                className: 'grim-btn' + (CFG.soundType === k ? ' on' : ''),
+                style: 'font-size:10.5px;' + (arr.length % 2 === 1 && idx === arr.length - 1 ? 'grid-column:1/-1;' : ''),
+                'data-grim-nosnd': '1', textContent: lbl,
                 on: { click: () => { CFG.soundType = k; CFG.soundOn = true; playSound('ui'); setTimeout(() => playSound('finish'), 170); saveCfg(); renderPage(); } }
               })
             )
@@ -11992,11 +12074,11 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
         const readCard = h('div', { className: 'grim-card' },
           h('div', { className: 'grim-card-title' }, '📖 ĐỌC TRUYỆN & HIỂN THỊ'),
           h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:8px;' },
-            h('button', { className: 'grim-btn' + (CFG.zenMode ? ' on' : ''), type: 'button', textContent: CFG.zenMode ? 'Đọc truyện (Zen): BẬT' : 'Đọc truyện (Zen): TẮT', on: { click: () => { toggleZenMode(); renderPage(); } } }),
-            h('button', { className: 'grim-btn' + (CFG.showTurnNo ? ' on' : ''), type: 'button', textContent: CFG.showTurnNo ? 'Số phản hồi (No.): BẬT' : 'Số phản hồi (No.): TẮT', on: { click: () => { CFG.showTurnNo = !CFG.showTurnNo; saveCfg(); refreshAll(); scanPage(true); updateHubTileStates(); renderPage(); } } }),
+            h('button', { className: 'grim-btn' + (CFG.zenMode ? ' on' : ''), type: 'button', textContent: CFG.zenMode ? 'Đọc Truyện: BẬT' : 'Đọc Truyện: TẮT', on: { click: () => { toggleZenMode(); renderPage(); } } }),
+            h('button', { className: 'grim-btn' + (CFG.showTurnNo ? ' on' : ''), type: 'button', textContent: CFG.showTurnNo ? 'Bộ đếm phản hồi: BẬT' : 'Bộ đếm phản hồi: TẮT', on: { click: () => { CFG.showTurnNo = !CFG.showTurnNo; saveCfg(); refreshAll(); scanPage(true); updateHubTileStates(); renderPage(); } } }),
             h('button', { className: 'grim-btn' + (CFG.scrubberMode !== 'off' ? ' on' : ''), type: 'button', textContent: `Thanh trượt: ${CFG.scrubberMode === 'both' ? 'PC+MB' : (CFG.scrubberMode === 'mobile' ? 'Mobile' : 'Tắt')}`, on: { click: () => { const seq = ['off', 'mobile', 'both']; CFG.scrubberMode = seq[(seq.indexOf(CFG.scrubberMode) + 1) % 3]; CFG.showMobileScrubber = CFG.scrubberMode !== 'off'; saveCfg(); ensureMobileScrubber(); updateHubTileStates(); renderPage(); } } }),
             h('button', { className: 'grim-btn' + (CFG.introOn ? ' on' : ''), type: 'button', textContent: CFG.introOn ? 'Loading mở sách: BẬT' : 'Loading mở sách: TẮT', on: { click: () => { CFG.introOn = !CFG.introOn; saveCfg(); renderPage(); } } }),
-            h('button', { className: 'grim-btn on', type: 'button', textContent: '📚 Xuất truyện (PDF/EPUB)', on: { click: () => { backdrop.classList.remove('open'); openExportBookModal(); } } }),
+            h('button', { className: 'grim-btn on', type: 'button', textContent: '📚 Xuất Truyện', on: { click: () => { backdrop.classList.remove('open'); openExportBookModal(); } } }),
             h('button', { className: 'grim-btn', type: 'button', textContent: '🔎 Tìm trong truyện', on: { click: () => { backdrop.classList.remove('open'); openChatSearchBar(); } } })
           ),
           h('div', { style: 'padding-top:7px;border-top:1px dashed currentColor;' },
@@ -12045,7 +12127,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
             h('button', {
               className: 'grim-btn' + (CFG.fxEnabled ? ' on' : ''), style: 'padding:2px 8px;font-size:10px;', type: 'button',
               textContent: CFG.fxEnabled ? 'Đang BẬT' : 'Đang TẮT',
-              on: { click: () => { CFG.fxEnabled = !CFG.fxEnabled; if (CFG.fxEnabled) { if (!CFG.fxList.length) CFG.fxList = ['star']; if (CFG.fxMode === 'reduced') CFG.fxMode = 'full'; } saveCfg(); refreshAll(); renderPage(); } }
+              on: { click: () => { CFG.fxEnabled = !CFG.fxEnabled; if (CFG.fxEnabled) { if (!CFG.fxList.length) CFG.fxList = getSkinDefaultFx(CFG.skin); if (CFG.fxMode === 'reduced') CFG.fxMode = 'full'; } saveCfg(); refreshAll(); renderPage(); } }
             })
           ),
           h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:8px;' },
@@ -12174,12 +12256,12 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
 
     const hubTiles = {};
     const HUB_CATALOG = {
-      zen:    { ico: 'zen',    lbl: 'Đọc truyện',  tip: 'Bật/tắt chế độ Đọc truyện (Zen)', toggle: true,  fn: toggleZenMode },
-      book:   { ico: 'book',   lbl: 'Đóng sách',   tip: 'Xuất truyện PDF / EPUB / TXT', toggle: false, fn: openExportBookModal },
-      pip:    { ico: 'pip',    lbl: 'Giữ phiên',   tip: 'Mở cửa sổ Mèo PiP giữ phiên chạy nền', toggle: true,  fn: togglePiP },
-      turnNo: { ico: 'turnNo', lbl: 'Số đếm chat', tip: 'Bật/tắt bộ đếm số phản hồi (No.)', toggle: true,  fn: () => { CFG.showTurnNo = !CFG.showTurnNo; saveCfg(); refreshAll(); scanPage(true); updateHubTileStates(); showToast(CFG.showTurnNo ? 'Đã bật số đếm chat.' : 'Đã tắt số đếm chat.'); } },
-      lag:    { ico: 'lag',    lbl: 'Gọn luồng',   tip: 'Bật/tắt Gọn luồng chống lag', toggle: true,  fn: () => { const next = !(CFG.antiLag || antiLagSessionAuto); CFG.antiLag = next; antiLagSessionAuto = false; antiLagUserDisabled = !next; antiLagExtra = 0; antiLagTempAll = false; saveCfg(); applyAntiLag(); updateHubTileStates(); showToast(next ? `Đã gọn luồng, giữ ${CFG.antiLagKeep} tin mới nhất.` : 'Đã tắt Gọn luồng.'); } },
-      upd:    { ico: 'upd',    lbl: 'Cập nhật',    tip: 'Kiểm tra bản Cat Painting mới từ GitHub', toggle: false, fn: () => checkGrimUpdate(false) }
+      zen:    { ico: 'zen',    lbl: 'Đọc Truyện',      tip: 'Bật/tắt chế độ Đọc Truyện', toggle: true,  fn: toggleZenMode },
+      book:   { ico: 'book',   lbl: 'Xuất Truyện',     tip: 'Xuất Truyện', toggle: false, fn: openExportBookModal },
+      pip:    { ico: 'pip',    lbl: 'Giữ phiên',       tip: 'Mở cửa sổ Mèo PiP giữ phiên chạy nền', toggle: true,  fn: togglePiP },
+      turnNo: { ico: 'turnNo', lbl: 'Bộ đếm phản hồi', tip: 'Bật/tắt Bộ đếm phản hồi', toggle: true,  fn: () => { CFG.showTurnNo = !CFG.showTurnNo; saveCfg(); refreshAll(); scanPage(true); updateHubTileStates(); showToast(CFG.showTurnNo ? 'Đã bật Bộ đếm phản hồi.' : 'Đã tắt Bộ đếm phản hồi.'); } },
+      lag:    { ico: 'lag',    lbl: 'Gọn luồng',       tip: 'Bật/tắt Gọn luồng chống lag', toggle: true,  fn: () => { const next = !(CFG.antiLag || antiLagSessionAuto); CFG.antiLag = next; antiLagSessionAuto = false; antiLagUserDisabled = !next; antiLagExtra = 0; antiLagTempAll = false; saveCfg(); applyAntiLag(); updateHubTileStates(); showToast(next ? `Đã gọn luồng, giữ ${CFG.antiLagKeep} tin mới nhất.` : 'Đã tắt Gọn luồng.'); } },
+      upd:    { ico: 'upd',    lbl: 'Cập nhật',        tip: 'Kiểm tra bản Cat Painting mới từ GitHub', toggle: false, fn: () => checkGrimUpdate(false) }
     };
 
     const mkHubTile = (id, ico, lbl, tip, fn, keepOpen = false) => {
@@ -12279,7 +12361,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
           mkHubTile('font', 'font', 'Chữ & Màu', 'Font, cỡ chữ, màu nhấn & thoại', () => openModal('tab3')),
           mkHubTile('cast', 'cast', 'Hồ sơ', 'Tên, avatar & thư viện nhân vật', () => openModal('tab2')),
           mkHubTile('audio', 'audio', 'Âm thanh', 'Chuông báo & đọc giọng nói TTS', () => openModal('tabAudio')),
-          mkHubTile('read', 'tools', 'Đọc truyện', 'Gọn luồng, PiP, Hiệu ứng & Xuất sách', () => openModal('tabRead'))
+          mkHubTile('read', 'tools', 'Đọc Truyện', 'Gọn luồng, PiP, Hiệu ứng & Xuất Truyện', () => openModal('tabRead'))
         ),
         h('div', { className: 'grim-hub-foot' },
           h('span', { id: 'grim-hub-stat' }, _lastReadStatsText || `Cat Painting v${APP_VER}`),
