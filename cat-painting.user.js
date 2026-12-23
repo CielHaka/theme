@@ -2,10 +2,10 @@
 // @name         🎨 Cat Painting (Trang Trí & Đọc Truyện · 4-in-1)
 // @author       @Mèo-xù
 // @namespace    https://github.com/CielHaka/theme
-// @version      1.3.4
+// @version      1.3.6
 // @updateURL    https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
 // @downloadURL  https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
-// @description  Cat Painting v1.3.4 — Bản Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 10 theme + Simple chọn viền/không viền · Y2K Old Tech · Dreamcore), Xem trước trực quan dạng giao diện thật, Thu gọn thanh trên dạng nổi, Giảm khoảng cách khung chat, Nút Giữ phiên (PiP) thu gọn góc trái, Nút tròn xuống tin cuối, Đổi phản hồi cũ <1/3> cùng hàng Good/Bad, Ẩn câu quảng cáo Google AI, Thu gọn ô nhập 1 dòng, Hộp thư cập nhật, Đọc Truyện, Gọn luồng, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
+// @description  Cat Painting v1.3.6 — Bản Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 10 theme + Simple chọn viền/không viền · Y2K Old Tech · Dreamcore), Xem trước trực quan dạng giao diện thật, Thu gọn thanh trên dạng nổi, Giảm khoảng cách khung chat, Nút Giữ phiên (PiP) thu gọn góc trái, Nút tròn xuống tin cuối, Đổi phản hồi cũ <1/3> cùng hàng Good/Bad, Ẩn câu quảng cáo Google AI, Thu gọn ô nhập 1 dòng, Hộp thư cập nhật, Đọc Truyện, Gọn luồng, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
 // @match        https://aistudio.google.com/*
 // @run-at       document-idle
 // @noframes
@@ -29,7 +29,7 @@
   const LS_CFG = 'grimoireVN_cfg_v20';
   const LS_AV = 'picoY2K_av_v20';
   const LS_BG = 'grimoireVN_bg_v10';
-  const APP_VER = '1.3.4';
+  const APP_VER = '1.3.6';
   const GRIM_AUTHOR = '@Mèo-xù';
   const THEME_ID = 'cat_painting';
   const GH_BASE = 'https://raw.githubusercontent.com/CielHaka/theme/main/';
@@ -919,7 +919,7 @@
     fabX: 16, fabY: 220,
     uiMode: 'auto', density: 'standard', ctrlSize: 'standard', fxMode: 'auto', fabSide: 'left', launchPos: 'topbar',
     compactPrompt: false, compactTopbar: false, hideDisclaimers: true, scrollBottomBtn: true, swipeEnabled: true,
-    pipDock: true, pipDockCollapsed: false, pipMode: 'os', pipEdgeTucked: false, pipEdgeSide: 'right', annOn: true, v130Migrated: false,
+    pipDock: true, pipDockCollapsed: false, pipMode: 'edge', pipModeUserSet: false, pipEdgeTucked: false, pipEdgeSide: 'right', annOn: true, v130Migrated: false,
     pinnedHubLite: LITE_HUB_PINS.slice(),
     showTurnActions: true, turnActPos: 'tap', turnActHover: true,
     partStyle: {
@@ -983,7 +983,9 @@
   if (typeof CFG.swipeEnabled !== 'boolean') CFG.swipeEnabled = true;
   if (typeof CFG.pipDock !== 'boolean') CFG.pipDock = true;
   CFG.pipDockCollapsed = !!CFG.pipDockCollapsed;
-  if (!['os', 'edge'].includes(CFG.pipMode)) CFG.pipMode = 'os';
+  CFG.pipModeUserSet = !!CFG.pipModeUserSet;
+  if (!CFG.pipModeUserSet) CFG.pipMode = 'edge';
+  if (!['os', 'edge'].includes(CFG.pipMode)) CFG.pipMode = 'edge';
   CFG.pipEdgeTucked = !!CFG.pipEdgeTucked;
   if (!['left', 'right'].includes(CFG.pipEdgeSide)) CFG.pipEdgeSide = 'right';
   if (!CFG.v130Migrated) {
@@ -2638,7 +2640,7 @@
       ms-chat-dock::before, ms-chat-dock::after,
       .bottom-container::before, .bottom-container::after,
       .prompt-input-wrapper-container::before, .prompt-input-wrapper-container::after,
-      ms-prompt-box::before, ms-prompt-box::after { display: none !important; background: none !important; box-shadow: none !important; }
+      ms-prompt-box::before, ms-prompt-box::after, footer::before, footer::after, ms-chat-bottom-overlay { display: none !important; content: none !important; background: none !important; box-shadow: none !important; opacity: 0 !important; }
       html body ms-chat-turn:not(.pico-thought-only):not(.pico-pruned):not(.grim-collapsed),
       html body ms-chat-turn:not(.pico-thought-only):not(.pico-pruned):not(.grim-collapsed) > *,
       html body ms-chat-turn:not(.pico-thought-only):not(.pico-pruned):not(.grim-collapsed) .turn-content,
@@ -4202,8 +4204,8 @@
       html[data-grim-compact-topbar="1"] [data-grim-topbar-parent="1"] {
         position: relative !important;
       }
-      html[data-grim-compact-topbar="1"] ms-playground-toolbar,
-      html[data-grim-compact-topbar="1"] [data-grim-topbar-host="1"]:not([data-pico-pc="topbar"]) {
+      html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) ms-playground-toolbar,
+      html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-grim-topbar-host="1"]:not([data-pico-pc="topbar"]) {
         position: absolute !important; top: 0 !important; left: 0 !important; right: 0 !important; z-index: 48 !important;
         display: block !important; width: 100% !important; height: auto !important; min-height: 0 !important;
         background: transparent !important; background-color: transparent !important; background-image: none !important;
@@ -4340,7 +4342,7 @@
         width: 18px !important; height: 18px !important; stroke: currentColor !important; fill: none !important;
         stroke-width: 2.2 !important; stroke-linecap: round !important; stroke-linejoin: round !important;
       }
-      html[data-grim-compact-prompt="1"] #grim-scroll-bottom-btn { bottom: 68px !important; }
+      html[data-grim-compact-prompt="1"] #grim-scroll-bottom-btn { bottom: 60px !important; }
       html[data-grim-zen="1"] #grim-scroll-bottom-btn { bottom: 24px !important; }
       html[data-grim-paused="1"] #grim-scroll-bottom-btn,
       html[data-grim-kb="1"] #grim-scroll-bottom-btn { display: none !important; }
@@ -4367,7 +4369,7 @@
         stroke-width: 1.9 !important; stroke-linecap: round !important; stroke-linejoin: round !important; flex: none !important;
       }
       .grim-pip-time { font-size: 10px !important; font-weight: 800 !important; white-space: nowrap !important; line-height: 1 !important; }
-      html[data-grim-compact-prompt="1"] #grim-pip-dock { bottom: 68px !important; }
+      html[data-grim-compact-prompt="1"] #grim-pip-dock { bottom: 60px !important; }
       html[data-grim-zen="1"] #grim-pip-dock,
       html[data-grim-paused="1"] #grim-pip-dock,
       html[data-grim-kb="1"] #grim-pip-dock { display: none !important; }
@@ -4537,13 +4539,72 @@
       }
       #grim-prompt-compact-btn svg { width: 15px !important; height: 15px !important; stroke: currentColor !important; fill: none !important; stroke-width: 2.1 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
 
-      /* === v1.2: THU GỌN Ô NHẬP THÀNH 1 THANH NGANG PILL CAO NGANG NÚT RUN (VẪN NHẬP PROMPT TRỰC TIẾP) === */
-      html[data-grim-compact-prompt="1"] .prompt-box-container,
-      html[data-grim-compact-prompt="1"] ms-prompt-input:not(:has(.prompt-box-container)),
-      html[data-grim-compact-prompt="1"] .prompt-input-wrapper:not(:has(.prompt-box-container)) {
-        padding: 4px 6px 4px 8px !important; margin: 4px auto !important; min-height: 44px !important; height: auto !important;
-        border-radius: 999px !important; outline: none !important; background-image: none !important;
+      /* === v1.3.6: Ô NHẬP NỔI GỌN ĐÈ LÊN VÙNG CHAT (GIỐNG THANH TRÊN NỔI — 0px VÙNG CẮT DƯỚI) === */
+      html[data-grim-compact-prompt="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) section.chunk-editor-main,
+      html[data-grim-compact-prompt="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-grim-prompt-parent="1"] {
+        position: relative !important;
+      }
+      html[data-grim-compact-prompt="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) ms-autoscroll-container {
+        position: relative !important; z-index: 1 !important;
+        height: 100% !important; max-height: 100% !important;
+        padding-bottom: 0 !important; margin-bottom: 0 !important;
+        -webkit-mask-image: none !important; mask-image: none !important;
+      }
+      html[data-grim-compact-prompt="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) ms-autoscroll-container > div {
+        padding-bottom: 70px !important;
+        -webkit-mask-image: none !important; mask-image: none !important;
+      }
+      html[data-grim-compact-prompt="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) footer,
+      html[data-grim-compact-prompt="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-grim-prompt-host="1"]:not(.prompt-box-container) {
+        position: absolute !important; bottom: 0 !important; left: 0 !important; right: 0 !important; z-index: 44 !important;
+        display: block !important; width: 100% !important; height: auto !important; min-height: 0 !important;
+        background: transparent !important; background-color: transparent !important; background-image: none !important;
+        border: none !important; box-shadow: none !important;
+        backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+        padding: 0 8px calc(6px + env(safe-area-inset-bottom, 0px)) 8px !important;
+        margin: 0 !important; box-sizing: border-box !important;
+        pointer-events: none !important; overflow: visible !important;
+      }
+      html[data-grim-compact-prompt="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) footer ms-prompt-box,
+      html[data-grim-compact-prompt="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-grim-prompt-host="1"] ms-prompt-box,
+      html[data-grim-compact-prompt="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-grim-prompt-host="1"] ms-chat-dock,
+      html[data-grim-compact-prompt="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-grim-prompt-host="1"] .bottom-container,
+      html[data-grim-compact-prompt="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-grim-prompt-host="1"] .prompt-input-wrapper-container,
+      html[data-grim-compact-prompt="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-grim-prompt-host="1"] .prompt-box,
+      html[data-grim-compact-prompt="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-grim-prompt-host="1"] section.prompt-input,
+      html[data-grim-compact-prompt="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-grim-prompt-host="1"] ms-prompt-input:has(.prompt-box-container),
+      html[data-grim-compact-prompt="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-grim-prompt-host="1"] .prompt-input-wrapper:has(.prompt-box-container),
+      html[data-grim-compact-prompt="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) footer > div:not(.prompt-box-container) {
+        background: transparent !important; background-color: transparent !important; background-image: none !important;
+        border: none !important; box-shadow: none !important;
+        backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+        padding: 0 !important; margin: 0 !important; width: 100% !important; max-width: none !important;
+        pointer-events: none !important;
+      }
+      html[data-grim-compact-prompt="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) .prompt-box-container,
+      html[data-grim-compact-prompt="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) ms-prompt-input:not(:has(.prompt-box-container)),
+      html[data-grim-compact-prompt="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) .prompt-input-wrapper:not(:has(.prompt-box-container)) {
+        position: relative !important; z-index: 44 !important;
+        width: calc(100% - 14px) !important; max-width: min(860px, calc(100% - 14px)) !important;
+        margin: 0 auto !important; padding: 4px 6px 4px 8px !important;
+        min-height: 44px !important; height: auto !important; box-sizing: border-box !important;
+        border-radius: 999px !important; outline: none !important;
+        background: ${rgba(P.bgCard, P.dark ? 0.82 : 0.92)} !important;
+        background-color: ${rgba(P.bgCard, P.dark ? 0.82 : 0.92)} !important;
+        background-image: none !important;
+        border: 1.5px solid ${rgba(P.acc, P.dark ? 0.65 : 0.45)} !important;
+        box-shadow: 0 6px 22px rgba(0, 0, 0, ${P.dark ? '0.44' : '0.16'}), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+        -webkit-backdrop-filter: blur(16px) saturate(145%) !important; backdrop-filter: blur(16px) saturate(145%) !important;
         display: flex !important; align-items: center !important;
+        pointer-events: auto !important;
+      }
+      html[data-grim-compact-prompt="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) footer .prompt-box-container,
+      html[data-grim-compact-prompt="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-grim-prompt-host="1"] .prompt-box-container {
+        margin: 0 auto !important; width: 100% !important; max-width: min(860px, 100%) !important;
+      }
+      html[data-grim-compact-prompt="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-grim-prompt-host="1"].prompt-box-container {
+        position: absolute !important; bottom: calc(6px + env(safe-area-inset-bottom, 0px)) !important;
+        left: 50% !important; right: auto !important; transform: translateX(-50%) !important; margin: 0 !important;
       }
       html[data-grim-compact-prompt="1"] .prompt-box-container::before,
       html[data-grim-compact-prompt="1"] .prompt-box-container::after,
@@ -5525,8 +5586,9 @@
     saveCfg();
     syncResponsiveState();
     safeRun('promptCompact', syncPromptCompactControls);
+    applyGlassToChrome(getPalette());
     updateHubTileStates();
-    showToast(CFG.compactPrompt ? '▬ Đã thu gọn ô nhập thành 1 dòng!' : '▭ Đã mở rộng ô nhập!');
+    showToast(CFG.compactPrompt ? '▬ Đã bật Ô nhập nổi gọn 1 dòng!' : '▭ Đã mở rộng ô nhập!');
   }
   function makeIntroLowEndBtn(closeFn) {
     return h('button', {
@@ -7620,15 +7682,24 @@
     if (ta) {
       const box = ta.closest('.prompt-box-container') || ta.closest('.prompt-input-wrapper, ms-prompt-input');
       if (box) {
-        const sk = getSkin();
-        if (sk.stylePromptBox) {
-          sk.stylePromptBox(box, P, vnBoxBg, blurVal);
+        if (CFG.compactPrompt) {
+          box.style.removeProperty('background');
+          box.style.removeProperty('background-color');
+          box.style.removeProperty('backdrop-filter');
+          box.style.removeProperty('-webkit-backdrop-filter');
+          box.style.removeProperty('border');
+          box.style.removeProperty('box-shadow');
         } else {
-          box.querySelectorAll(':scope > .cat-prompt-ear').forEach(el => el.remove());
-          box.style.setProperty('background', vnBoxBg, 'important');
-          box.style.setProperty('background-color', vnBoxBg, 'important');
-          box.style.setProperty('backdrop-filter', blurVal, 'important');
-          box.style.setProperty('-webkit-backdrop-filter', blurVal, 'important');
+          const sk = getSkin();
+          if (sk.stylePromptBox) {
+            sk.stylePromptBox(box, P, vnBoxBg, blurVal);
+          } else {
+            box.querySelectorAll(':scope > .cat-prompt-ear').forEach(el => el.remove());
+            box.style.setProperty('background', vnBoxBg, 'important');
+            box.style.setProperty('background-color', vnBoxBg, 'important');
+            box.style.setProperty('backdrop-filter', blurVal, 'important');
+            box.style.setProperty('-webkit-backdrop-filter', blurVal, 'important');
+          }
         }
         box.querySelectorAll('div:not(.grim-vn-cast):not(.grim-vn-cast *), textarea, form').forEach(el => {
           if (el.closest('button, .grim-vn-cast, .cat-prompt-ear')) return;
@@ -8028,6 +8099,30 @@
 
   function syncPromptCompactControls() {
     const promptRoot = document.querySelector('.prompt-box-container') || document.querySelector('ms-prompt-input, .prompt-input-wrapper, ms-prompt-box');
+    if (!CFG.compactPrompt || GRIM_PAUSED || CFG.zenMode) {
+      document.querySelectorAll('[data-grim-prompt-host="1"]').forEach(el => el.removeAttribute('data-grim-prompt-host'));
+      document.querySelectorAll('[data-grim-prompt-parent="1"]').forEach(el => el.removeAttribute('data-grim-prompt-parent'));
+    } else if (promptRoot && promptRoot.isConnected) {
+      // Gắn mốc vỏ ngoài cùng của thanh nhập để nổi đè lên vùng chat (giống thanh trên nổi)
+      let pHost = promptRoot.closest('footer');
+      if (!pHost) {
+        pHost = promptRoot.closest('ms-chat-dock, .bottom-container, .prompt-input-wrapper-container, ms-prompt-box') || promptRoot;
+        let p = pHost.parentElement;
+        for (let k = 0; k < 4 && p && p !== document.body; k++, p = p.parentElement) {
+          if (p.querySelector('ms-autoscroll-container, ms-chat-turn, ms-playground-toolbar')) break;
+          const pr = p.getBoundingClientRect();
+          if (pr.height > 0 && pr.height <= 180) pHost = p;
+        }
+      }
+      if (pHost && pHost.getAttribute('data-grim-prompt-host') !== '1') {
+        document.querySelectorAll('[data-grim-prompt-host="1"]').forEach(el => { if (el !== pHost) el.removeAttribute('data-grim-prompt-host'); });
+        pHost.setAttribute('data-grim-prompt-host', '1');
+      }
+      if (pHost && pHost.parentElement && pHost.parentElement.getAttribute('data-grim-prompt-parent') !== '1') {
+        document.querySelectorAll('[data-grim-prompt-parent="1"]').forEach(el => { if (el !== pHost.parentElement) el.removeAttribute('data-grim-prompt-parent'); });
+        pHost.parentElement.setAttribute('data-grim-prompt-parent', '1');
+      }
+    }
     const runBtn = promptRoot
       ? (promptRoot.querySelector('button.run-button, ms-run-button button') || document.querySelector('button.run-button, ms-run-button button'))
       : null;
@@ -9019,7 +9114,7 @@
   }
 
   // ----- GIỮ PHIÊN PiP: MÈO PIXEL ĐANG VIẾT / ĐANG ĐI + CHUÔNG BÁO KHI XONG -----
-  let pipCanvas = null, pipVideo = null, pipTimer = 0, pipGenStart = 0, pipPrimed = false, pipFrame = 0;
+  let pipCanvas = null, pipVideo = null, pipTimer = 0, pipGenStart = 0, pipPrimed = false, pipFrame = 0, pipBusy = false;
 
   function isPiPActive() {
     return !!(document.pictureInPictureElement || (pipVideo && pipVideo.webkitPresentationMode === 'picture-in-picture'));
@@ -9841,14 +9936,15 @@
       const initD = getPiPDims();
       const sc = initD.scale || 1;
       pipCanvas.width = initD.w * sc; pipCanvas.height = initD.h * sc;
-      drawPiPFrame();
-      // Đặt thẻ video tỷ lệ ngang 2:1 nét 2x chuẩn để cả iOS Safari & Android PiP không bị méo dọc và vuốt thu gọn sang bên mượt
+      // Đặt thẻ video tỷ lệ ngang 2:1 nét 2x chuẩn để cả iOS Safari & Android PiP mở ngay 1 chạm, không méo dọc
       pipVideo = h('video', {
         muted: true, playsinline: true, autoplay: true, width: initD.w * sc, height: initD.h * sc, 'data-pico': '1',
+        'x-webkit-airplay': 'deny',
         style: `position:fixed;right:2px;bottom:2px;width:32px;height:${Math.round(32 * initD.h / initD.w)}px;opacity:0.01;pointer-events:none;z-index:1;`
       });
       pipVideo.muted = true;
       pipVideo.playsInline = true;
+      pipVideo.controls = false;
       pipVideo.disablePictureInPicture = false;
       pipVideo.setAttribute('muted', '');
       pipVideo.setAttribute('playsinline', '');
@@ -9858,16 +9954,21 @@
         catch (err) { pipVideo.srcObject = pipCanvas.captureStream(); }
       }
       document.body.append(pipVideo);
+      // Quan trọng cho iOS Safari: vẽ frame SAU khi gắn captureStream() để track có hình ngay lập tức (readyState >= 2)
+      drawPiPFrame();
       pipVideo.play().catch(() => {});
-      // Vẽ thêm 2 khung hình khởi động để iOS Safari nạp sẵn readyState >= 2 trước khi người dùng chạm nút Giữ phiên
-      setTimeout(drawPiPFrame, 90);
-      setTimeout(drawPiPFrame, 240);
+      requestAnimationFrame(() => { drawPiPFrame(); });
+      setTimeout(drawPiPFrame, 120);
       const onChange = () => {
-        if (!isPiPActive()) {
+        pipBusy = false;
+        if (isPiPActive()) {
+          if (typeof closeEdgePiP === 'function' && isEdgePiPActive()) closeEdgePiP();
+        } else {
           clearInterval(pipTimer); pipTimer = 0;
           if (!isModelGenerating()) pipGenStart = 0;
         }
         updateHubTileStates();
+        if (typeof syncPipSideDock === 'function') syncPipSideDock();
       };
       try {
         if ('mediaSession' in navigator && navigator.mediaSession) {
@@ -9875,7 +9976,6 @@
             navigator.mediaSession.metadata = new MediaMetadata({ title: 'Cat Painting · Giữ phiên', artist: GRIM_AUTHOR });
           }
           navigator.mediaSession.setActionHandler('play', () => { try { pipVideo && pipVideo.play().catch(() => {}); } catch (e) {} drawPiPFrame(); });
-          navigator.mediaSession.setActionHandler('pause', () => { toggleNativePiPOnly(); });
         }
       } catch (e) {}
       pipVideo.addEventListener('enterpictureinpicture', onChange);
@@ -9886,7 +9986,11 @@
 
   function togglePiP() {
     getAudio();
-    if (CFG.pipMode === 'edge') {
+    if (isPiPActive()) {
+      toggleNativePiPOnly();
+      return;
+    }
+    if ((CFG.pipMode || 'edge') === 'edge') {
       if (isEdgePiPActive()) closeEdgePiP();
       else openEdgePiP();
       return;
@@ -9896,9 +10000,10 @@
 
   function toggleNativePiPOnly() {
     getAudio(); // mở khóa AudioContext khi người dùng chạm bật PiP
+    if (pipBusy) return;
     checkGenTransition();
     primePiP();
-    if (!pipVideo) { showToast('Trình duyệt không hỗ trợ PiP.'); return; }
+    if (!pipVideo) { openEdgePiP(); return; }
     drawPiPFrame();
     const startLoop = () => {
       clearInterval(pipTimer);
@@ -9907,24 +10012,37 @@
         drawPiPFrame();
       }, 450);
     };
+    const lockBrief = (ms = 650) => {
+      pipBusy = true;
+      setTimeout(() => { pipBusy = false; }, ms);
+    };
     const enterStdPiP = () => {
       if (typeof pipVideo.requestPictureInPicture !== 'function') {
+        pipBusy = false;
         openEdgePiP();
         return;
       }
       pipVideo.requestPictureInPicture().then(() => {
+        pipBusy = false;
         startLoop();
+        if (isEdgePiPActive()) closeEdgePiP();
         updateHubTileStates();
         showToast('🐾 Đã bật Màn hình Mèo Giữ phiên (PiP)!');
-      }).catch(() => showToast('Chạm lại nút Giữ phiên thêm 1 lần nữa nhé!'));
+      }).catch(() => {
+        pipBusy = false;
+        showToast('Trình duyệt tạm chặn PiP — đang mở thanh trượt sang mép!');
+        openEdgePiP();
+      });
     };
     try {
       if (isPiPActive()) {
-        if (document.pictureInPictureElement) document.exitPictureInPicture().finally(updateHubTileStates);
-        else if (pipVideo.webkitSetPresentationMode) { pipVideo.webkitSetPresentationMode('inline'); setTimeout(updateHubTileStates, 120); }
+        lockBrief(350);
+        if (document.pictureInPictureElement) document.exitPictureInPicture().finally(() => { pipBusy = false; updateHubTileStates(); });
+        else if (pipVideo.webkitSetPresentationMode) { pipVideo.webkitSetPresentationMode('inline'); setTimeout(() => { pipBusy = false; updateHubTileStates(); }, 180); }
         showToast('Đã tắt cửa sổ Giữ phiên (PiP)');
         return;
       }
+      lockBrief(700);
       const playPr = pipVideo.paused ? pipVideo.play() : null;
       if (playPr && playPr.catch) playPr.catch(() => {});
 
@@ -9933,22 +10051,34 @@
         typeof pipVideo.webkitSetPresentationMode === 'function';
 
       if (hasWebkitPiP) {
-        try {
-          pipVideo.webkitSetPresentationMode('picture-in-picture');
-          startLoop();
-          setTimeout(() => {
-            updateHubTileStates();
-            if (isPiPActive()) {
-              showToast('🐾 Đã bật Màn hình Mèo Giữ phiên (PiP)!');
-            } else if (typeof pipVideo.requestPictureInPicture === 'function') {
-              enterStdPiP();
-            } else {
-              clearInterval(pipTimer); pipTimer = 0;
-              showToast('iOS đang nạp video — chạm lại nút Giữ phiên thêm 1 lần nữa nhé!');
-            }
-          }, 280);
-        } catch (err) {
-          enterStdPiP();
+        // Luồng đơn duy nhất cho iOS Safari: KHÔNG gọi chồng thêm requestPictureInPicture ở 280ms gây hủy PiP
+        const runWebkitEnter = () => {
+          try {
+            drawPiPFrame();
+            pipVideo.webkitSetPresentationMode('picture-in-picture');
+            startLoop();
+            setTimeout(() => {
+              pipBusy = false;
+              updateHubTileStates();
+              if (isPiPActive()) {
+                if (isEdgePiPActive()) closeEdgePiP();
+                showToast('🐾 Đã bật Màn hình Mèo Giữ phiên (PiP)!');
+              } else {
+                clearInterval(pipTimer); pipTimer = 0;
+                showToast('iOS chưa bật PiP — hãy bật "Hình trong hình" trong Cài đặt Safari hoặc dùng Thanh trượt mép!');
+              }
+            }, 950);
+          } catch (err) {
+            pipBusy = false;
+            openEdgePiP();
+          }
+        };
+        if (pipVideo.readyState >= 2) {
+          runWebkitEnter();
+        } else if (playPr && playPr.then) {
+          playPr.then(runWebkitEnter).catch(runWebkitEnter);
+        } else {
+          runWebkitEnter();
         }
       } else if (typeof pipVideo.requestPictureInPicture === 'function') {
         if (pipVideo.readyState < 2 && playPr && playPr.then) {
@@ -9957,10 +10087,12 @@
           enterStdPiP();
         }
       } else {
-        showToast('Trình duyệt này chưa hỗ trợ PiP.');
+        pipBusy = false;
+        openEdgePiP();
       }
     } catch (e) {
-      showToast('Chạm lại nút Giữ phiên thêm 1 lần nữa nhé!');
+      pipBusy = false;
+      openEdgePiP();
     }
   }
 
@@ -10664,6 +10796,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
 
   function openEdgePiP() {
     if (!document.body) return;
+    primePiP();
     if (pipEdgeEl && pipEdgeEl.isConnected) {
       CFG.pipEdgeTucked = !CFG.pipEdgeTucked;
       saveCfg();
@@ -10775,6 +10908,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       let lpTimer = 0, lpFired = false;
       const switchPipQuickMode = () => {
         CFG.pipMode = CFG.pipMode === 'edge' ? 'os' : 'edge';
+        CFG.pipModeUserSet = true;
         saveCfg();
         showToast(CFG.pipMode === 'edge' ? '◧ Đã chuyển nút PiP sang: Trượt thu gọn sát mép' : '↗ Đã chuyển nút PiP sang: Cửa sổ PiP hệ thống');
       };
@@ -13771,8 +13905,8 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
             ),
             h('div', { style: 'display:grid;grid-template-columns:repeat(2,1fr);gap:5px;margin-bottom:5px;' },
               ...[['edge', '◧ Trượt thu gọn sang mép'], ['os', '↗ PiP cửa sổ (đổi app)']].map(([mId, mLbl]) => h('button', {
-                className: 'grim-btn' + ((CFG.pipMode || 'os') === mId ? ' on' : ''), type: 'button', style: 'padding:4px 4px;font-size:10px;', textContent: mLbl,
-                on: { click: () => { CFG.pipMode = mId; saveCfg(); renderPage(); showToast(`✓ Chế độ PiP: ${mLbl}`); } }
+                className: 'grim-btn' + ((CFG.pipMode || 'edge') === mId ? ' on' : ''), type: 'button', style: 'padding:4px 4px;font-size:10px;', textContent: mLbl,
+                on: { click: () => { CFG.pipMode = mId; CFG.pipModeUserSet = true; saveCfg(); renderPage(); showToast(`✓ Chế độ PiP: ${mLbl}`); } }
               }))
             ),
             h('div', { style: 'display:grid;grid-template-columns:repeat(2,1fr);gap:5px;' },
@@ -14326,6 +14460,9 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     syncFullscreenState();
     safeRun('topCleanBoot', syncTopbarAndCleanerAttrs);
     safeRun('pipDockBoot', syncPipSideDock);
+    const warmPiPOnce = () => { if (!pipPrimed && !GRIM_PAUSED) primePiP(); };
+    window.addEventListener('pointerdown', warmPiPOnce, { once: true, capture: true, passive: true });
+    window.addEventListener('touchstart', warmPiPOnce, { once: true, capture: true, passive: true });
     setTimeout(() => safeRun('scrollBotBoot', updateScrollBottomBtn), 450);
     setTimeout(() => safeRun('readStats', updateReadingStatsUI), 900);
     document.addEventListener('fullscreenchange', syncFullscreenState);
