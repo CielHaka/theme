@@ -2,10 +2,10 @@
 // @name         🎨 Cat Painting (Trang Trí & Đọc Truyện · 4-in-1)
 // @author       @Mèo-xù
 // @namespace    https://github.com/CielHaka/theme
-// @version      1.3.12
+// @version      1.3.13
 // @updateURL    https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
 // @downloadURL  https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
-// @description  Cat Painting v1.3.12 — Bản Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 10 theme + Simple chọn viền/không viền · Y2K Old Tech · Dreamcore), Xem trước trực quan dạng giao diện thật, Thu gọn thanh trên dạng nổi, Giảm khoảng cách khung chat, Nút Giữ phiên (PiP) thu gọn góc trái, Nút tròn xuống tin cuối, Đổi phản hồi cũ <1/3> cùng hàng Good/Bad, Ẩn câu quảng cáo Google AI, Thu gọn ô nhập 1 dòng, Hộp thư cập nhật, Đọc Truyện, Gọn luồng, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
+// @description  Cat Painting v1.3.13 — Bản Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 10 theme + Simple chọn viền/không viền · Y2K Old Tech · Dreamcore), Xem trước trực quan dạng giao diện thật, Thu gọn thanh trên dạng nổi, Giảm khoảng cách khung chat, Nút Giữ phiên (PiP) thu gọn góc trái, Nút tròn xuống tin cuối, Đổi phản hồi cũ <1/3> cùng hàng Good/Bad, Ẩn câu quảng cáo Google AI, Thu gọn ô nhập 1 dòng, Hộp thư cập nhật, Đọc Truyện, Gọn luồng, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
 // @match        https://aistudio.google.com/*
 // @run-at       document-idle
 // @noframes
@@ -30,7 +30,7 @@
   const LS_CFG = 'grimoireVN_cfg_v20';
   const LS_AV = 'picoY2K_av_v20';
   const LS_BG = 'grimoireVN_bg_v10';
-  const APP_VER = '1.3.12';
+  const APP_VER = '1.3.13';
   const GRIM_AUTHOR = '@Mèo-xù';
   const THEME_ID = 'cat_painting';
   const GH_BASE = 'https://raw.githubusercontent.com/CielHaka/theme/main/';
@@ -109,7 +109,7 @@
       let ms = 120;
       try {
         if (typeof lastTypeTs === 'number' && now - lastTypeTs < 650) ms = Math.max(ms, 700);
-        if (typeof lastScrollTs === 'number' && now - lastScrollTs < 550) ms = Math.max(ms, 500);
+        if (typeof lastScrollTs === 'number' && now - lastScrollTs < 700) ms = Math.max(ms, 750);
         if (typeof isModelGenerating === 'function' && isModelGenerating()) ms = Math.max(ms, 850);
       } catch (e) {}
       return ms;
@@ -4816,6 +4816,18 @@
         width: 30px !important; height: 30px !important; border-radius: 999px !important; margin: 0 !important;
       }
       html[data-grim-compact-prompt="1"] [data-grim-p-aux="1"] { display: none !important; }
+      html[data-grim-scrolling="1"] ms-playground-toolbar > ms-header,
+      html[data-grim-scrolling="1"] ms-toolbar,
+      html[data-grim-scrolling="1"] ms-playground-header,
+      html[data-grim-scrolling="1"] [data-pico-pc="topbar"],
+      html[data-grim-scrolling="1"] .prompt-box-container,
+      html[data-grim-scrolling="1"] ms-prompt-input,
+      html[data-grim-scrolling="1"] .prompt-input-wrapper,
+      html[data-grim-scrolling="1"] #grim-pip-dock,
+      html[data-grim-scrolling="1"] #grim-scroll-bottom-btn {
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+      }
       html[data-grim-zen="1"] #grim-top-launch,
       html[data-grim-zen="1"] #grim-prompt-compact-btn { display: none !important; }
       .grim-hub-brand svg { width: 14px !important; height: 14px !important; flex: none !important; stroke: currentColor !important; fill: none !important; stroke-width: 1.95 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
@@ -10194,10 +10206,19 @@
 
   let pipWarmTimer = 0;
 
+  let _pipIdleTick = 0;
   function startPiPLoop() {
     if (pipTimer) return;
     pipTimer = setInterval(() => {
+      if (!document.hidden && (Date.now() - lastScrollTs) < 650) return;
       checkGenTransition();
+      const fgIdle = !document.hidden && !_wasRunning && pipDoneAlertUntil <= Date.now();
+      if (fgIdle) {
+        _pipIdleTick++;
+        if (_pipIdleTick % 3 !== 0) return;
+      } else {
+        _pipIdleTick = 0;
+      }
       drawPiPFrame();
       if (!document.hidden && typeof syncPipSideDock === 'function') syncPipSideDock();
     }, 400);
@@ -11088,11 +11109,15 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     if (!scrollBotBtnEl) return;
     const sc = findChatScrollerEl();
     if (!sc) { scrollBotBtnEl.classList.remove('visible'); return; }
-    const sr = sc.getBoundingClientRect();
-    if (sr.width > 200) {
-      scrollBotBtnEl.style.setProperty('left', Math.round(sr.left + sr.width / 2) + 'px', 'important');
-    } else {
-      scrollBotBtnEl.style.setProperty('left', '50%', 'important');
+    const vwNow = window.innerWidth || 360;
+    if (scrollBotBtnEl._lastVw !== vwNow) {
+      scrollBotBtnEl._lastVw = vwNow;
+      const sr = sc.getBoundingClientRect();
+      const nextL = sr.width > 200 ? (Math.round(sr.left + sr.width / 2) + 'px') : '50%';
+      if (scrollBotBtnEl._lastLeft !== nextL) {
+        scrollBotBtnEl._lastLeft = nextL;
+        scrollBotBtnEl.style.setProperty('left', nextL, 'important');
+      }
     }
     const dist = sc.scrollHeight - sc.scrollTop - sc.clientHeight;
     scrollBotBtnEl.classList.toggle('visible', dist > 110);
@@ -11325,26 +11350,28 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       document.body.append(pipDockEl);
     }
     if (!pipDockEl) return;
-    const promptBox = document.querySelector('.prompt-box-container, ms-prompt-box, ms-prompt-input');
-    if (promptBox) {
-      const pr = promptBox.getBoundingClientRect();
-      if (pr.height > 20 && pr.top > 120) {
-        const botPx = Math.max(66, Math.round((window.innerHeight - pr.top) + 8));
-        if (Math.abs(botPx - _lastPipBotPx) >= 4) {
-          _lastPipBotPx = botPx;
-          pipDockEl.style.setProperty('bottom', botPx + 'px', 'important');
-        }
-        const leftPx = clamp(Math.round(pr.left), 10, Math.max(10, (window.innerWidth || 360) - 100));
-        if (Math.abs(leftPx - _lastPipLeftPx) >= 4) {
-          _lastPipLeftPx = leftPx;
-          pipDockEl.style.setProperty('left', leftPx + 'px', 'important');
+    if ((Date.now() - lastScrollTs) >= 650) {
+      const promptBox = document.querySelector('.prompt-box-container, ms-prompt-box, ms-prompt-input');
+      if (promptBox) {
+        const pr = promptBox.getBoundingClientRect();
+        if (pr.height > 20 && pr.top > 120) {
+          const botPx = Math.max(66, Math.round((window.innerHeight - pr.top) + 8));
+          if (Math.abs(botPx - _lastPipBotPx) >= 4) {
+            _lastPipBotPx = botPx;
+            pipDockEl.style.setProperty('bottom', botPx + 'px', 'important');
+          }
+          const leftPx = clamp(Math.round(pr.left), 10, Math.max(10, (window.innerWidth || 360) - 100));
+          if (Math.abs(leftPx - _lastPipLeftPx) >= 4) {
+            _lastPipLeftPx = leftPx;
+            pipDockEl.style.setProperty('left', leftPx + 'px', 'important');
+          }
         }
       }
     }
     const active = isPiPActive() || isEdgePiPActive();
     const gen = isModelGenerating();
     const doneAlert = !gen && pipDoneAlertUntil > Date.now();
-    pipDockEl.classList.toggle('is-active', active && !doneAlert);
+    pipDockEl.classList.toggle('is-active', (active || gen) && !doneAlert);
     pipDockEl.classList.toggle('is-done', doneAlert);
     if (pipDockTimeEl) {
       let nextT = 'PiP';
@@ -11354,10 +11381,11 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       if (pipDockTimeEl.textContent !== nextT) pipDockTimeEl.textContent = nextT;
       pipDockTimeEl.style.display = 'inline';
     }
-    if ((gen || doneAlert || active) && !document.hidden) {
+    if ((gen || doneAlert) && !document.hidden) {
       if (!window.__grimPipDockFast) {
         window.__grimPipDockFast = setInterval(() => {
           if (GRIM_PAUSED || document.hidden) { clearInterval(window.__grimPipDockFast); window.__grimPipDockFast = 0; return; }
+          if ((Date.now() - lastScrollTs) < 500) return;
           checkGenTransition();
           const gNow = isModelGenerating();
           const aNow = isPiPActive() || isEdgePiPActive();
@@ -11370,11 +11398,11 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
             pipDockEl.classList.toggle('is-active', (aNow || gNow) && !dNow);
             pipDockEl.classList.toggle('is-done', dNow);
           }
-          if (!gNow && !aNow && !dNow) {
+          if (!gNow && !dNow) {
             clearInterval(window.__grimPipDockFast);
             window.__grimPipDockFast = 0;
           }
-        }, 250);
+        }, 300);
       }
     }
   }
@@ -11790,7 +11818,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       if (!cv.isConnected) document.documentElement.append(cv);
       if (W !== window.innerWidth || H !== window.innerHeight || W < 10 || H < 10) resize();
       fxRafId = requestAnimationFrame(loop);
-      if (Date.now() - lastScrollTs < 240) return;
+      if (Date.now() - lastScrollTs < 420) return;
       if (now - lastFrameTime < FPS_INTERVAL) return;
       lastFrameTime = now;
 
@@ -12096,8 +12124,10 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       document.body.append(prog);
     }
     if (prog && prog.firstElementChild) prog.firstElementChild.style.width = pct + '%';
-    clearTimeout(_readStatTm);
-    _readStatTm = setTimeout(updateReadingStatsUI, 900);
+    if (CFG.zenMode) {
+      clearTimeout(_readStatTm);
+      _readStatTm = setTimeout(() => updateReadingStatsUI(false), 1400);
+    }
   }
   function computeReadingStats() {
     const all = Array.from(document.querySelectorAll('ms-chat-turn')).filter(t => !t.classList.contains('pico-thought-only') && !t.classList.contains('grim-is-thought'));
@@ -12113,12 +12143,15 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     const mins = Math.max(1, Math.round(words / 250));
     return { words, mins, turns: all.length };
   }
-  function updateReadingStatsUI() {
+  function updateReadingStatsUI(force = false) {
     if (!CFG.readingStats) {
       const z = document.getElementById('grim-zen-stat');
       if (z) z.style.display = 'none';
       return;
     }
+    const hubEl = document.getElementById('grim-hub-menu');
+    const hubVis = !!(hubEl && hubEl.classList.contains('is-open'));
+    if (!force && !CFG.zenMode && !hubVis) return;
     const st = computeReadingStats();
     _lastReadStatsText = `${st.words.toLocaleString('vi-VN')} từ · ~${st.mins} phút`;
     const z = document.getElementById('grim-zen-stat');
@@ -14722,9 +14755,9 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     function openHub() {
       hubOpen = true;
       primePiP();
-      updateReadingStatsUI();
-      updateHubTileStates();
       hubMenu.classList.add('is-open');
+      updateReadingStatsUI(true);
+      updateHubTileStates();
       requestAnimationFrame(placeHub);
     }
     function closeHub() {
@@ -14903,13 +14936,13 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     const bumpDomGen = () => { grimDomGen++; triggerCoalescedScan(false, 80); };
 
     try {
-      const isOwnNode = n => n && n.nodeType === 1 && (n.getAttribute('data-pico') === '1' || (n.id && n.id.startsWith('grim-')));
+      const isOwnNode = n => n && n.nodeType === 1 && (n.getAttribute('data-pico') === '1' || n.getAttribute('data-kao') === '1' || (n.id && (n.id.startsWith('grim-') || n.id.startsWith('kao-'))));
       const mo = new MutationObserver(recs => {
         for (let i = 0; i < recs.length; i++) {
           const rec = recs[i];
           const t = rec.target;
           const el = t && (t.nodeType === 1 ? t : t.parentElement);
-          if (el && el.closest && el.closest('[data-pico], [data-sph], #grim-modal-backdrop, .grim-submodal-backdrop, #grim-hub-menu, #grim-toast, #grim-upd-bar, #grim-scrubber, #grim-scrub-tip, .grim-sys-freeze-bar')) continue;
+          if (el && el.closest && el.closest('[data-pico], [data-kao], [data-sph], #grim-modal-backdrop, .grim-submodal-backdrop, #grim-hub-menu, #grim-toast, #grim-upd-bar, #grim-scrubber, #grim-scrub-tip, .grim-sys-freeze-bar')) continue;
           if (el && el.closest && el.closest('.cdk-overlay-container')) {
             safeRun('natMenuObs', injectNativeTurnMenuExtras);
             continue;
@@ -14925,18 +14958,36 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       mo.observe(document.body, { childList: true, subtree: true });
     } catch (e) {}
 
+    let _scrollIdleTm = 0;
+    const hasVisibleUnstyledTurn = () => {
+      const allT = document.querySelectorAll('ms-chat-turn');
+      const vh = window.innerHeight || 800;
+      for (let i = 0; i < allT.length; i++) {
+        const t = allT[i];
+        if (isTurnContentStyled(t) || t.classList.contains('grim-collapsed') || t.classList.contains('pico-thought-only')) continue;
+        const r = t.getBoundingClientRect();
+        if (r.bottom >= -400 && r.top <= vh + 400) return true;
+      }
+      return false;
+    };
     document.addEventListener('scroll', e => {
       const scT = e.target;
-      if (!(scT instanceof Element && scT.closest('#grim-modal-backdrop, .grim-submodal-backdrop, #grim-hub-menu, #grim-tap-act'))) {
-        hideTapTurnBar();
-        closeAllTurnMenus();
-      }
+      if (scT instanceof Element && scT.closest('#grim-modal-backdrop, .grim-submodal-backdrop, #grim-hub-menu, #grim-tap-act, #kao-qa-panel, .kao-submodal-backdrop')) return;
+      if (tapActEl && tapActEl.classList.contains('is-open')) hideTapTurnBar();
       lastScrollTs = Date.now();
-      GrimSched.schedule('readProg', () => { trackReadingProgress(); updateScrollBottomBtn(); }, { delay: 100 });
+      if (document.documentElement.getAttribute('data-grim-scrolling') !== '1') {
+        document.documentElement.setAttribute('data-grim-scrolling', '1');
+      }
+      clearTimeout(_scrollIdleTm);
+      _scrollIdleTm = setTimeout(() => {
+        document.documentElement.removeAttribute('data-grim-scrolling');
+      }, 320);
+      GrimSched.schedule('readProg', () => { trackReadingProgress(); updateScrollBottomBtn(); }, { delay: 180 });
       GrimSched.schedule('scrollRefold', () => {
+        if (Date.now() - lastScrollTs < 480) return;
         const refolded = checkAntiLagAutoRefold();
-        scanPage(!!refolded);
-      }, { delay: 420 });
+        if (refolded || hasVisibleUnstyledTurn()) scanPage(!!refolded);
+      }, { delay: 560 });
     }, { capture: true, passive: true });
 
     window.addEventListener('resize', () => {
@@ -15033,6 +15084,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
 
     setInterval(() => {
       if (GRIM_PAUSED || document.hidden) return;
+      if (Date.now() - lastScrollTs < 700) return;
       checkGenTransition();
       safeRun('pipDockTick', syncPipSideDock);
       safeRun('scrollBotTick', updateScrollBottomBtn);
