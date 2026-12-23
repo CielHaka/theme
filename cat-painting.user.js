@@ -2,10 +2,10 @@
 // @name         🎨 Cat Painting (Trang Trí & Đọc Truyện · 4-in-1)
 // @author       @Mèo-xù
 // @namespace    https://github.com/CielHaka/theme
-// @version      1.3.10
+// @version      1.3.11
 // @updateURL    https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
 // @downloadURL  https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
-// @description  Cat Painting v1.3.10 — Bản Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 10 theme + Simple chọn viền/không viền · Y2K Old Tech · Dreamcore), Xem trước trực quan dạng giao diện thật, Thu gọn thanh trên dạng nổi, Giảm khoảng cách khung chat, Nút Giữ phiên (PiP) thu gọn góc trái, Nút tròn xuống tin cuối, Đổi phản hồi cũ <1/3> cùng hàng Good/Bad, Ẩn câu quảng cáo Google AI, Thu gọn ô nhập 1 dòng, Hộp thư cập nhật, Đọc Truyện, Gọn luồng, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
+// @description  Cat Painting v1.3.11 — Bản Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 10 theme + Simple chọn viền/không viền · Y2K Old Tech · Dreamcore), Xem trước trực quan dạng giao diện thật, Thu gọn thanh trên dạng nổi, Giảm khoảng cách khung chat, Nút Giữ phiên (PiP) thu gọn góc trái, Nút tròn xuống tin cuối, Đổi phản hồi cũ <1/3> cùng hàng Good/Bad, Ẩn câu quảng cáo Google AI, Thu gọn ô nhập 1 dòng, Hộp thư cập nhật, Đọc Truyện, Gọn luồng, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
 // @match        https://aistudio.google.com/*
 // @run-at       document-idle
 // @noframes
@@ -30,7 +30,7 @@
   const LS_CFG = 'grimoireVN_cfg_v20';
   const LS_AV = 'picoY2K_av_v20';
   const LS_BG = 'grimoireVN_bg_v10';
-  const APP_VER = '1.3.10';
+  const APP_VER = '1.3.11';
   const GRIM_AUTHOR = '@Mèo-xù';
   const THEME_ID = 'cat_painting';
   const GH_BASE = 'https://raw.githubusercontent.com/CielHaka/theme/main/';
@@ -921,7 +921,7 @@
     fabX: 16, fabY: 220,
     uiMode: 'auto', density: 'standard', ctrlSize: 'standard', fxMode: 'auto', fabSide: 'left', launchPos: 'topbar',
     compactPrompt: false, compactTopbar: false, hideDisclaimers: true, scrollBottomBtn: true, swipeEnabled: true,
-    pipDock: true, pipDockCollapsed: false, pipMode: 'edge', pipModeUserSet: false, pipEdgeTucked: false, pipEdgeSide: 'right', pipEdgeY: 50, annOn: true, v130Migrated: false,
+    pipDock: true, pipDockCollapsed: false, pipMode: 'os', pipModeUserSet: false, pipEdgeTucked: false, pipEdgeSide: 'right', pipEdgeY: 50, annOn: true, v130Migrated: false, v1311PipOsMigrated: false,
     pinnedHubLite: LITE_HUB_PINS.slice(),
     showTurnActions: true, turnActPos: 'tap', turnActHover: true,
     partStyle: {
@@ -986,8 +986,12 @@
   if (typeof CFG.pipDock !== 'boolean') CFG.pipDock = true;
   CFG.pipDockCollapsed = !!CFG.pipDockCollapsed;
   CFG.pipModeUserSet = !!CFG.pipModeUserSet;
-  if (!CFG.pipModeUserSet) CFG.pipMode = 'edge';
-  if (!['os', 'edge'].includes(CFG.pipMode)) CFG.pipMode = 'edge';
+  if (!CFG.v1311PipOsMigrated) {
+    CFG.pipMode = 'os';
+    CFG.v1311PipOsMigrated = true;
+    Store.set(LS_CFG, CFG);
+  }
+  if (!['os', 'edge'].includes(CFG.pipMode)) CFG.pipMode = 'os';
   CFG.pipEdgeTucked = !!CFG.pipEdgeTucked;
   if (!['left', 'right'].includes(CFG.pipEdgeSide)) CFG.pipEdgeSide = 'right';
   CFG.pipEdgeY = clamp(typeof CFG.pipEdgeY === 'number' && Number.isFinite(CFG.pipEdgeY) ? CFG.pipEdgeY : 50, 5, 95);
@@ -10013,8 +10017,29 @@
     const sec = pipGenStart ? Math.floor((Date.now() - pipGenStart) / 1000) : 0;
     const isDoneAlert = !gen && pipDoneAlertUntil > Date.now();
     const sk = getSkin();
-    if (sk.drawPiP) { sk.drawPiP(ctx, d, P, gen, sec, isDoneAlert); return; }
-    drawGrimPiPBody(ctx, d, P, gen, sec, isDoneAlert);
+    if (sk.drawPiP) sk.drawPiP(ctx, d, P, gen, sec, isDoneAlert);
+    else drawGrimPiPBody(ctx, d, P, gen, sec, isDoneAlert);
+    // Chấm trạng thái & bộ đếm nhỏ sát góc trái dưới: vẫn nhìn thấy rõ ngay cả khi kéo ẩn cửa sổ PiP vào thanh bên ngoài app khác
+    if (d.mode === 'slim' && (gen || isDoneAlert)) {
+      ctx.save();
+      const tagTxt = isDoneAlert ? 'XONG!' : `${sec}s`;
+      const dotCol = isDoneAlert ? '#4ADE80' : (pipFrame % 2 === 0 ? '#FACC15' : P.acc);
+      ctx.font = '800 10px monospace';
+      const tw = Math.ceil(ctx.measureText(tagTxt).width);
+      const bw = Math.max(42, tw + 20), bh = 16, bx = 10, by = d.h - bh - 7;
+      ctx.fillStyle = P.dark ? 'rgba(9, 13, 24, 0.86)' : 'rgba(255, 255, 255, 0.90)';
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.strokeStyle = dotCol;
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(bx, by, bw, bh);
+      ctx.fillStyle = dotCol;
+      ctx.beginPath(); ctx.arc(bx + 7, by + bh / 2, 3, 0, Math.PI * 2); ctx.fill();
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = isDoneAlert ? '#4ADE80' : P.text;
+      ctx.fillText(tagTxt, bx + 14, by + bh / 2 + 0.5);
+      ctx.restore();
+    }
   }
 
   function drawPiPFrame() {
@@ -10207,8 +10232,39 @@
             navigator.mediaSession.metadata = new MediaMetadata({ title: 'Cat Painting · Giữ phiên', artist: GRIM_AUTHOR });
           }
           navigator.mediaSession.setActionHandler('play', () => { try { pipVideo && pipVideo.play().catch(() => {}); } catch (e) {} drawPiPFrame(); });
+          try {
+            navigator.mediaSession.setActionHandler('enterpictureinpicture', () => {
+              if (!isPiPActive() && pipVideo && typeof pipVideo.requestPictureInPicture === 'function') {
+                drawPiPFrame();
+                pipVideo.play().catch(() => {});
+                pipVideo.requestPictureInPicture().then(() => {
+                  if (typeof closeEdgePiP === 'function' && isEdgePiPActive()) closeEdgePiP();
+                  clearInterval(pipTimer);
+                  pipTimer = setInterval(() => { checkGenTransition(); drawPiPFrame(); }, 450);
+                  updateHubTileStates();
+                }).catch(() => {});
+              }
+            });
+          } catch (err) {}
         }
       } catch (e) {}
+      if (!window.__grimPipVisBound) {
+        window.__grimPipVisBound = true;
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden && typeof isEdgePiPActive === 'function' && isEdgePiPActive() && !isPiPActive() && pipVideo) {
+            try {
+              drawPiPFrame();
+              if (pipVideo.paused) pipVideo.play().catch(() => {});
+              if (typeof pipVideo.requestPictureInPicture === 'function') {
+                pipVideo.requestPictureInPicture().then(() => {
+                  clearInterval(pipTimer);
+                  pipTimer = setInterval(() => { checkGenTransition(); drawPiPFrame(); }, 450);
+                }).catch(() => {});
+              }
+            } catch (err) {}
+          }
+        });
+      }
       pipVideo.addEventListener('enterpictureinpicture', onChange);
       pipVideo.addEventListener('leavepictureinpicture', onChange);
       pipVideo.addEventListener('webkitpresentationmodechanged', onChange);
@@ -10221,7 +10277,7 @@
       toggleNativePiPOnly();
       return;
     }
-    if ((CFG.pipMode || 'edge') === 'edge') {
+    if ((CFG.pipMode || 'os') === 'edge') {
       if (isEdgePiPActive()) closeEdgePiP();
       else openEdgePiP();
       return;
@@ -10258,7 +10314,7 @@
         startLoop();
         if (isEdgePiPActive()) closeEdgePiP();
         updateHubTileStates();
-        showToast('🐾 Đã bật Màn hình Mèo Giữ phiên (PiP)!');
+        showToast('🐾 Đã bật PiP nổi trên mọi app! Kéo nhẹ sang mép trái/phải để ẩn vào thanh bên.');
       }).catch(() => {
         pipBusy = false;
         showToast('Trình duyệt tạm chặn PiP — đang mở thanh trượt sang mép!');
@@ -10293,7 +10349,7 @@
               updateHubTileStates();
               if (isPiPActive()) {
                 if (isEdgePiPActive()) closeEdgePiP();
-                showToast('🐾 Đã bật Màn hình Mèo Giữ phiên (PiP)!');
+                showToast('🐾 Đã bật PiP nổi trên mọi app! Kéo nhẹ sang mép trái/phải để ẩn vào thanh bên.');
               } else {
                 clearInterval(pipTimer); pipTimer = 0;
                 showToast('iOS chưa bật PiP — hãy bật "Hình trong hình" trong Cài đặt Safari hoặc dùng Thanh trượt mép!');
@@ -14244,11 +14300,12 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
               h('button', { className: 'grim-btn' + ((isPiPActive() || isEdgePiPActive()) ? ' on' : ''), type: 'button', style: 'padding:2px 8px;font-size:10px;', textContent: (isPiPActive() || isEdgePiPActive()) ? 'Đang MỞ' : 'Mở PiP', on: { click: () => { togglePiP(); setTimeout(renderPage, 250); } } })
             ),
             h('div', { style: 'display:grid;grid-template-columns:repeat(2,1fr);gap:5px;margin-bottom:5px;' },
-              ...[['edge', '◧ Trượt thu gọn sang mép'], ['os', '↗ PiP cửa sổ (đổi app)']].map(([mId, mLbl]) => h('button', {
-                className: 'grim-btn' + ((CFG.pipMode || 'edge') === mId ? ' on' : ''), type: 'button', style: 'padding:4px 4px;font-size:10px;', textContent: mLbl,
+              ...[['os', '↗ PiP nổi mọi app (ra app khác)'], ['edge', '◧ Thanh trượt trong GGAI']].map(([mId, mLbl]) => h('button', {
+                className: 'grim-btn' + ((CFG.pipMode || 'os') === mId ? ' on' : ''), type: 'button', style: 'padding:4px 4px;font-size:10px;', textContent: mLbl,
                 on: { click: () => { CFG.pipMode = mId; CFG.pipModeUserSet = true; saveCfg(); renderPage(); showToast(`✓ Chế độ PiP: ${mLbl}`); } }
               }))
             ),
+            h('div', { style: 'font-size:9.8px;opacity:0.78;line-height:1.35;margin-bottom:5px;' }, '💡 Chọn "PiP nổi mọi app" rồi kéo nhẹ khung mèo sang mép trái/phải điện thoại để kẹp gọn ở thanh bên ngay cả khi ra app khác.'),
             h('div', { style: 'display:grid;grid-template-columns:repeat(2,1fr);gap:5px;' },
               ...[['slim', '▬ Mảnh ngang (2:1)'], ['standard', '▭ Chuẩn ngang (16:9)']].map(([szId, szLbl]) => h('button', {
                 className: 'grim-btn' + ((CFG.pipSize === 'standard' ? 'standard' : 'slim') === szId ? ' on' : ''), type: 'button', style: 'padding:4px 4px;font-size:10px;', textContent: szLbl,
