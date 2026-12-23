@@ -2,10 +2,10 @@
 // @name         🎨 Cat Painting (Trang Trí & Đọc Truyện · 4-in-1)
 // @author       @Mèo-xù
 // @namespace    https://github.com/CielHaka/theme
-// @version      1.3.6
+// @version      1.3.7
 // @updateURL    https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
 // @downloadURL  https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
-// @description  Cat Painting v1.3.6 — Bản Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 10 theme + Simple chọn viền/không viền · Y2K Old Tech · Dreamcore), Xem trước trực quan dạng giao diện thật, Thu gọn thanh trên dạng nổi, Giảm khoảng cách khung chat, Nút Giữ phiên (PiP) thu gọn góc trái, Nút tròn xuống tin cuối, Đổi phản hồi cũ <1/3> cùng hàng Good/Bad, Ẩn câu quảng cáo Google AI, Thu gọn ô nhập 1 dòng, Hộp thư cập nhật, Đọc Truyện, Gọn luồng, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
+// @description  Cat Painting v1.3.7 — Bản Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 10 theme + Simple chọn viền/không viền · Y2K Old Tech · Dreamcore), Xem trước trực quan dạng giao diện thật, Thu gọn thanh trên dạng nổi, Giảm khoảng cách khung chat, Nút Giữ phiên (PiP) thu gọn góc trái, Nút tròn xuống tin cuối, Đổi phản hồi cũ <1/3> cùng hàng Good/Bad, Ẩn câu quảng cáo Google AI, Thu gọn ô nhập 1 dòng, Hộp thư cập nhật, Đọc Truyện, Gọn luồng, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
 // @match        https://aistudio.google.com/*
 // @run-at       document-idle
 // @noframes
@@ -15,6 +15,7 @@
 // @grant        GM_setClipboard
 // @grant        GM_xmlhttpRequest
 // @connect      raw.githubusercontent.com
+// @connect      api.github.com
 // ==/UserScript==
 
 (function () {
@@ -29,11 +30,12 @@
   const LS_CFG = 'grimoireVN_cfg_v20';
   const LS_AV = 'picoY2K_av_v20';
   const LS_BG = 'grimoireVN_bg_v10';
-  const APP_VER = '1.3.6';
+  const APP_VER = '1.3.7';
   const GRIM_AUTHOR = '@Mèo-xù';
   const THEME_ID = 'cat_painting';
   const GH_BASE = 'https://raw.githubusercontent.com/CielHaka/theme/main/';
   const GH_SCRIPT_URL = GH_BASE + 'cat-painting.user.js';
+  const GH_API_SCRIPT_URL = 'https://api.github.com/repos/CielHaka/theme/contents/cat-painting.user.js';
   const GH_ANN_URL = GH_BASE + 'cat-painting-news.json';
   const GH_ANN_FALLBACK_URL = GH_BASE + 'tin.json';
 
@@ -3271,8 +3273,9 @@
       html[data-grim-zen="1"] [class*="thinking-block" i], html[data-grim-zen="1"] [data-grim-th="1"],
       html[data-grim-zen="1"] ms-chat-turn.pico-thought-only, html[data-grim-zen="1"] ms-chat-turn.grim-is-thought,
       html[data-grim-zen="1"] ms-chat-turn.y2k-is-thought { display: none !important; }
-      html[data-grim-zen="1"] ms-toolbar, html[data-grim-zen="1"] header, html[data-grim-zen="1"] [data-pico-pc="topbar"],
-      html[data-grim-zen="1"] .playground-header, html[data-grim-zen="1"] ms-playground-header,
+      html[data-grim-zen="1"] ms-playground-toolbar, html[data-grim-zen="1"] ms-toolbar, html[data-grim-zen="1"] ms-header,
+      html[data-grim-zen="1"] header, html[data-grim-zen="1"] [data-pico-pc="topbar"], html[data-grim-zen="1"] [data-grim-topbar-host="1"],
+      html[data-grim-zen="1"] .playground-header, html[data-grim-zen="1"] ms-playground-header, html[data-grim-zen="1"] #grim-top-tok-pill,
       html[data-grim-zen="1"] ms-navbar, html[data-grim-zen="1"] mat-sidenav, html[data-grim-zen="1"] [data-pico-pc="leftnav"],
       html[data-grim-zen="1"] ms-right-side-panel, html[data-grim-zen="1"] ms-run-settings, html[data-grim-zen="1"] [data-pico-pc="rightpanel"],
       html[data-grim-zen="1"] ms-prompt-box, html[data-grim-zen="1"] ms-prompt-input, html[data-grim-zen="1"] .prompt-box-container,
@@ -4198,10 +4201,10 @@
       html[data-grim-paused="1"] #grim-resume-pill { display: none !important; }
 
 
-      /* === v1.3.4: KHUNG THANH TRÊN NỔI ĐÈ LÊN VÙNG CHAT (0px HỞ DƯỚI) + CHIP TOKEN + TẮT TICKER === */
+      /* === v1.3.7: KHUNG THANH TRÊN NỔI ĐÈ LÊN VÙNG CHAT (TỰ ẨN SẠCH KHI ĐỌC TRUYỆN + KHÔNG VỠ KHI THOÁT) === */
       html[data-grim-compact-topbar="1"] #anom-ticker { display: none !important; }
-      html[data-grim-compact-topbar="1"] section.chunk-editor-main,
-      html[data-grim-compact-topbar="1"] [data-grim-topbar-parent="1"] {
+      html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) section.chunk-editor-main,
+      html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-grim-topbar-parent="1"] {
         position: relative !important;
       }
       html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) ms-playground-toolbar,
@@ -4220,17 +4223,18 @@
       html[data-grim-compact-topbar="1"] ms-header::after {
         display: none !important; content: none !important; background: none !important; opacity: 0 !important;
       }
-      html[data-grim-compact-topbar="1"] ms-autoscroll-container {
+      html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) ms-autoscroll-container {
         position: relative !important; z-index: 1 !important;
         height: 100% !important; max-height: 100% !important;
         padding-top: 0 !important; margin-top: 0 !important;
       }
-      html[data-grim-compact-topbar="1"] ms-autoscroll-container > div {
+      html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) ms-autoscroll-container > div {
         padding-top: 50px !important;
       }
-      html[data-grim-compact-topbar="1"] ms-toolbar:not(:has([data-pico-pc="topbar"])),
-      html[data-grim-compact-topbar="1"] ms-playground-header:not(:has([data-pico-pc="topbar"])),
-      html[data-grim-compact-topbar="1"] [data-pico-pc="topbar"] {
+      html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) ms-playground-toolbar > ms-header,
+      html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) ms-toolbar:not(:has([data-pico-pc="topbar"])),
+      html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) ms-playground-header:not(:has([data-pico-pc="topbar"])),
+      html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-pico-pc="topbar"] {
         position: relative !important; top: auto !important; z-index: 48 !important;
         width: calc(100% - 14px) !important; max-width: min(860px, calc(100% - 14px)) !important;
         margin: 0 auto !important; padding: 0 10px !important;
@@ -4244,34 +4248,38 @@
         -webkit-backdrop-filter: blur(16px) saturate(145%) !important; backdrop-filter: blur(16px) saturate(145%) !important;
         pointer-events: auto !important; overflow: hidden !important;
       }
-      html[data-grim-compact-topbar="1"] [data-grim-topbar-host="1"][data-pico-pc="topbar"] {
+      html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-grim-topbar-host="1"][data-pico-pc="topbar"] {
         position: absolute !important; top: 6px !important; left: 50% !important; right: auto !important;
         transform: translateX(-50%) !important; margin: 0 !important;
       }
-      html[data-grim-compact-topbar="1"] ms-playground-toolbar [data-pico-pc="topbar"],
-      html[data-grim-compact-topbar="1"] ms-playground-toolbar ms-header,
-      html[data-grim-compact-topbar="1"] [data-grim-topbar-host="1"] [data-pico-pc="topbar"] {
+      html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) ms-playground-toolbar [data-pico-pc="topbar"],
+      html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) ms-playground-toolbar > ms-header,
+      html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-grim-topbar-host="1"] [data-pico-pc="topbar"] {
         margin: 0 auto !important; width: 100% !important; max-width: min(860px, 100%) !important;
       }
-      html[data-grim-compact-topbar="1"] [data-pico-pc="topbar"] header,
-      html[data-grim-compact-topbar="1"] [data-pico-pc="topbar"] ms-header,
-      html[data-grim-compact-topbar="1"] [data-pico-pc="topbar"] .toolbar-container,
-      html[data-grim-compact-topbar="1"] [data-pico-pc="topbar"] .playground-header {
+      html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-pico-pc="topbar"] header,
+      html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-pico-pc="topbar"] ms-header,
+      html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-pico-pc="topbar"] .toolbar-container,
+      html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-pico-pc="topbar"] .playground-header,
+      html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) ms-playground-toolbar > ms-header .toolbar-container {
         width: 100% !important; height: 36px !important; min-height: 36px !important;
         margin: 0 !important; padding: 0 !important; border: none !important; box-shadow: none !important;
         background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
         display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 4px !important;
       }
-      html[data-grim-compact-topbar="1"] [data-pico-pc="topbar"] .toolbar-left,
-      html[data-grim-compact-topbar="1"] [data-pico-pc="topbar"] .toolbar-right {
+      html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-pico-pc="topbar"] .toolbar-left,
+      html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-pico-pc="topbar"] .toolbar-right,
+      html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) ms-playground-toolbar .toolbar-left,
+      html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) ms-playground-toolbar .toolbar-right {
         display: flex !important; align-items: center !important; gap: 3px !important; height: 34px !important;
       }
-      html[data-grim-compact-topbar="1"] [data-pico-pc="topbar"] button:not(#grim-top-launch),
-      html[data-grim-compact-topbar="1"] ms-toolbar button:not(#grim-top-launch) {
+      html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-pico-pc="topbar"] button:not(#grim-top-launch),
+      html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) ms-playground-toolbar button:not(#grim-top-launch),
+      html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) ms-toolbar button:not(#grim-top-launch) {
         height: 30px !important; min-height: 30px !important; width: 30px !important; min-width: 30px !important;
         padding: 0 !important; margin: 0 !important; display: inline-flex !important; align-items: center !important; justify-content: center !important;
       }
-      html[data-grim-compact-topbar="1"] #grim-top-launch {
+      html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) #grim-top-launch {
         width: 28px !important; height: 28px !important; min-width: 28px !important; border-radius: 50% !important;
       }
       html[data-grim-compact-topbar="1"] .grim-top-cast,
@@ -4279,6 +4287,7 @@
       html[data-grim-compact-topbar="1"] header h1,
       html[data-grim-compact-topbar="1"] .prompt-title-container,
       html[data-grim-compact-topbar="1"] .toolbar-title-input,
+      html[data-grim-compact-topbar="1"] ms-playground-toolbar [class*="title" i]:not(#grim-top-tok-pill),
       html[data-grim-compact-topbar="1"] [data-pico-pc="topbar"] [class*="title" i]:not(#grim-top-tok-pill) {
         display: none !important;
       }
@@ -4290,7 +4299,7 @@
         color: ${P.text} !important; font-family: var(--font-code) !important; font-size: 11px !important; font-weight: 800 !important;
         line-height: 1 !important; white-space: nowrap !important; flex: 0 0 auto !important; pointer-events: none !important;
       }
-      html[data-grim-compact-topbar="1"] #grim-top-tok-pill { display: inline-flex !important; }
+      html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) #grim-top-tok-pill { display: inline-flex !important; }
 
       /* === v1.3.0: ẨN CÂU QUẢNG CÁO / DISCLAIMER GOOGLE AI === */
       html[data-grim-clean-ads="1"] ms-hallucinations-disclaimer,
@@ -4411,8 +4420,26 @@
       }
       html[data-grim-paused="1"] #grim-pip-edge { display: none !important; }
 
+      /* === v1.3.7: ẨN SẠCH THANH TRÊN + LIKE/DISLIKE + SWIPE KHI BẬT ĐỌC TRUYỆN (ZEN MODE) === */
+      html[data-grim-zen="1"] ms-playground-toolbar,
+      html[data-grim-zen="1"] ms-toolbar,
+      html[data-grim-zen="1"] ms-header,
+      html[data-grim-zen="1"] header,
+      html[data-grim-zen="1"] .playground-header,
+      html[data-grim-zen="1"] ms-playground-header,
+      html[data-grim-zen="1"] [data-pico-pc="topbar"],
+      html[data-grim-zen="1"] [data-grim-topbar-host="1"],
+      html[data-grim-zen="1"] #grim-top-tok-pill,
+      html[data-grim-zen="1"] ms-chat-turn .turn-footer,
+      html[data-grim-zen="1"] ms-chat-turn .response-feedback-button,
+      html[data-grim-zen="1"] ms-chat-turn [class*="feedback" i]:not([data-pico]),
+      html[data-grim-zen="1"] ms-chat-turn .grim-swipe-bar,
+      html[data-grim-zen="1"] .grim-swipe-bar,
+      html[data-grim-zen="1"] .grim-swipe-preview {
+        display: none !important;
+      }
       /* === v1.3.0: SWIPE ĐỔI PHẢN HỒI CŨ < 1/3 > CÙNG HÀNG GOOD/BAD RESPONSE (NHỎ GỌN ĐỒNG BỘ) === */
-      ms-chat-turn .turn-footer {
+      html:not([data-grim-zen="1"]) ms-chat-turn .turn-footer {
         display: flex !important; align-items: center !important; flex-wrap: wrap !important; gap: 4px !important;
         min-height: 24px !important; margin-top: 4px !important; padding: 0 !important;
       }
@@ -5884,12 +5911,14 @@
   })();
   const saveUpdState = () => Store.set('grim_ghUpd_' + THEME_ID, updState);
 
-  function fetchRawGitHub(url) {
+  function fetchRawGitHub(url, extraHeaders = null) {
     const bust = `${url}${url.includes('?') ? '&' : '?'}_t=${Date.now()}`;
+    const hdrs = Object.assign({ 'Cache-Control': 'no-cache, no-store', 'Pragma': 'no-cache' }, extraHeaders || {});
     return new Promise((resolve, reject) => {
       if (typeof GM_xmlhttpRequest === 'function') {
         GM_xmlhttpRequest({
-          method: 'GET', url: bust, timeout: 15000, anonymous: true,
+          method: 'GET', url: bust, timeout: 15000, anonymous: true, nocache: true,
+          headers: hdrs,
           onload: res => (res.status >= 200 && res.status < 400 && typeof res.responseText === 'string')
             ? resolve(res.responseText)
             : reject(new Error('HTTP ' + res.status)),
@@ -5897,11 +5926,22 @@
           ontimeout: () => reject(new Error('Hết thời gian chờ GitHub'))
         });
       } else {
-        fetch(bust, { credentials: 'omit', cache: 'no-store' })
+        fetch(bust, { credentials: 'omit', cache: 'no-store', headers: extraHeaders || undefined })
           .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
           .then(resolve, reject);
       }
     });
+  }
+
+  async function fetchFreshScriptRaw(preferApi = false) {
+    // GitHub Contents API trả về bản mới tức thì (0 giây cache), còn raw.githubusercontent.com đôi khi cache CDN ~5 phút
+    if (preferApi) {
+      try {
+        const apiRaw = await fetchRawGitHub(GH_API_SCRIPT_URL, { 'Accept': 'application/vnd.github.raw' });
+        if (apiRaw && /@version\s+/i.test(apiRaw.slice(0, 3500))) return apiRaw;
+      } catch (e) {}
+    }
+    return fetchRawGitHub(GH_SCRIPT_URL);
   }
 
   function isNewerVer(remote, cur) {
@@ -6166,7 +6206,7 @@
   async function checkGrimUpdate(silent = false) {
     try {
       if (!silent) showToast('🔄 Đang kiểm tra bản mới trên GitHub...');
-      const raw = await fetchRawGitHub(GH_SCRIPT_URL);
+      const raw = await fetchFreshScriptRaw(!silent);
       const info = parseGitHubScriptMeta(raw);
       updState.lastCheck = Date.now();
       if (info.version) updState.latest = info;
@@ -6177,7 +6217,10 @@
         showUpdateBar(info);
       } else {
         hideUpdateBar();
-        if (!silent) showToast(`✓ Bạn đang dùng Cat Painting mới nhất v${APP_VER}!`);
+        if (!silent) {
+          const rVer = info.version ? ` (GitHub: v${info.version})` : '';
+          showToast(`✓ Đang dùng Cat Painting v${APP_VER}${rVer} — đã là bản mới nhất!`);
+        }
       }
     } catch (e) {
       if (!silent) showToast('Không kiểm tra được GitHub: ' + (e.message || e));
@@ -7723,16 +7766,16 @@
       return side === 'left' ? (r.left >= -4 && r.left <= 12) : (r.right >= window.innerWidth - 12);
     };
 
-    // 2. Làm trong suốt thanh tiêu đề phía trên (kiểm tra kích thước thật <= 95px để không làm mờ nền chính)
-    const topEl = findTopbarScope();
+    // 2. Làm trong suốt thanh tiêu đề phía trên (KHÔNG đụng khi đang ở chế độ Đọc Truyện để thoát ra không bị mất khung)
+    const topEl = CFG.zenMode ? null : findTopbarScope();
     if (topEl) {
       document.querySelectorAll('[data-pico-pc="topbar"]').forEach(old => {
         if (old !== topEl) {
           old.removeAttribute('data-pico-pc');
-          old.style.setProperty('background', 'transparent', 'important');
-          old.style.setProperty('background-color', 'transparent', 'important');
-          old.style.setProperty('backdrop-filter', 'none', 'important');
-          old.style.setProperty('-webkit-backdrop-filter', 'none', 'important');
+          old.style.removeProperty('background');
+          old.style.removeProperty('background-color');
+          old.style.removeProperty('backdrop-filter');
+          old.style.removeProperty('-webkit-backdrop-filter');
         }
       });
       topEl.setAttribute('data-pico-pc', 'topbar');
@@ -7841,13 +7884,14 @@
   }
 
   function findTopbarScope() {
-    const skipRx = '#grim-modal-backdrop, .grim-submodal-backdrop, #grim-hub-menu, .pico-qa-panel, .pico-qa-fab, #grim-fab, #anom-ticker, #anom-scanlines, ms-chat-turn, nav, mat-sidenav, ms-navbar, [data-pico-pc="leftnav"], [data-pico-pc="rightpanel"]';
-    const directs = document.querySelectorAll('ms-toolbar, .playground-header, ms-playground-header, [data-pico-pc="topbar"], header');
+    if (CFG.zenMode) return null;
+    const skipRx = '[data-pico], #grim-zen-bar, #grim-fs-exit, #grim-upd-bar, #grim-ann-bar, #grim-tap-act, #grim-pip-dock, #grim-pip-edge, #grim-modal-backdrop, .grim-submodal-backdrop, #grim-hub-menu, .pico-qa-panel, .pico-qa-fab, #grim-fab, #anom-ticker, #anom-scanlines, ms-chat-turn, nav, mat-sidenav, ms-navbar, [data-pico-pc="leftnav"], [data-pico-pc="rightpanel"]';
+    const directs = document.querySelectorAll('ms-playground-toolbar > ms-header, ms-header, ms-toolbar, .playground-header, ms-playground-header, [data-pico-pc="topbar"], header, ms-playground-toolbar');
     for (let i = 0; i < directs.length; i++) {
       const el = directs[i];
       if (!el || !el.isConnected || el.closest(skipRx)) continue;
       const r = el.getBoundingClientRect();
-      if (r.width > 160 && r.height >= 34 && r.height <= 104 && r.top >= -4 && r.top <= 48) return el;
+      if (r.width > 160 && r.height >= 32 && r.height <= 104 && r.top >= -4 && r.top <= 48) return el;
     }
     if (typeof document.elementsFromPoint === 'function') {
       const xs = [Math.round(window.innerWidth * 0.28), Math.round(window.innerWidth * 0.52)];
@@ -7870,7 +7914,7 @@
 
   function updateTopbarCast(P, svg, names, avs) {
     const isLib = /\/library(\/|$)/.test(location.pathname);
-    const wantTop = CFG.castPos === 'topbar' && !isLib;
+    const wantTop = CFG.castPos === 'topbar' && !isLib && !CFG.zenMode;
 
     if (!wantTop) {
       document.querySelectorAll('.grim-top-cast').forEach(el => el.remove());
@@ -8344,7 +8388,7 @@
 
     // 1. Thanh trên cùng (Topbar) — mặc định
     const oldTop = document.getElementById('grim-top-launch');
-    if (pos === 'topbar') {
+    if (pos === 'topbar' && !CFG.zenMode) {
       const topScope = findTopbarScope();
       if (topScope) {
         let btn = oldTop;
@@ -8839,7 +8883,25 @@
       closeAllTurnMenus();
       document.querySelectorAll('ms-chat-turn.grim-turn-active').forEach(el => el.classList.remove('grim-turn-active'));
     }
-    try { scanPage(true); } catch (e) {}
+    try {
+      syncTopbarAndCleanerAttrs();
+      if (!CFG.zenMode) {
+        applyGlassToChrome(getPalette());
+        syncPromptCompactControls();
+        syncLaunchTriggers();
+        requestAnimationFrame(() => {
+          safeRun('zenExitRestore', () => {
+            applyGlassToChrome(getPalette());
+            syncTopbarAndCleanerAttrs();
+            syncPromptCompactControls();
+            syncLaunchTriggers();
+            syncPipSideDock();
+            updateScrollBottomBtn();
+          });
+        });
+      }
+      scanPage(true);
+    } catch (e) {}
     if (!zenBarEl && document.body) {
       const toggleUserBtn = h('button', {
         className: 'grim-zen-pill', type: 'button',
