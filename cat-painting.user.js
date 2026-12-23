@@ -2,10 +2,10 @@
 // @name         🎨 Cat Painting (Trang Trí & Đọc Truyện · 4-in-1)
 // @author       @Mèo-xù
 // @namespace    https://github.com/CielHaka/theme
-// @version      1.3.9
+// @version      1.3.10
 // @updateURL    https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
 // @downloadURL  https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
-// @description  Cat Painting v1.3.9 — Bản Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 10 theme + Simple chọn viền/không viền · Y2K Old Tech · Dreamcore), Xem trước trực quan dạng giao diện thật, Thu gọn thanh trên dạng nổi, Giảm khoảng cách khung chat, Nút Giữ phiên (PiP) thu gọn góc trái, Nút tròn xuống tin cuối, Đổi phản hồi cũ <1/3> cùng hàng Good/Bad, Ẩn câu quảng cáo Google AI, Thu gọn ô nhập 1 dòng, Hộp thư cập nhật, Đọc Truyện, Gọn luồng, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
+// @description  Cat Painting v1.3.10 — Bản Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 10 theme + Simple chọn viền/không viền · Y2K Old Tech · Dreamcore), Xem trước trực quan dạng giao diện thật, Thu gọn thanh trên dạng nổi, Giảm khoảng cách khung chat, Nút Giữ phiên (PiP) thu gọn góc trái, Nút tròn xuống tin cuối, Đổi phản hồi cũ <1/3> cùng hàng Good/Bad, Ẩn câu quảng cáo Google AI, Thu gọn ô nhập 1 dòng, Hộp thư cập nhật, Đọc Truyện, Gọn luồng, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
 // @match        https://aistudio.google.com/*
 // @run-at       document-idle
 // @noframes
@@ -30,7 +30,7 @@
   const LS_CFG = 'grimoireVN_cfg_v20';
   const LS_AV = 'picoY2K_av_v20';
   const LS_BG = 'grimoireVN_bg_v10';
-  const APP_VER = '1.3.9';
+  const APP_VER = '1.3.10';
   const GRIM_AUTHOR = '@Mèo-xù';
   const THEME_ID = 'cat_painting';
   const GH_BASE = 'https://raw.githubusercontent.com/CielHaka/theme/main/';
@@ -2733,32 +2733,31 @@
       ms-chat-turn.pico-thought-only, ms-chat-turn.pico-pruned, ms-chat-turn.grim-collapsed {
         display: none !important; content-visibility: hidden !important;
       }
-      /* === v1.3.9: THANH TƯƠNG TÁC NHANH MẶC ĐỊNH CỦA GOOGLE AI STUDIO (ĐỒNG BỘ MÀU THEME + FONT CODE) === */
+      /* === v1.3.10: THANH TƯƠNG TÁC MẶC ĐỊNH CĂN SÁT PHẢI + ĐỘ HIỆN 60% + LUÔN GIỮ NÚT RELOAD === */
       ms-chat-turn .actions-container:not(ms-code-block *) {
         position: sticky !important; top: 8px !important; left: auto !important; right: 0 !important; bottom: auto !important;
-        z-index: 34 !important; height: 0 !important; width: 100% !important; min-height: 0 !important;
-        margin: 0 !important; padding: 0 2px 0 0 !important; box-sizing: border-box !important;
+        z-index: 34 !important; height: 0 !important; width: 100% !important; max-width: none !important; min-height: 0 !important;
+        margin: 0 !important; padding: 0 !important; box-sizing: border-box !important;
         display: flex !important; align-items: flex-start !important; justify-content: flex-end !important;
+        align-self: stretch !important;
         background: transparent !important; border: none !important; box-shadow: none !important;
         overflow: visible !important; pointer-events: none !important; opacity: 1 !important;
       }
       html[data-grim-compact-topbar="1"] ms-chat-turn .actions-container:not(ms-code-block *) {
         top: 50px !important;
       }
-      html[data-grim-turnno="1"] ms-chat-turn:not(.pico-user):not(.grim-is-thought) .actions-container:not(ms-code-block *) {
-        padding-right: ${T.headPadRight || '62px'} !important;
-      }
       ms-chat-turn .actions-container:not(ms-code-block *) .actions.hover-or-edit,
       ms-chat-turn .actions-container:not(ms-code-block *) .actions {
-        position: relative !important; top: auto !important; right: auto !important; bottom: auto !important; left: auto !important;
+        position: relative !important; top: auto !important; right: 0 !important; bottom: auto !important; left: auto !important;
         display: inline-flex !important; align-items: center !important; gap: 2px !important;
-        height: auto !important; min-height: 30px !important; padding: 2px 5px !important; margin: 0 !important;
+        height: auto !important; min-height: 30px !important; padding: 2px 5px !important;
+        margin: 0 -6px 0 auto !important;
         border-radius: 999px !important;
-        background: ${rgba(P.bgCard, P.dark ? 0.88 : 0.94)} !important;
-        background-color: ${rgba(P.bgCard, P.dark ? 0.88 : 0.94)} !important;
-        border: 1.3px solid ${rgba(P.border, 0.65)} !important;
-        box-shadow: 0 4px 16px rgba(0, 0, 0, ${P.dark ? '0.42' : '0.16'}), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
-        backdrop-filter: blur(12px) saturate(135%) !important; -webkit-backdrop-filter: blur(12px) saturate(135%) !important;
+        background: ${rgba(P.bgCard, P.dark ? 0.72 : 0.80)} !important;
+        background-color: ${rgba(P.bgCard, P.dark ? 0.72 : 0.80)} !important;
+        border: 1.2px solid ${rgba(P.border, 0.58)} !important;
+        box-shadow: 0 3px 12px rgba(0, 0, 0, ${P.dark ? '0.32' : '0.14'}), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+        backdrop-filter: blur(8px) saturate(125%) !important; -webkit-backdrop-filter: blur(8px) saturate(125%) !important;
         font-family: var(--font-code) !important;
         opacity: 0 !important; pointer-events: none !important; visibility: hidden !important;
         transform: translateY(-2px) scale(0.97) !important;
@@ -2768,13 +2767,31 @@
       ms-chat-turn:focus-within .actions-container:not(ms-code-block *) .actions,
       ms-chat-turn.grim-turn-active .actions-container:not(ms-code-block *) .actions,
       ms-chat-turn.grim-turn-editing .actions-container:not(ms-code-block *) .actions,
-      ms-chat-turn .chat-turn-container.edit .actions-container:not(ms-code-block *) .actions,
-      ms-chat-turn .actions-container:not(ms-code-block *):has([aria-expanded="true"]) .actions {
-        opacity: 1 !important; pointer-events: auto !important; visibility: visible !important;
+      ms-chat-turn .chat-turn-container.edit .actions-container:not(ms-code-block *) .actions {
+        opacity: 0.60 !important; pointer-events: auto !important; visibility: visible !important;
         transform: translateY(0) scale(1) !important;
       }
+      ms-chat-turn .actions-container:not(ms-code-block *):has([aria-expanded="true"]) .actions {
+        opacity: 0.88 !important; pointer-events: auto !important; visibility: visible !important;
+        transform: translateY(0) scale(1) !important;
+      }
+      @media (hover: hover) and (pointer: fine) {
+        ms-chat-turn .actions-container:not(ms-code-block *) .actions:hover {
+          opacity: 0.92 !important;
+        }
+      }
+      /* Luôn giữ nút Reload/Rerun gốc hiển thị khi không ở chế độ đang sửa */
+      ms-chat-turn:not(.grim-turn-editing) .actions-container:not(ms-code-block *) :is(button.rerun-button, button[name="rerun-button"], ms-button[name="rerun-button"], ms-rerun-button, button[aria-label*="Rerun" i], button[aria-label*="Regenerate" i]) {
+        display: inline-flex !important; align-items: center !important; justify-content: center !important;
+        opacity: 1 !important; visibility: visible !important; pointer-events: auto !important;
+      }
+      ms-chat-turn.grim-turn-editing .grim-nat-reload,
+      ms-chat-turn .chat-turn-container.edit .grim-nat-reload {
+        display: none !important;
+      }
       ms-chat-turn .actions-container:not(ms-code-block *) button,
-      ms-chat-turn .actions-container:not(ms-code-block *) ms-chat-turn-options button {
+      ms-chat-turn .actions-container:not(ms-code-block *) ms-chat-turn-options button,
+      ms-chat-turn .actions-container:not(ms-code-block *) .grim-nat-reload {
         width: 28px !important; height: 28px !important; min-width: 28px !important; min-height: 28px !important;
         padding: 0 !important; margin: 0 !important; border-radius: 999px !important;
         background: transparent !important; border: none !important; box-shadow: none !important;
@@ -2784,7 +2801,8 @@
         transition: background 0.14s ease, color 0.14s ease !important;
       }
       ms-chat-turn .actions-container:not(ms-code-block *) button:hover,
-      ms-chat-turn .actions-container:not(ms-code-block *) ms-chat-turn-options button:hover {
+      ms-chat-turn .actions-container:not(ms-code-block *) ms-chat-turn-options button:hover,
+      ms-chat-turn .actions-container:not(ms-code-block *) .grim-nat-reload:hover {
         background: ${rgba(P.pri, 0.24)} !important; color: ${P.acc} !important;
       }
       ms-chat-turn .actions-container:not(ms-code-block *) mat-icon,
@@ -2792,6 +2810,10 @@
       ms-chat-turn .actions-container:not(ms-code-block *) .google-symbols {
         font-size: 17px !important; width: 17px !important; height: 17px !important; line-height: 17px !important;
         color: inherit !important;
+      }
+      ms-chat-turn .actions-container:not(ms-code-block *) .grim-nat-reload svg {
+        width: 16px !important; height: 16px !important; flex: none !important; stroke: currentColor !important;
+        fill: none !important; stroke-width: 2 !important; stroke-linecap: round !important; stroke-linejoin: round !important;
       }
       /* Menu thả xuống ⋮ mặc định của Google AI Studio đồng bộ màu Theme + Font Code */
       .cdk-overlay-container .mat-mdc-menu-panel {
@@ -6896,6 +6918,49 @@
     });
   }
 
+  function syncNativeReloadBtn(turn) {
+    if (!turn || !turn.isConnected || GRIM_PAUSED || CFG.zenMode) return;
+    const actionsEl = turn.querySelector('.actions-container:not(ms-code-block *) .actions') ||
+      turn.querySelector('.actions-container:not(ms-code-block *)');
+    if (!actionsEl) return;
+    const isTh = isTurnThoughtOnly(turn, false);
+    const existing = actionsEl.querySelector(':scope > .grim-nat-reload');
+    if (isTh) {
+      if (existing) existing.remove();
+      return;
+    }
+    const nativeBtns = actionsEl.querySelectorAll(
+      'button.rerun-button, button[name="rerun-button"], ms-button[name="rerun-button"] button, ms-button[name="rerun-button"], ms-rerun-button button, button[aria-label*="Rerun" i], button[aria-label*="Regenerate" i]'
+    );
+    let hasVisibleNative = false;
+    for (let i = 0; i < nativeBtns.length; i++) {
+      const nb = nativeBtns[i];
+      if (nb.closest('[data-pico]')) continue;
+      if (nb.hidden || nb.getAttribute('aria-hidden') === 'true') continue;
+      hasVisibleNative = true;
+      break;
+    }
+    if (hasVisibleNative) {
+      if (existing) existing.remove();
+      return;
+    }
+    if (!existing) {
+      const btn = h('button', {
+        className: 'grim-nat-reload', type: 'button', 'data-pico': '1',
+        title: 'Tạo lại phản hồi (Reload)', 'aria-label': 'Tạo lại phản hồi',
+        on: {
+          click: e => {
+            e.preventDefault(); e.stopPropagation();
+            actionReloadTurn(turn);
+          }
+        }
+      }, makeSvgIcon('reload'));
+      const optEl = actionsEl.querySelector('ms-chat-turn-options');
+      if (optEl && optEl.parentElement === actionsEl) actionsEl.insertBefore(btn, optEl);
+      else actionsEl.append(btn);
+    }
+  }
+
   function syncTurnFooter(turn, info) {
     const isFramedSkin = !!getSkin().hasFramedTurns;
     turn.classList.toggle('y2k-is-thought', !!(isFramedSkin && info.isThoughtOnly));
@@ -6908,6 +6973,7 @@
     if (info.isThoughtOnly) return;
     const isEditing = !!turn.querySelector('ms-chunk-editor, textarea:not([data-pico])');
     turn.classList.toggle('grim-turn-editing', isEditing);
+    syncNativeReloadBtn(turn);
   }
 
   // Lưu ý: KHÔNG loại trừ ms-chunk-editor ở cấp trang vì trên AI Studio, ô nhập chat chính nằm bên trong ms-chunk-editor!
@@ -14874,7 +14940,12 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       document.querySelectorAll('ms-chat-turn.grim-turn-active').forEach(el => {
         if (el !== clickedTurn) el.classList.remove('grim-turn-active');
       });
-      if (clickedTurn) clickedTurn.classList.add('grim-turn-active');
+      if (clickedTurn) {
+        clickedTurn.classList.add('grim-turn-active');
+        safeRun('wakeTurnAct', () => wakeTurnNativeActions(clickedTurn));
+        safeRun('syncReloadTap1', () => syncNativeReloadBtn(clickedTurn));
+        setTimeout(() => { if (clickedTurn.isConnected) safeRun('syncReloadTap2', () => syncNativeReloadBtn(clickedTurn)); }, 90);
+      }
     }, true);
 
     setInterval(() => {
