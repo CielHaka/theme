@@ -2,10 +2,10 @@
 // @name         🎨 Cat Painting (Trang Trí & Đọc Truyện · 4-in-1)
 // @author       @Mèo-xù
 // @namespace    https://github.com/CielHaka/theme
-// @version      1.3.11
+// @version      1.3.12
 // @updateURL    https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
 // @downloadURL  https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
-// @description  Cat Painting v1.3.11 — Bản Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 10 theme + Simple chọn viền/không viền · Y2K Old Tech · Dreamcore), Xem trước trực quan dạng giao diện thật, Thu gọn thanh trên dạng nổi, Giảm khoảng cách khung chat, Nút Giữ phiên (PiP) thu gọn góc trái, Nút tròn xuống tin cuối, Đổi phản hồi cũ <1/3> cùng hàng Good/Bad, Ẩn câu quảng cáo Google AI, Thu gọn ô nhập 1 dòng, Hộp thư cập nhật, Đọc Truyện, Gọn luồng, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
+// @description  Cat Painting v1.3.12 — Bản Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 10 theme + Simple chọn viền/không viền · Y2K Old Tech · Dreamcore), Xem trước trực quan dạng giao diện thật, Thu gọn thanh trên dạng nổi, Giảm khoảng cách khung chat, Nút Giữ phiên (PiP) thu gọn góc trái, Nút tròn xuống tin cuối, Đổi phản hồi cũ <1/3> cùng hàng Good/Bad, Ẩn câu quảng cáo Google AI, Thu gọn ô nhập 1 dòng, Hộp thư cập nhật, Đọc Truyện, Gọn luồng, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
 // @match        https://aistudio.google.com/*
 // @run-at       document-idle
 // @noframes
@@ -30,7 +30,7 @@
   const LS_CFG = 'grimoireVN_cfg_v20';
   const LS_AV = 'picoY2K_av_v20';
   const LS_BG = 'grimoireVN_bg_v10';
-  const APP_VER = '1.3.11';
+  const APP_VER = '1.3.12';
   const GRIM_AUTHOR = '@Mèo-xù';
   const THEME_ID = 'cat_painting';
   const GH_BASE = 'https://raw.githubusercontent.com/CielHaka/theme/main/';
@@ -985,13 +985,8 @@
   if (typeof CFG.swipeEnabled !== 'boolean') CFG.swipeEnabled = true;
   if (typeof CFG.pipDock !== 'boolean') CFG.pipDock = true;
   CFG.pipDockCollapsed = !!CFG.pipDockCollapsed;
-  CFG.pipModeUserSet = !!CFG.pipModeUserSet;
-  if (!CFG.v1311PipOsMigrated) {
-    CFG.pipMode = 'os';
-    CFG.v1311PipOsMigrated = true;
-    Store.set(LS_CFG, CFG);
-  }
-  if (!['os', 'edge'].includes(CFG.pipMode)) CFG.pipMode = 'os';
+  CFG.pipMode = 'os';
+  CFG.pipModeUserSet = true;
   CFG.pipEdgeTucked = !!CFG.pipEdgeTucked;
   if (!['left', 'right'].includes(CFG.pipEdgeSide)) CFG.pipEdgeSide = 'right';
   CFG.pipEdgeY = clamp(typeof CFG.pipEdgeY === 'number' && Number.isFinite(CFG.pipEdgeY) ? CFG.pipEdgeY : 50, 5, 95);
@@ -9640,13 +9635,14 @@
       ctx.restore();
 
       ctx.textAlign = 'center';
+      const stCat = getLivePiPStats(sec);
       if (gen) {
         ctx.fillStyle = P.dark ? '#F9A8D4' : '#7C3AED';
-        ctx.font = '800 14.5px system-ui, sans-serif';
-        ctx.fillText(`🎨 Đang vẽ${dots} (${sec}s)`, 186, 64);
+        ctx.font = '800 16px system-ui, sans-serif';
+        ctx.fillText(stCat.isThinkingOnly ? `Đang nghĩ${dots}` : `Đang viết${dots}`, 186, 64);
         ctx.fillStyle = P.dark ? '#CBD5E1' : '#475569';
-        ctx.font = '600 10.5px system-ui, sans-serif';
-        ctx.fillText('Vẽ xong sẽ reo chuông báo!', 186, 86);
+        ctx.font = '600 12px system-ui, sans-serif';
+        ctx.fillText(`${stCat.liveWords} chữ · ${stCat.mm}:${stCat.ss}`, 186, 88);
       } else if (isDoneAlert) {
         ctx.fillStyle = '#22C55E';
         ctx.font = '900 16.5px system-ui, sans-serif';
@@ -9858,13 +9854,14 @@
       ctx.restore();
 
       ctx.textAlign = 'center';
+      const stY2k = getLivePiPStats(sec);
       if (gen) {
         ctx.fillStyle = P.boldCol;
-        ctx.font = '800 14.5px system-ui, sans-serif';
-        ctx.fillText(`⌨️ Đang gõ${dots} (${sec}s)`, 186, 64);
+        ctx.font = '800 16px system-ui, sans-serif';
+        ctx.fillText(stY2k.isThinkingOnly ? `Đang nghĩ${dots}` : `Đang viết${dots}`, 186, 64);
         ctx.fillStyle = P.muted;
-        ctx.font = '600 10.5px system-ui, sans-serif';
-        ctx.fillText('Xong sẽ reo chuông báo!', 186, 86);
+        ctx.font = '600 12px system-ui, sans-serif';
+        ctx.fillText(`${stY2k.liveWords} chữ · ${stY2k.mm}:${stY2k.ss}`, 186, 88);
       } else if (isDoneAlert) {
         ctx.fillStyle = '#4ADE80';
         ctx.font = '900 16.5px system-ui, sans-serif';
@@ -9970,9 +9967,10 @@
       drawY2kPixelCat(ctx, 0, 0, catMode, pipFrame, P);
       ctx.restore();
       ctx.textAlign = 'center';
+      const stDc = getLivePiPStats(sec);
       if (gen) {
-        ctx.fillStyle = P.alert; ctx.font = '800 14px monospace'; ctx.fillText(`📡 SYNC${dots} (${sec}s)`, 186, 64);
-        ctx.fillStyle = P.muted; ctx.font = '600 10.5px system-ui, sans-serif'; ctx.fillText('Đang nhận tín hiệu phản hồi…', 186, 86);
+        ctx.fillStyle = P.alert; ctx.font = '800 15.5px monospace'; ctx.fillText(stDc.isThinkingOnly ? `Đang nghĩ${dots}` : `Đang viết${dots}`, 186, 64);
+        ctx.fillStyle = P.muted; ctx.font = '600 12px system-ui, sans-serif'; ctx.fillText(`${stDc.liveWords} chữ · ${stDc.mm}:${stDc.ss}`, 186, 88);
       } else if (isDoneAlert) {
         ctx.fillStyle = '#4ADE80'; ctx.font = '900 16px monospace'; ctx.fillText('🔔 TÍN HIỆU XONG!', 186, 64);
         ctx.fillStyle = '#FACC15'; ctx.font = '700 10.5px system-ui, sans-serif'; ctx.fillText('Chạm để quay lại đọc ✦', 186, 86);
@@ -9998,6 +9996,35 @@
     }
   }
 
+  function getLivePiPStats(sec) {
+    const mm = Math.floor(sec / 60);
+    const ss = String(sec % 60).padStart(2, '0');
+    const turns = document.querySelectorAll('ms-chat-turn');
+    let lastModel = null;
+    for (let i = turns.length - 1; i >= 0; i--) {
+      if (!turns[i].classList.contains('pico-user')) { lastModel = turns[i]; break; }
+    }
+    let liveWords = 0, hasThought = false;
+    if (lastModel) {
+      hasThought = !!lastModel.querySelector('ms-thought-chunk, ms-thinking-chunk, ms-collapsible-thought-chunk');
+      const chunks = lastModel.querySelectorAll('ms-text-chunk, ms-cmark-node');
+      let txt = '';
+      for (let i = 0; i < chunks.length; i++) {
+        const ch = chunks[i];
+        if (ch.closest('ms-thought-chunk, ms-thinking-chunk, ms-collapsible-thought-chunk, .actions-container, [data-pico]')) continue;
+        if (ch.tagName === 'MS-CMARK-NODE' && ch.closest('ms-text-chunk')) continue;
+        txt += ' ' + (ch.textContent || '');
+      }
+      if (!txt.trim()) {
+        const tc = lastModel.querySelector('.turn-content');
+        if (tc && !hasThought) txt = tc.textContent || '';
+      }
+      const clean = txt.trim();
+      liveWords = clean ? clean.split(/\s+/).filter(Boolean).length : 0;
+    }
+    return { mm, ss, liveWords, isThinkingOnly: hasThought && liveWords === 0 };
+  }
+
   function drawPiPToCanvas(canvas) {
     if (!canvas) return;
     const d = getPiPDims();
@@ -10019,32 +10046,24 @@
     const sk = getSkin();
     if (sk.drawPiP) sk.drawPiP(ctx, d, P, gen, sec, isDoneAlert);
     else drawGrimPiPBody(ctx, d, P, gen, sec, isDoneAlert);
-    // Chấm trạng thái & bộ đếm nhỏ sát góc trái dưới: vẫn nhìn thấy rõ ngay cả khi kéo ẩn cửa sổ PiP vào thanh bên ngoài app khác
-    if (d.mode === 'slim' && (gen || isDoneAlert)) {
-      ctx.save();
-      const tagTxt = isDoneAlert ? 'XONG!' : `${sec}s`;
-      const dotCol = isDoneAlert ? '#4ADE80' : (pipFrame % 2 === 0 ? '#FACC15' : P.acc);
-      ctx.font = '800 10px monospace';
-      const tw = Math.ceil(ctx.measureText(tagTxt).width);
-      const bw = Math.max(42, tw + 20), bh = 16, bx = 10, by = d.h - bh - 7;
-      ctx.fillStyle = P.dark ? 'rgba(9, 13, 24, 0.86)' : 'rgba(255, 255, 255, 0.90)';
-      ctx.fillRect(bx, by, bw, bh);
-      ctx.strokeStyle = dotCol;
-      ctx.lineWidth = 1.2;
-      ctx.strokeRect(bx, by, bw, bh);
-      ctx.fillStyle = dotCol;
-      ctx.beginPath(); ctx.arc(bx + 7, by + bh / 2, 3, 0, Math.PI * 2); ctx.fill();
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = isDoneAlert ? '#4ADE80' : P.text;
-      ctx.fillText(tagTxt, bx + 14, by + bh / 2 + 0.5);
-      ctx.restore();
-    }
+  }
+
+  function pushPiPStreamFrame() {
+    try {
+      const st = pipVideo && pipVideo.srcObject;
+      if (st && typeof st.getVideoTracks === 'function') {
+        const tr = st.getVideoTracks()[0];
+        if (tr && typeof tr.requestFrame === 'function') tr.requestFrame();
+      }
+    } catch (e) {}
   }
 
   function drawPiPFrame() {
     pipFrame++;
-    if (pipCanvas) drawPiPToCanvas(pipCanvas);
+    if (pipCanvas) {
+      drawPiPToCanvas(pipCanvas);
+      pushPiPStreamFrame();
+    }
     if (pipEdgeCanvas && pipEdgeEl && pipEdgeEl.isConnected) drawPiPToCanvas(pipEdgeCanvas);
   }
 
@@ -10102,14 +10121,10 @@
     }
 
     if (d.mode === 'slim') {
-      // Thanh mỏng 2.34:1 (276×118) — kiểu tối giản dễ vuốt thu gọn sang mép màn hình (iOS/Android)
-      const mm = Math.floor(sec / 60);
-      const ss = String(sec % 60).padStart(2, '0');
-      const lastM = document.querySelector('ms-chat-turn:last-of-type .turn-content');
-      const liveWords = lastM ? ((lastM.textContent || '').trim().split(/\s+/).filter(Boolean).length) : 0;
+      const { mm, ss, liveWords, isThinkingOnly } = getLivePiPStats(sec);
       ctx.save();
-      ctx.translate(18, 35);
-      ctx.scale(0.84, 0.84);
+      ctx.translate(20, 44);
+      ctx.scale(0.92, 0.92);
       if (gen) drawPixelCat(ctx, 0, 0, 'writing', pipFrame, P);
       else if (isDoneAlert) drawPixelCat(ctx, 2, 0, 'done', pipFrame, P);
       else drawPixelCat(ctx, 2, 4, 'walk', pipFrame, P);
@@ -10118,25 +10133,25 @@
       ctx.textAlign = 'left';
       if (gen) {
         ctx.fillStyle = P.text;
-        ctx.font = '800 18px system-ui, sans-serif';
-        ctx.fillText(`Đang viết${dots}`, 84, 54);
+        ctx.font = '800 20px system-ui, -apple-system, sans-serif';
+        ctx.fillText(isThinkingOnly ? `Đang suy nghĩ${dots}` : `Đang viết${dots}`, 88, 62);
         ctx.fillStyle = P.muted;
-        ctx.font = '600 12.5px system-ui, sans-serif';
-        ctx.fillText(`${liveWords} chữ · ${mm}:${ss}`, 84, 80);
+        ctx.font = '600 13.5px system-ui, -apple-system, sans-serif';
+        ctx.fillText(`${liveWords} chữ · ${mm}:${ss}`, 88, 88);
       } else if (isDoneAlert) {
-        ctx.fillStyle = '#4ADE80';
-        ctx.font = '900 18px system-ui, sans-serif';
-        ctx.fillText('Đã viết xong ✦', 84, 54);
+        ctx.fillStyle = '#22C55E';
+        ctx.font = '900 19px system-ui, -apple-system, sans-serif';
+        ctx.fillText('Đã viết xong ✦', 88, 62);
         ctx.fillStyle = P.muted;
-        ctx.font = '600 12px system-ui, sans-serif';
-        ctx.fillText(`${liveWords} chữ · Quay lại đọc`, 84, 80);
+        ctx.font = '600 13px system-ui, -apple-system, sans-serif';
+        ctx.fillText(`${liveWords} chữ · Quay lại đọc`, 88, 88);
       } else {
         ctx.fillStyle = P.text;
-        ctx.font = '800 17px system-ui, sans-serif';
-        ctx.fillText('Giữ phiên sống', 84, 54);
+        ctx.font = '800 18.5px system-ui, -apple-system, sans-serif';
+        ctx.fillText('Giữ phiên sống', 88, 62);
         ctx.fillStyle = P.muted;
-        ctx.font = '600 12px system-ui, sans-serif';
-        ctx.fillText('Vuốt cạnh để thu gọn', 84, 80);
+        ctx.font = '600 12.5px system-ui, -apple-system, sans-serif';
+        ctx.fillText('Kéo sang cạnh để ẩn gọn', 88, 88);
       }
       return;
     }
@@ -10177,6 +10192,22 @@
     }
   }
 
+  let pipWarmTimer = 0;
+
+  function startPiPLoop() {
+    if (pipTimer) return;
+    pipTimer = setInterval(() => {
+      checkGenTransition();
+      drawPiPFrame();
+      if (!document.hidden && typeof syncPipSideDock === 'function') syncPipSideDock();
+    }, 400);
+  }
+
+  function stopPiPLoop() {
+    clearInterval(pipTimer);
+    pipTimer = 0;
+  }
+
   function primePiP() {
     if (!document.body) return;
     if (pipPrimed && pipVideo && pipVideo.isConnected) {
@@ -10192,36 +10223,55 @@
       const initD = getPiPDims();
       const sc = initD.scale || 1;
       pipCanvas.width = initD.w * sc; pipCanvas.height = initD.h * sc;
-      // Đặt thẻ video tỷ lệ ngang 2:1 nét 2x chuẩn để cả iOS Safari & Android PiP mở ngay 1 chạm, không méo dọc
+      // Thẻ video 2:1 nét 2x nuôi luồng live sẵn để iOS Safari & Android PiP mở tức thì 1 chạm và chạy nền mượt khi ra app khác
       pipVideo = h('video', {
         muted: true, playsinline: true, autoplay: true, width: initD.w * sc, height: initD.h * sc, 'data-pico': '1',
         'x-webkit-airplay': 'deny',
         style: `position:fixed;right:2px;bottom:2px;width:32px;height:${Math.round(32 * initD.h / initD.w)}px;opacity:0.01;pointer-events:none;z-index:1;`
       });
       pipVideo.muted = true;
+      pipVideo.defaultMuted = true;
       pipVideo.playsInline = true;
+      pipVideo.autoplay = true;
       pipVideo.controls = false;
       pipVideo.disablePictureInPicture = false;
       pipVideo.setAttribute('muted', '');
       pipVideo.setAttribute('playsinline', '');
       pipVideo.setAttribute('webkit-playsinline', '');
+      pipVideo.setAttribute('autoplay', '');
       if (typeof pipCanvas.captureStream === 'function') {
-        try { pipVideo.srcObject = pipCanvas.captureStream(6); }
+        try { pipVideo.srcObject = pipCanvas.captureStream(15); }
         catch (err) { pipVideo.srcObject = pipCanvas.captureStream(); }
       }
       document.body.append(pipVideo);
-      // Quan trọng cho iOS Safari: vẽ frame SAU khi gắn captureStream() để track có hình ngay lập tức (readyState >= 2)
       drawPiPFrame();
       pipVideo.play().catch(() => {});
       requestAnimationFrame(() => { drawPiPFrame(); });
-      setTimeout(drawPiPFrame, 120);
+      setTimeout(() => { drawPiPFrame(); if (pipVideo && pipVideo.paused) pipVideo.play().catch(() => {}); }, 140);
+      // Nhịp giữ nóng siêu nhẹ (1.5s) khi ở trang để luồng captureStream trên iOS Safari không bao giờ bị ngủ trước lúc bấm PiP
+      clearInterval(pipWarmTimer);
+      pipWarmTimer = setInterval(() => {
+        if (!pipVideo || !pipVideo.isConnected || GRIM_PAUSED || document.hidden || isPiPActive()) return;
+        if (pipVideo.readyState < 2 || pipVideo.paused || isModelGenerating()) {
+          drawPiPFrame();
+          if (pipVideo.paused) pipVideo.play().catch(() => {});
+        }
+      }, 1500);
+
       const onChange = () => {
         pipBusy = false;
         if (isPiPActive()) {
           if (typeof closeEdgePiP === 'function' && isEdgePiPActive()) closeEdgePiP();
+          drawPiPFrame();
+          startPiPLoop();
+          startBgKeepAlive();
+          if (pipVideo && pipVideo.paused) pipVideo.play().catch(() => {});
         } else {
-          clearInterval(pipTimer); pipTimer = 0;
-          if (!isModelGenerating()) pipGenStart = 0;
+          stopPiPLoop();
+          if (!isModelGenerating()) {
+            pipGenStart = 0;
+            stopBgKeepAlive(1000);
+          }
         }
         updateHubTileStates();
         if (typeof syncPipSideDock === 'function') syncPipSideDock();
@@ -10231,16 +10281,19 @@
           if (typeof MediaMetadata === 'function') {
             navigator.mediaSession.metadata = new MediaMetadata({ title: 'Cat Painting · Giữ phiên', artist: GRIM_AUTHOR });
           }
-          navigator.mediaSession.setActionHandler('play', () => { try { pipVideo && pipVideo.play().catch(() => {}); } catch (e) {} drawPiPFrame(); });
+          navigator.mediaSession.setActionHandler('play', () => {
+            try { pipVideo && pipVideo.play().catch(() => {}); } catch (e) {}
+            drawPiPFrame();
+            if (isPiPActive()) startPiPLoop();
+          });
           try {
             navigator.mediaSession.setActionHandler('enterpictureinpicture', () => {
               if (!isPiPActive() && pipVideo && typeof pipVideo.requestPictureInPicture === 'function') {
                 drawPiPFrame();
                 pipVideo.play().catch(() => {});
                 pipVideo.requestPictureInPicture().then(() => {
-                  if (typeof closeEdgePiP === 'function' && isEdgePiPActive()) closeEdgePiP();
-                  clearInterval(pipTimer);
-                  pipTimer = setInterval(() => { checkGenTransition(); drawPiPFrame(); }, 450);
+                  startPiPLoop();
+                  startBgKeepAlive();
                   updateHubTileStates();
                 }).catch(() => {});
               }
@@ -10248,23 +10301,10 @@
           } catch (err) {}
         }
       } catch (e) {}
-      if (!window.__grimPipVisBound) {
-        window.__grimPipVisBound = true;
-        document.addEventListener('visibilitychange', () => {
-          if (document.hidden && typeof isEdgePiPActive === 'function' && isEdgePiPActive() && !isPiPActive() && pipVideo) {
-            try {
-              drawPiPFrame();
-              if (pipVideo.paused) pipVideo.play().catch(() => {});
-              if (typeof pipVideo.requestPictureInPicture === 'function') {
-                pipVideo.requestPictureInPicture().then(() => {
-                  clearInterval(pipTimer);
-                  pipTimer = setInterval(() => { checkGenTransition(); drawPiPFrame(); }, 450);
-                }).catch(() => {});
-              }
-            } catch (err) {}
-          }
-        });
-      }
+      pipVideo.addEventListener('play', () => {
+        drawPiPFrame();
+        if (isPiPActive()) { startPiPLoop(); startBgKeepAlive(); }
+      });
       pipVideo.addEventListener('enterpictureinpicture', onChange);
       pipVideo.addEventListener('leavepictureinpicture', onChange);
       pipVideo.addEventListener('webkitpresentationmodechanged', onChange);
@@ -10272,33 +10312,16 @@
   }
 
   function togglePiP() {
-    getAudio();
-    if (isPiPActive()) {
-      toggleNativePiPOnly();
-      return;
-    }
-    if ((CFG.pipMode || 'os') === 'edge') {
-      if (isEdgePiPActive()) closeEdgePiP();
-      else openEdgePiP();
-      return;
-    }
     toggleNativePiPOnly();
   }
 
   function toggleNativePiPOnly() {
-    getAudio(); // mở khóa AudioContext khi người dùng chạm bật PiP
+    getAudio(); // mở khóa AudioContext ngay trong thao tác chạm
     if (pipBusy) return;
     checkGenTransition();
     primePiP();
     if (!pipVideo) { openEdgePiP(); return; }
     drawPiPFrame();
-    const startLoop = () => {
-      clearInterval(pipTimer);
-      pipTimer = setInterval(() => {
-        checkGenTransition();
-        drawPiPFrame();
-      }, 450);
-    };
     const lockBrief = (ms = 650) => {
       pipBusy = true;
       setTimeout(() => { pipBusy = false; }, ms);
@@ -10311,14 +10334,14 @@
       }
       pipVideo.requestPictureInPicture().then(() => {
         pipBusy = false;
-        startLoop();
+        startPiPLoop();
+        startBgKeepAlive();
         if (isEdgePiPActive()) closeEdgePiP();
         updateHubTileStates();
-        showToast('🐾 Đã bật PiP nổi trên mọi app! Kéo nhẹ sang mép trái/phải để ẩn vào thanh bên.');
+        showToast('🐾 Đã bật PiP nổi! Kéo sang mép trái/phải để kẹp thành thanh ẩn khi ra app khác.');
       }).catch(() => {
         pipBusy = false;
-        showToast('Trình duyệt tạm chặn PiP — đang mở thanh trượt sang mép!');
-        openEdgePiP();
+        showToast('Trình duyệt chưa cho bật PiP — hãy bật quyền Hình trong hình cho trình duyệt này.');
       });
     };
     try {
@@ -10333,42 +10356,43 @@
       const playPr = pipVideo.paused ? pipVideo.play() : null;
       if (playPr && playPr.catch) playPr.catch(() => {});
 
-      const hasWebkitPiP = typeof pipVideo.webkitSupportsPresentationMode === 'function' &&
-        pipVideo.webkitSupportsPresentationMode('picture-in-picture') &&
-        typeof pipVideo.webkitSetPresentationMode === 'function';
+      const hasWebkitPiP = typeof pipVideo.webkitSetPresentationMode === 'function' &&
+        (typeof pipVideo.webkitSupportsPresentationMode !== 'function' || pipVideo.webkitSupportsPresentationMode('picture-in-picture'));
 
       if (hasWebkitPiP) {
-        // Luồng đơn duy nhất cho iOS Safari: KHÔNG gọi chồng thêm requestPictureInPicture ở 280ms gây hủy PiP
-        const runWebkitEnter = () => {
-          try {
-            drawPiPFrame();
-            pipVideo.webkitSetPresentationMode('picture-in-picture');
-            startLoop();
-            setTimeout(() => {
-              pipBusy = false;
-              updateHubTileStates();
-              if (isPiPActive()) {
-                if (isEdgePiPActive()) closeEdgePiP();
-                showToast('🐾 Đã bật PiP nổi trên mọi app! Kéo nhẹ sang mép trái/phải để ẩn vào thanh bên.');
-              } else {
-                clearInterval(pipTimer); pipTimer = 0;
-                showToast('iOS chưa bật PiP — hãy bật "Hình trong hình" trong Cài đặt Safari hoặc dùng Thanh trượt mép!');
-              }
-            }, 950);
-          } catch (err) {
+        // QUAN TRỌNG CHO iOS SAFARI: Gọi webkitSetPresentationMode ĐỒNG BỘ ngay trong thao tác click (không chờ Promise.then làm mất quyền user-gesture!)
+        let entered = false;
+        try {
+          drawPiPFrame();
+          pipVideo.webkitSetPresentationMode('picture-in-picture');
+          entered = true;
+        } catch (err) {
+          entered = false;
+        }
+        if (entered) {
+          startPiPLoop();
+          startBgKeepAlive();
+          setTimeout(() => {
             pipBusy = false;
-            openEdgePiP();
-          }
-        };
-        if (pipVideo.readyState >= 2) {
-          runWebkitEnter();
-        } else if (playPr && playPr.then) {
-          playPr.then(runWebkitEnter).catch(runWebkitEnter);
+            updateHubTileStates();
+            if (isPiPActive()) {
+              if (isEdgePiPActive()) closeEdgePiP();
+              showToast('🐾 Đã bật PiP! Kéo sang mép trái/phải để thu gọn thành thanh ẩn khi ra app khác.');
+            } else if (typeof pipVideo.requestPictureInPicture === 'function') {
+              enterStdPiP();
+            } else {
+              stopPiPLoop();
+              showToast('Hãy bấm lại 1 lần nữa hoặc kiểm tra mục "Hình trong hình" trong Cài đặt iPhone.');
+            }
+          }, 900);
+        } else if (typeof pipVideo.requestPictureInPicture === 'function') {
+          enterStdPiP();
         } else {
-          runWebkitEnter();
+          pipBusy = false;
+          openEdgePiP();
         }
       } else if (typeof pipVideo.requestPictureInPicture === 'function') {
-        if (pipVideo.readyState < 2 && playPr && playPr.then) {
+        if (pipVideo.readyState < 1 && playPr && playPr.then) {
           playPr.then(() => { drawPiPFrame(); enterStdPiP(); }).catch(enterStdPiP);
         } else {
           enterStdPiP();
@@ -11286,30 +11310,14 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     }
     if (!pipDockEl && document.body) {
       pipDockTimeEl = h('span', { className: 'grim-pip-time' }, 'PiP');
-      let lpTimer = 0, lpFired = false;
-      const switchPipQuickMode = () => {
-        CFG.pipMode = CFG.pipMode === 'edge' ? 'os' : 'edge';
-        CFG.pipModeUserSet = true;
-        saveCfg();
-        showToast(CFG.pipMode === 'edge' ? '◧ Đã chuyển nút PiP sang: Trượt thu gọn sát mép' : '↗ Đã chuyển nút PiP sang: Cửa sổ PiP hệ thống');
-      };
       pipDockEl = h('button', {
         id: 'grim-pip-dock', type: 'button', 'data-pico': '1',
-        title: 'Bấm nhanh: Bật / Tắt Mèo PiP (Giữ lâu hoặc Chuột phải: đổi kiểu PiP cửa sổ / trượt mép)',
+        title: 'Bật / Tắt cửa sổ Mèo PiP nổi trên mọi app',
         'aria-label': 'Giữ phiên PiP',
         on: {
-          pointerdown: () => {
-            primePiP();
-            lpFired = false;
-            clearTimeout(lpTimer);
-            lpTimer = setTimeout(() => { lpFired = true; switchPipQuickMode(); }, 550);
-          },
-          pointerup: () => clearTimeout(lpTimer),
-          pointercancel: () => clearTimeout(lpTimer),
-          contextmenu: e => { e.preventDefault(); e.stopPropagation(); switchPipQuickMode(); },
+          pointerdown: () => { primePiP(); },
           click: e => {
             e.preventDefault(); e.stopPropagation();
-            if (lpFired) { lpFired = false; return; }
             togglePiP(); syncPipSideDock();
           }
         }
@@ -11345,6 +11353,29 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       else if (active) nextT = 'Live';
       if (pipDockTimeEl.textContent !== nextT) pipDockTimeEl.textContent = nextT;
       pipDockTimeEl.style.display = 'inline';
+    }
+    if ((gen || doneAlert || active) && !document.hidden) {
+      if (!window.__grimPipDockFast) {
+        window.__grimPipDockFast = setInterval(() => {
+          if (GRIM_PAUSED || document.hidden) { clearInterval(window.__grimPipDockFast); window.__grimPipDockFast = 0; return; }
+          checkGenTransition();
+          const gNow = isModelGenerating();
+          const aNow = isPiPActive() || isEdgePiPActive();
+          const dNow = !gNow && pipDoneAlertUntil > Date.now();
+          if (pipDockTimeEl) {
+            const nt = (gNow && pipGenStart) ? (((Date.now() - pipGenStart) / 1000).toFixed(1) + 's') : (dNow ? 'Xong' : (aNow ? 'Live' : 'PiP'));
+            if (pipDockTimeEl.textContent !== nt) pipDockTimeEl.textContent = nt;
+          }
+          if (pipDockEl) {
+            pipDockEl.classList.toggle('is-active', (aNow || gNow) && !dNow);
+            pipDockEl.classList.toggle('is-done', dNow);
+          }
+          if (!gNow && !aNow && !dNow) {
+            clearInterval(window.__grimPipDockFast);
+            window.__grimPipDockFast = 0;
+          }
+        }, 250);
+      }
     }
   }
 
@@ -14299,13 +14330,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
               h('span', { style: 'font-size:10px;font-weight:800;opacity:0.86;' }, '🐾 CỬA SỔ MÈO PiP (GIỮ PHIÊN CHẠY NỀN):'),
               h('button', { className: 'grim-btn' + ((isPiPActive() || isEdgePiPActive()) ? ' on' : ''), type: 'button', style: 'padding:2px 8px;font-size:10px;', textContent: (isPiPActive() || isEdgePiPActive()) ? 'Đang MỞ' : 'Mở PiP', on: { click: () => { togglePiP(); setTimeout(renderPage, 250); } } })
             ),
-            h('div', { style: 'display:grid;grid-template-columns:repeat(2,1fr);gap:5px;margin-bottom:5px;' },
-              ...[['os', '↗ PiP nổi mọi app (ra app khác)'], ['edge', '◧ Thanh trượt trong GGAI']].map(([mId, mLbl]) => h('button', {
-                className: 'grim-btn' + ((CFG.pipMode || 'os') === mId ? ' on' : ''), type: 'button', style: 'padding:4px 4px;font-size:10px;', textContent: mLbl,
-                on: { click: () => { CFG.pipMode = mId; CFG.pipModeUserSet = true; saveCfg(); renderPage(); showToast(`✓ Chế độ PiP: ${mLbl}`); } }
-              }))
-            ),
-            h('div', { style: 'font-size:9.8px;opacity:0.78;line-height:1.35;margin-bottom:5px;' }, '💡 Chọn "PiP nổi mọi app" rồi kéo nhẹ khung mèo sang mép trái/phải điện thoại để kẹp gọn ở thanh bên ngay cả khi ra app khác.'),
+            h('div', { style: 'font-size:9.8px;opacity:0.8;line-height:1.38;margin-bottom:5px;' }, '💡 Bấm nút PiP ở góc trái để mở cửa sổ nổi trên mọi app — vuốt nhẹ sang mép trái/phải để kẹp thành thanh ẩn khi chuyển sang Messenger hay app khác.'),
             h('div', { style: 'display:grid;grid-template-columns:repeat(2,1fr);gap:5px;' },
               ...[['slim', '▬ Mảnh ngang (2:1)'], ['standard', '▭ Chuẩn ngang (16:9)']].map(([szId, szLbl]) => h('button', {
                 className: 'grim-btn' + ((CFG.pipSize === 'standard' ? 'standard' : 'slim') === szId ? ' on' : ''), type: 'button', style: 'padding:4px 4px;font-size:10px;', textContent: szLbl,
@@ -14860,6 +14885,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     const warmPiPOnce = () => { if (!pipPrimed && !GRIM_PAUSED) primePiP(); };
     window.addEventListener('pointerdown', warmPiPOnce, { once: true, capture: true, passive: true });
     window.addEventListener('touchstart', warmPiPOnce, { once: true, capture: true, passive: true });
+    setTimeout(warmPiPOnce, 1200);
     setTimeout(() => safeRun('scrollBotBoot', updateScrollBottomBtn), 450);
     setTimeout(() => safeRun('readStats', updateReadingStatsUI), 900);
     document.addEventListener('fullscreenchange', syncFullscreenState);
