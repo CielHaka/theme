@@ -2,10 +2,10 @@
 // @name         🎨 Cat Painting (Trang Trí & Đọc Truyện · 4-in-1)
 // @author       @Mèo-xù
 // @namespace    https://github.com/CielHaka/theme
-// @version      1.3.0
+// @version      1.3.1
 // @updateURL    https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
 // @downloadURL  https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
-// @description  Cat Painting v1.3.0 — Bản Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 10 theme + Simple chọn viền/không viền · Y2K Old Tech · Dreamcore), Xem trước trực quan dạng giao diện thật, Thu gọn thanh trên dạng nổi, Giảm khoảng cách khung chat, Nút Giữ phiên (PiP) thu gọn góc trái, Nút tròn xuống tin cuối, Đổi phản hồi cũ <1/3> cùng hàng Good/Bad, Ẩn câu quảng cáo Google AI, Thu gọn ô nhập 1 dòng, Hộp thư cập nhật, Đọc Truyện, Gọn luồng, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
+// @description  Cat Painting v1.3.1 — Bản Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 10 theme + Simple chọn viền/không viền · Y2K Old Tech · Dreamcore), Xem trước trực quan dạng giao diện thật, Thu gọn thanh trên dạng nổi, Giảm khoảng cách khung chat, Nút Giữ phiên (PiP) thu gọn góc trái, Nút tròn xuống tin cuối, Đổi phản hồi cũ <1/3> cùng hàng Good/Bad, Ẩn câu quảng cáo Google AI, Thu gọn ô nhập 1 dòng, Hộp thư cập nhật, Đọc Truyện, Gọn luồng, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
 // @match        https://aistudio.google.com/*
 // @run-at       document-idle
 // @noframes
@@ -29,7 +29,7 @@
   const LS_CFG = 'grimoireVN_cfg_v20';
   const LS_AV = 'picoY2K_av_v20';
   const LS_BG = 'grimoireVN_bg_v10';
-  const APP_VER = '1.3.0';
+  const APP_VER = '1.3.1';
   const GRIM_AUTHOR = '@Mèo-xù';
   const THEME_ID = 'cat_painting';
   const GH_BASE = 'https://raw.githubusercontent.com/CielHaka/theme/main/';
@@ -988,7 +988,7 @@
     CFG.y2k.showTurnAvatar = false;
     CFG.dreamcore.showTurnAvatar = false;
     CFG.v130Migrated = true;
-    saveCfg();
+    Store.set(LS_CFG, CFG);
   }
   if (typeof CFG.showTurnActions !== 'boolean') CFG.showTurnActions = true;
   if (!['tap', 'both', 'top', 'bottom'].includes(CFG.turnActPos)) CFG.turnActPos = 'tap';
@@ -1063,7 +1063,7 @@
   let AVATARS = Object.assign({ u: '', a: '' }, Store.get(LS_AV, {}));
   let CUSTOM_BG = Store.get(LS_BG, '') || '';
 
-  const saveCfg = () => Store.set(LS_CFG, CFG);
+  function saveCfg() { return Store.set(LS_CFG, CFG); }
   const saveBg = dataUrl => { CUSTOM_BG = dataUrl || ''; return Store.set(LS_BG, CUSTOM_BG); };
   const normImgUrl = raw => {
     const s = String(raw || '').trim();
@@ -13981,9 +13981,9 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     initSmartKeyboardGuard();
     applyZenState();
     syncFullscreenState();
-    syncTopbarAndCleanerAttrs();
-    syncPipSideDock();
-    setTimeout(updateScrollBottomBtn, 450);
+    safeRun('topCleanBoot', syncTopbarAndCleanerAttrs);
+    safeRun('pipDockBoot', syncPipSideDock);
+    setTimeout(() => safeRun('scrollBotBoot', updateScrollBottomBtn), 450);
     setTimeout(() => safeRun('readStats', updateReadingStatsUI), 900);
     document.addEventListener('fullscreenchange', syncFullscreenState);
     document.addEventListener('webkitfullscreenchange', syncFullscreenState);
