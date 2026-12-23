@@ -2,10 +2,10 @@
 // @name         🎨 Cat Painting (Trang Trí & Đọc Truyện · 4-in-1)
 // @author       @Mèo-xù
 // @namespace    https://github.com/CielHaka/theme
-// @version      1.3.3
+// @version      1.3.4
 // @updateURL    https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
 // @downloadURL  https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
-// @description  Cat Painting v1.3.3 — Bản Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 10 theme + Simple chọn viền/không viền · Y2K Old Tech · Dreamcore), Xem trước trực quan dạng giao diện thật, Thu gọn thanh trên dạng nổi, Giảm khoảng cách khung chat, Nút Giữ phiên (PiP) thu gọn góc trái, Nút tròn xuống tin cuối, Đổi phản hồi cũ <1/3> cùng hàng Good/Bad, Ẩn câu quảng cáo Google AI, Thu gọn ô nhập 1 dòng, Hộp thư cập nhật, Đọc Truyện, Gọn luồng, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
+// @description  Cat Painting v1.3.4 — Bản Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 10 theme + Simple chọn viền/không viền · Y2K Old Tech · Dreamcore), Xem trước trực quan dạng giao diện thật, Thu gọn thanh trên dạng nổi, Giảm khoảng cách khung chat, Nút Giữ phiên (PiP) thu gọn góc trái, Nút tròn xuống tin cuối, Đổi phản hồi cũ <1/3> cùng hàng Good/Bad, Ẩn câu quảng cáo Google AI, Thu gọn ô nhập 1 dòng, Hộp thư cập nhật, Đọc Truyện, Gọn luồng, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
 // @match        https://aistudio.google.com/*
 // @run-at       document-idle
 // @noframes
@@ -29,7 +29,7 @@
   const LS_CFG = 'grimoireVN_cfg_v20';
   const LS_AV = 'picoY2K_av_v20';
   const LS_BG = 'grimoireVN_bg_v10';
-  const APP_VER = '1.3.3';
+  const APP_VER = '1.3.4';
   const GRIM_AUTHOR = '@Mèo-xù';
   const THEME_ID = 'cat_painting';
   const GH_BASE = 'https://raw.githubusercontent.com/CielHaka/theme/main/';
@@ -4196,34 +4196,59 @@
       html[data-grim-paused="1"] #grim-resume-pill { display: none !important; }
 
 
-      /* === v1.3.3: THU GỌN THANH TRÊN THÀNH KHUNG NỔI TÁCH NỀN (GIỐNG Ô INPUT) + CHIP TOKEN + TẮT TICKER === */
+      /* === v1.3.4: KHUNG THANH TRÊN NỔI ĐÈ LÊN VÙNG CHAT (0px HỞ DƯỚI) + CHIP TOKEN + TẮT TICKER === */
       html[data-grim-compact-topbar="1"] #anom-ticker { display: none !important; }
-      html[data-grim-compact-topbar="1"] ms-playground-toolbar {
-        position: sticky !important; top: 0 !important; z-index: 48 !important;
-        display: block !important; width: 100% !important;
-        background: transparent !important; background-color: transparent !important;
+      html[data-grim-compact-topbar="1"] section.chunk-editor-main,
+      html[data-grim-compact-topbar="1"] [data-grim-topbar-parent="1"] {
+        position: relative !important;
+      }
+      html[data-grim-compact-topbar="1"] ms-playground-toolbar,
+      html[data-grim-compact-topbar="1"] [data-grim-topbar-host="1"]:not([data-pico-pc="topbar"]) {
+        position: absolute !important; top: 0 !important; left: 0 !important; right: 0 !important; z-index: 48 !important;
+        display: block !important; width: 100% !important; height: auto !important; min-height: 0 !important;
+        background: transparent !important; background-color: transparent !important; background-image: none !important;
         border: none !important; box-shadow: none !important;
         backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
-        padding: 6px 8px 4px 8px !important; margin: 0 !important; box-sizing: border-box !important;
+        padding: 6px 8px 0 8px !important; margin: 0 !important; box-sizing: border-box !important;
+        pointer-events: none !important; overflow: visible !important;
+      }
+      html[data-grim-compact-topbar="1"] ms-playground-toolbar::before,
+      html[data-grim-compact-topbar="1"] ms-playground-toolbar::after,
+      html[data-grim-compact-topbar="1"] ms-header::before,
+      html[data-grim-compact-topbar="1"] ms-header::after {
+        display: none !important; content: none !important; background: none !important; opacity: 0 !important;
+      }
+      html[data-grim-compact-topbar="1"] ms-autoscroll-container {
+        position: relative !important; z-index: 1 !important;
+        height: 100% !important; max-height: 100% !important;
+        padding-top: 0 !important; margin-top: 0 !important;
+      }
+      html[data-grim-compact-topbar="1"] ms-autoscroll-container > div {
+        padding-top: 50px !important;
       }
       html[data-grim-compact-topbar="1"] ms-toolbar:not(:has([data-pico-pc="topbar"])),
       html[data-grim-compact-topbar="1"] ms-playground-header:not(:has([data-pico-pc="topbar"])),
       html[data-grim-compact-topbar="1"] [data-pico-pc="topbar"] {
-        position: sticky !important; top: 6px !important; z-index: 48 !important;
+        position: relative !important; top: auto !important; z-index: 48 !important;
         width: calc(100% - 14px) !important; max-width: min(860px, calc(100% - 14px)) !important;
-        margin: 6px auto 6px auto !important; padding: 0 10px !important;
+        margin: 0 auto !important; padding: 0 10px !important;
         min-height: 38px !important; height: 38px !important;
         border-radius: 999px !important; box-sizing: border-box !important;
         display: flex !important; align-items: center !important; justify-content: space-between !important;
-        background: ${rgba(P.bgCard, P.dark ? 0.80 : 0.90)} !important;
-        background-color: ${rgba(P.bgCard, P.dark ? 0.80 : 0.90)} !important;
+        background: ${rgba(P.bgCard, P.dark ? 0.82 : 0.92)} !important;
+        background-color: ${rgba(P.bgCard, P.dark ? 0.82 : 0.92)} !important;
         border: 1.5px solid ${rgba(P.acc, P.dark ? 0.65 : 0.45)} !important;
         box-shadow: 0 6px 22px rgba(0, 0, 0, ${P.dark ? '0.44' : '0.16'}), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
         -webkit-backdrop-filter: blur(16px) saturate(145%) !important; backdrop-filter: blur(16px) saturate(145%) !important;
-        overflow: hidden !important;
+        pointer-events: auto !important; overflow: hidden !important;
+      }
+      html[data-grim-compact-topbar="1"] [data-grim-topbar-host="1"][data-pico-pc="topbar"] {
+        position: absolute !important; top: 6px !important; left: 50% !important; right: auto !important;
+        transform: translateX(-50%) !important; margin: 0 !important;
       }
       html[data-grim-compact-topbar="1"] ms-playground-toolbar [data-pico-pc="topbar"],
-      html[data-grim-compact-topbar="1"] ms-playground-toolbar ms-header {
+      html[data-grim-compact-topbar="1"] ms-playground-toolbar ms-header,
+      html[data-grim-compact-topbar="1"] [data-grim-topbar-host="1"] [data-pico-pc="topbar"] {
         margin: 0 auto !important; width: 100% !important; max-width: min(860px, 100%) !important;
       }
       html[data-grim-compact-topbar="1"] [data-pico-pc="topbar"] header,
@@ -4320,11 +4345,11 @@
       html[data-grim-paused="1"] #grim-scroll-bottom-btn,
       html[data-grim-kb="1"] #grim-scroll-bottom-btn { display: none !important; }
 
-      /* === v1.3.3: NÚT PHIÊN PiP GÓC TRÁI (CHỈ HIỆN TRÊN MOBILE ĐỂ PC KHÔNG BỊ TRÙNG 2 NÚT) + MÀN HÌNH PiP THU GỌN SANG BÊN === */
+      /* === v1.3.4: 1 NÚT BẤM NHANH PiP DUY NHẤT TRÊN CẢ MOBILE & PC (TỰ CĂN MÉP TRÁI Ô NHẬP) === */
       #grim-pip-dock {
         position: fixed !important; left: 10px !important; bottom: 112px !important; z-index: 2147481940 !important;
         display: inline-flex !important; align-items: center !important; gap: 4px !important;
-        height: 28px !important; padding: 0 7px !important; border-radius: 9px !important;
+        height: 28px !important; padding: 0 8px !important; border-radius: 9px !important;
         background: ${rgba(P.bgCard, P.dark ? 0.82 : 0.92)} !important;
         border: 1.2px solid ${rgba(P.border, 0.45)} !important;
         box-shadow: 0 3px 12px rgba(0, 0, 0, 0.26) !important;
@@ -4333,9 +4358,6 @@
         cursor: pointer !important; touch-action: manipulation !important;
         transition: opacity 0.16s ease, border-color 0.16s ease !important;
         opacity: 0.88 !important;
-      }
-      @media (min-width: 901px) {
-        #grim-pip-dock { display: none !important; }
       }
       #grim-pip-dock:hover { opacity: 1 !important; border-color: ${P.acc} !important; }
       #grim-pip-dock.is-active { border-color: #22C55E !important; color: #22C55E !important; opacity: 1 !important; }
@@ -9847,6 +9869,15 @@
         }
         updateHubTileStates();
       };
+      try {
+        if ('mediaSession' in navigator && navigator.mediaSession) {
+          if (typeof MediaMetadata === 'function') {
+            navigator.mediaSession.metadata = new MediaMetadata({ title: 'Cat Painting · Giữ phiên', artist: GRIM_AUTHOR });
+          }
+          navigator.mediaSession.setActionHandler('play', () => { try { pipVideo && pipVideo.play().catch(() => {}); } catch (e) {} drawPiPFrame(); });
+          navigator.mediaSession.setActionHandler('pause', () => { toggleNativePiPOnly(); });
+        }
+      } catch (e) {}
       pipVideo.addEventListener('enterpictureinpicture', onChange);
       pipVideo.addEventListener('leavepictureinpicture', onChange);
       pipVideo.addEventListener('webkitpresentationmodechanged', onChange);
@@ -10490,10 +10521,31 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     const old = document.getElementById('grim-top-tok-pill');
     if (!CFG.compactTopbar || GRIM_PAUSED || CFG.zenMode) {
       if (old) old.remove();
+      document.querySelectorAll('[data-grim-topbar-host="1"]').forEach(el => el.removeAttribute('data-grim-topbar-host'));
+      document.querySelectorAll('[data-grim-topbar-parent="1"]').forEach(el => el.removeAttribute('data-grim-topbar-parent'));
       return;
     }
     const top = findTopbarScope();
     if (!top) return;
+    // Gắn mốc vỏ ngoài cùng của thanh trên để nổi đè lên vùng chat (không hở khoảng trống dưới thanh)
+    let host = top.closest('ms-playground-toolbar');
+    if (!host) {
+      host = top;
+      let p = top.parentElement;
+      for (let k = 0; k < 3 && p && p !== document.body; k++, p = p.parentElement) {
+        if (p.querySelector('ms-autoscroll-container, ms-chat-turn, ms-prompt-box')) break;
+        const pr = p.getBoundingClientRect();
+        if (pr.height > 0 && pr.height <= 112 && pr.top <= 48) host = p;
+      }
+    }
+    if (host && host.getAttribute('data-grim-topbar-host') !== '1') {
+      document.querySelectorAll('[data-grim-topbar-host="1"]').forEach(el => { if (el !== host) el.removeAttribute('data-grim-topbar-host'); });
+      host.setAttribute('data-grim-topbar-host', '1');
+    }
+    if (host && host.parentElement && host.parentElement.getAttribute('data-grim-topbar-parent') !== '1') {
+      document.querySelectorAll('[data-grim-topbar-parent="1"]').forEach(el => { if (el !== host.parentElement) el.removeAttribute('data-grim-topbar-parent'); });
+      host.parentElement.setAttribute('data-grim-topbar-parent', '1');
+    }
     const tokStr = readNativeTokenCompact() || '0';
     let pill = old;
     if (!pill) {
@@ -10707,11 +10759,11 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     return s;
   }
 
+  let _lastPipLeftPx = -1;
   function syncPipSideDock() {
-    const isPcWide = (window.innerWidth || 1024) > 900;
-    if (!CFG.pipDock || GRIM_PAUSED || CFG.zenMode || isPcWide) {
+    if (!CFG.pipDock || GRIM_PAUSED || CFG.zenMode) {
       document.querySelectorAll('#grim-pip-dock').forEach(el => el.remove());
-      pipDockEl = null; pipDockTimeEl = null; _lastPipBotPx = -1;
+      pipDockEl = null; pipDockTimeEl = null; _lastPipBotPx = -1; _lastPipLeftPx = -1;
       return;
     }
     const allDocks = document.querySelectorAll('#grim-pip-dock');
@@ -10719,14 +10771,32 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       for (let i = 1; i < allDocks.length; i++) allDocks[i].remove();
     }
     if (!pipDockEl && document.body) {
-      pipDockTimeEl = h('span', { className: 'grim-pip-time', style: 'display:none;' }, '');
+      pipDockTimeEl = h('span', { className: 'grim-pip-time' }, 'PiP');
+      let lpTimer = 0, lpFired = false;
+      const switchPipQuickMode = () => {
+        CFG.pipMode = CFG.pipMode === 'edge' ? 'os' : 'edge';
+        saveCfg();
+        showToast(CFG.pipMode === 'edge' ? '◧ Đã chuyển nút PiP sang: Trượt thu gọn sát mép' : '↗ Đã chuyển nút PiP sang: Cửa sổ PiP hệ thống');
+      };
       pipDockEl = h('button', {
         id: 'grim-pip-dock', type: 'button', 'data-pico': '1',
-        title: 'Mở / Thu gọn màn hình Mèo PiP',
+        title: 'Bấm nhanh: Bật / Tắt Mèo PiP (Giữ lâu hoặc Chuột phải: đổi kiểu PiP cửa sổ / trượt mép)',
         'aria-label': 'Giữ phiên PiP',
         on: {
-          pointerdown: () => primePiP(),
-          click: e => { e.preventDefault(); e.stopPropagation(); togglePiP(); syncPipSideDock(); }
+          pointerdown: () => {
+            primePiP();
+            lpFired = false;
+            clearTimeout(lpTimer);
+            lpTimer = setTimeout(() => { lpFired = true; switchPipQuickMode(); }, 550);
+          },
+          pointerup: () => clearTimeout(lpTimer),
+          pointercancel: () => clearTimeout(lpTimer),
+          contextmenu: e => { e.preventDefault(); e.stopPropagation(); switchPipQuickMode(); },
+          click: e => {
+            e.preventDefault(); e.stopPropagation();
+            if (lpFired) { lpFired = false; return; }
+            togglePiP(); syncPipSideDock();
+          }
         }
       }, makePipMiniSvg(), pipDockTimeEl);
       document.body.append(pipDockEl);
@@ -10741,6 +10811,11 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
           _lastPipBotPx = botPx;
           pipDockEl.style.setProperty('bottom', botPx + 'px', 'important');
         }
+        const leftPx = clamp(Math.round(pr.left), 10, Math.max(10, (window.innerWidth || 360) - 100));
+        if (Math.abs(leftPx - _lastPipLeftPx) >= 4) {
+          _lastPipLeftPx = leftPx;
+          pipDockEl.style.setProperty('left', leftPx + 'px', 'important');
+        }
       }
     }
     const active = isPiPActive() || isEdgePiPActive();
@@ -10749,20 +10824,12 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     pipDockEl.classList.toggle('is-active', active && !doneAlert);
     pipDockEl.classList.toggle('is-done', doneAlert);
     if (pipDockTimeEl) {
-      if (gen && pipGenStart) {
-        const nextT = ((Date.now() - pipGenStart) / 1000).toFixed(1) + 's';
-        if (pipDockTimeEl.textContent !== nextT) pipDockTimeEl.textContent = nextT;
-        pipDockTimeEl.style.display = 'inline';
-      } else if (doneAlert) {
-        pipDockTimeEl.textContent = 'Xong';
-        pipDockTimeEl.style.display = 'inline';
-      } else if (active) {
-        pipDockTimeEl.textContent = 'PiP';
-        pipDockTimeEl.style.display = 'inline';
-      } else {
-        pipDockTimeEl.textContent = '';
-        pipDockTimeEl.style.display = 'none';
-      }
+      let nextT = 'PiP';
+      if (gen && pipGenStart) nextT = ((Date.now() - pipGenStart) / 1000).toFixed(1) + 's';
+      else if (doneAlert) nextT = 'Xong';
+      else if (active) nextT = 'Live';
+      if (pipDockTimeEl.textContent !== nextT) pipDockTimeEl.textContent = nextT;
+      pipDockTimeEl.style.display = 'inline';
     }
   }
 
