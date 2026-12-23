@@ -2,10 +2,10 @@
 // @name         🎨 Cat Painting (Trang Trí & Đọc Truyện · 4-in-1)
 // @author       @Mèo-xù
 // @namespace    https://github.com/CielHaka/theme
-// @version      1.3.8
+// @version      1.3.9
 // @updateURL    https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
 // @downloadURL  https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
-// @description  Cat Painting v1.3.8 — Bản Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 10 theme + Simple chọn viền/không viền · Y2K Old Tech · Dreamcore), Xem trước trực quan dạng giao diện thật, Thu gọn thanh trên dạng nổi, Giảm khoảng cách khung chat, Nút Giữ phiên (PiP) thu gọn góc trái, Nút tròn xuống tin cuối, Đổi phản hồi cũ <1/3> cùng hàng Good/Bad, Ẩn câu quảng cáo Google AI, Thu gọn ô nhập 1 dòng, Hộp thư cập nhật, Đọc Truyện, Gọn luồng, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
+// @description  Cat Painting v1.3.9 — Bản Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 10 theme + Simple chọn viền/không viền · Y2K Old Tech · Dreamcore), Xem trước trực quan dạng giao diện thật, Thu gọn thanh trên dạng nổi, Giảm khoảng cách khung chat, Nút Giữ phiên (PiP) thu gọn góc trái, Nút tròn xuống tin cuối, Đổi phản hồi cũ <1/3> cùng hàng Good/Bad, Ẩn câu quảng cáo Google AI, Thu gọn ô nhập 1 dòng, Hộp thư cập nhật, Đọc Truyện, Gọn luồng, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
 // @match        https://aistudio.google.com/*
 // @run-at       document-idle
 // @noframes
@@ -30,7 +30,7 @@
   const LS_CFG = 'grimoireVN_cfg_v20';
   const LS_AV = 'picoY2K_av_v20';
   const LS_BG = 'grimoireVN_bg_v10';
-  const APP_VER = '1.3.8';
+  const APP_VER = '1.3.9';
   const GRIM_AUTHOR = '@Mèo-xù';
   const THEME_ID = 'cat_painting';
   const GH_BASE = 'https://raw.githubusercontent.com/CielHaka/theme/main/';
@@ -2610,7 +2610,8 @@
         min-height: 100dvh !important; box-sizing: border-box !important; counter-reset: turn !important;
       }
       #grim-bg-layer {
-        position: fixed !important; inset: ${CFG.skin === 'grimoire' && (CFG.bgBlur || 0) > 0 ? `-${Math.round((CFG.bgBlur || 0) * 2)}px` : '0'} !important;
+        position: fixed !important; inset: ${CFG.skin === 'grimoire' && (CFG.bgBlur || 0) > 0 ? `-${Math.round((CFG.bgBlur || 0) * 2)}px` : '-40px 0'} !important;
+        min-height: 100lvh !important;
         z-index: -1 !important; pointer-events: none !important;
         background-color: ${P.bgMain} !important; background-image: ${T.bg.img} !important;
         background-size: ${T.bg.size} !important; background-position: ${T.bg.pos} !important; background-repeat: ${T.bg.rep} !important;
@@ -2732,21 +2733,114 @@
       ms-chat-turn.pico-thought-only, ms-chat-turn.pico-pruned, ms-chat-turn.grim-collapsed {
         display: none !important; content-visibility: hidden !important;
       }
+      /* === v1.3.9: THANH TƯƠNG TÁC NHANH MẶC ĐỊNH CỦA GOOGLE AI STUDIO (ĐỒNG BỘ MÀU THEME + FONT CODE) === */
       ms-chat-turn .actions-container:not(ms-code-block *) {
-        position: absolute !important; width: 1px !important; height: 1px !important;
-        overflow: hidden !important; opacity: 0 !important; pointer-events: none !important;
+        position: sticky !important; top: 8px !important; left: auto !important; right: 0 !important; bottom: auto !important;
+        z-index: 34 !important; height: 0 !important; width: 100% !important; min-height: 0 !important;
+        margin: 0 !important; padding: 0 2px 0 0 !important; box-sizing: border-box !important;
+        display: flex !important; align-items: flex-start !important; justify-content: flex-end !important;
+        background: transparent !important; border: none !important; box-shadow: none !important;
+        overflow: visible !important; pointer-events: none !important; opacity: 1 !important;
       }
-      .grim-turn-head {
-        display: none !important; position: sticky !important; top: ${T.headTop || '10px'} !important; z-index: 32 !important;
-        height: 0 !important; overflow: visible !important; margin: 0 !important; padding: 0 !important;
-        align-items: flex-start !important; justify-content: flex-end !important;
-        pointer-events: none !important; user-select: none !important;
+      html[data-grim-compact-topbar="1"] ms-chat-turn .actions-container:not(ms-code-block *) {
+        top: 50px !important;
       }
-      html[data-grim-turnno="1"] ms-chat-turn:not(.pico-user):not(.grim-is-thought) > .grim-turn-head {
-        padding-right: ${T.headPadRight || '64px'} !important;
+      html[data-grim-turnno="1"] ms-chat-turn:not(.pico-user):not(.grim-is-thought) .actions-container:not(ms-code-block *) {
+        padding-right: ${T.headPadRight || '62px'} !important;
       }
-      ms-chat-turn.grim-turn-active > .grim-turn-head,
-      ms-chat-turn.grim-turn-editing > .grim-turn-head { display: flex !important; }
+      ms-chat-turn .actions-container:not(ms-code-block *) .actions.hover-or-edit,
+      ms-chat-turn .actions-container:not(ms-code-block *) .actions {
+        position: relative !important; top: auto !important; right: auto !important; bottom: auto !important; left: auto !important;
+        display: inline-flex !important; align-items: center !important; gap: 2px !important;
+        height: auto !important; min-height: 30px !important; padding: 2px 5px !important; margin: 0 !important;
+        border-radius: 999px !important;
+        background: ${rgba(P.bgCard, P.dark ? 0.88 : 0.94)} !important;
+        background-color: ${rgba(P.bgCard, P.dark ? 0.88 : 0.94)} !important;
+        border: 1.3px solid ${rgba(P.border, 0.65)} !important;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, ${P.dark ? '0.42' : '0.16'}), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+        backdrop-filter: blur(12px) saturate(135%) !important; -webkit-backdrop-filter: blur(12px) saturate(135%) !important;
+        font-family: var(--font-code) !important;
+        opacity: 0 !important; pointer-events: none !important; visibility: hidden !important;
+        transform: translateY(-2px) scale(0.97) !important;
+        transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s ease !important;
+      }
+      ms-chat-turn:hover .actions-container:not(ms-code-block *) .actions,
+      ms-chat-turn:focus-within .actions-container:not(ms-code-block *) .actions,
+      ms-chat-turn.grim-turn-active .actions-container:not(ms-code-block *) .actions,
+      ms-chat-turn.grim-turn-editing .actions-container:not(ms-code-block *) .actions,
+      ms-chat-turn .chat-turn-container.edit .actions-container:not(ms-code-block *) .actions,
+      ms-chat-turn .actions-container:not(ms-code-block *):has([aria-expanded="true"]) .actions {
+        opacity: 1 !important; pointer-events: auto !important; visibility: visible !important;
+        transform: translateY(0) scale(1) !important;
+      }
+      ms-chat-turn .actions-container:not(ms-code-block *) button,
+      ms-chat-turn .actions-container:not(ms-code-block *) ms-chat-turn-options button {
+        width: 28px !important; height: 28px !important; min-width: 28px !important; min-height: 28px !important;
+        padding: 0 !important; margin: 0 !important; border-radius: 999px !important;
+        background: transparent !important; border: none !important; box-shadow: none !important;
+        color: ${P.text} !important; font-family: var(--font-code) !important;
+        display: inline-flex !important; align-items: center !important; justify-content: center !important;
+        cursor: pointer !important; touch-action: manipulation !important;
+        transition: background 0.14s ease, color 0.14s ease !important;
+      }
+      ms-chat-turn .actions-container:not(ms-code-block *) button:hover,
+      ms-chat-turn .actions-container:not(ms-code-block *) ms-chat-turn-options button:hover {
+        background: ${rgba(P.pri, 0.24)} !important; color: ${P.acc} !important;
+      }
+      ms-chat-turn .actions-container:not(ms-code-block *) mat-icon,
+      ms-chat-turn .actions-container:not(ms-code-block *) .material-symbols-outlined,
+      ms-chat-turn .actions-container:not(ms-code-block *) .google-symbols {
+        font-size: 17px !important; width: 17px !important; height: 17px !important; line-height: 17px !important;
+        color: inherit !important;
+      }
+      /* Menu thả xuống ⋮ mặc định của Google AI Studio đồng bộ màu Theme + Font Code */
+      .cdk-overlay-container .mat-mdc-menu-panel {
+        background: ${rgba(P.bgCard, P.dark ? 0.96 : 0.98)} !important;
+        background-color: ${rgba(P.bgCard, P.dark ? 0.96 : 0.98)} !important;
+        border: 1.4px solid ${rgba(P.border, 0.68)} !important;
+        border-radius: 12px !important;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, ${P.dark ? '0.54' : '0.22'}), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+        backdrop-filter: blur(14px) saturate(135%) !important; -webkit-backdrop-filter: blur(14px) saturate(135%) !important;
+        color: ${P.text} !important;
+      }
+      .cdk-overlay-container .mat-mdc-menu-panel .mat-mdc-menu-content {
+        background: transparent !important; padding: 5px !important;
+      }
+      .cdk-overlay-container .mat-mdc-menu-panel .mat-mdc-menu-item,
+      .cdk-overlay-container .mat-mdc-menu-panel button[role="menuitem"] {
+        border-radius: 8px !important; min-height: 36px !important; padding: 0 10px !important;
+        color: ${P.text} !important; background: transparent !important;
+        font-family: var(--font-code) !important; font-size: 12px !important; font-weight: 700 !important;
+        transition: background 0.12s ease, color 0.12s ease !important;
+      }
+      .cdk-overlay-container .mat-mdc-menu-panel .mat-mdc-menu-item .mat-mdc-menu-item-text,
+      .cdk-overlay-container .mat-mdc-menu-panel .mat-mdc-menu-item span:not(.material-symbols-outlined):not(.google-symbols):not(.mat-icon):not([class*="icon"]) {
+        font-family: var(--font-code) !important; font-size: 12px !important; font-weight: 700 !important;
+        color: inherit !important; letter-spacing: 0.1px !important;
+      }
+      .cdk-overlay-container .mat-mdc-menu-panel .mat-mdc-menu-item:hover,
+      .cdk-overlay-container .mat-mdc-menu-panel .mat-mdc-menu-item.grim-nat-mi.is-on {
+        background: ${rgba(P.pri, 0.24)} !important; color: ${P.boldCol} !important;
+      }
+      .cdk-overlay-container .mat-mdc-menu-panel .mat-mdc-menu-item mat-icon,
+      .cdk-overlay-container .mat-mdc-menu-panel .mat-mdc-menu-item .material-symbols-outlined,
+      .cdk-overlay-container .mat-mdc-menu-panel .mat-mdc-menu-item .google-symbols {
+        color: ${P.acc} !important; font-size: 17px !important; width: 17px !important; height: 17px !important; margin-right: 10px !important;
+      }
+      .grim-nat-sep {
+        height: 0 !important; border: none !important; border-top: 1px dashed ${rgba(P.border, 0.42)} !important;
+        margin: 4px 6px !important; pointer-events: none !important;
+      }
+      .grim-nat-mi {
+        display: flex !important; align-items: center !important; gap: 10px !important; width: 100% !important;
+        box-sizing: border-box !important; border: none !important; cursor: pointer !important; text-align: left !important;
+      }
+      .grim-nat-mi svg {
+        width: 16px !important; height: 16px !important; flex: none !important; stroke: ${P.acc} !important;
+        fill: none !important; stroke-width: 2 !important; stroke-linecap: round !important; stroke-linejoin: round !important;
+      }
+      .grim-nat-mi.is-on svg { fill: ${rgba(P.acc, 0.26)} !important; }
+      .grim-turn-head { display: none !important; }
       .grim-head-wrap { position: relative !important; display: inline-flex !important; align-items: center !important; pointer-events: auto !important; }
       .grim-head-pill {
         display: inline-flex !important; align-items: center !important; gap: 2px !important;
@@ -4428,7 +4522,8 @@
         font-family: var(--font-code) !important; font-size: 10px !important; font-weight: 900 !important; cursor: pointer !important;
         display: inline-flex !important; align-items: center !important; justify-content: center !important;
       }
-      html[data-grim-paused="1"] #grim-pip-edge { display: none !important; }
+      html[data-grim-paused="1"] #grim-pip-edge,
+      html[data-grim-kb="1"] #grim-pip-edge { display: none !important; }
 
       /* === v1.3.7: ẨN SẠCH THANH TRÊN + LIKE/DISLIKE + SWIPE KHI BẬT ĐỌC TRUYỆN (ZEN MODE) === */
       html[data-grim-zen="1"] ms-playground-toolbar,
@@ -4440,6 +4535,7 @@
       html[data-grim-zen="1"] [data-pico-pc="topbar"],
       html[data-grim-zen="1"] [data-grim-topbar-host="1"],
       html[data-grim-zen="1"] #grim-top-tok-pill,
+      html[data-grim-zen="1"] ms-chat-turn .actions-container,
       html[data-grim-zen="1"] ms-chat-turn .turn-footer,
       html[data-grim-zen="1"] ms-chat-turn .response-feedback-button,
       html[data-grim-zen="1"] ms-chat-turn [class*="feedback" i]:not([data-pico]),
@@ -4448,17 +4544,18 @@
       html[data-grim-zen="1"] .grim-swipe-preview {
         display: none !important;
       }
-      /* === v1.3.0: SWIPE ĐỔI PHẢN HỒI CŨ < 1/3 > CÙNG HÀNG GOOD/BAD RESPONSE (NHỎ GỌN ĐỒNG BỘ) === */
-      html:not([data-grim-zen="1"]) ms-chat-turn .turn-footer {
+      /* === v1.3.9: ẨN LIKE/DISLIKE DƯỚI CHÂN TIN NHẮN (ĐÃ CHUYỂN VÀO MENU ⋮) & CHỈ HIỆN FOOTER KHI CÓ < 1/3 > === */
+      ms-chat-turn .turn-footer .response-feedback-button,
+      ms-chat-turn .turn-footer button:not(.grim-swipe-btn),
+      ms-chat-turn .turn-footer [class*="feedback" i]:not([data-pico]) {
+        display: none !important;
+      }
+      ms-chat-turn .turn-footer:not(:has(.grim-swipe-bar)) {
+        display: none !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important;
+      }
+      html:not([data-grim-zen="1"]) ms-chat-turn .turn-footer:has(.grim-swipe-bar) {
         display: flex !important; align-items: center !important; flex-wrap: wrap !important; gap: 4px !important;
         min-height: 24px !important; margin-top: 4px !important; padding: 0 !important;
-      }
-      ms-chat-turn .turn-footer button,
-      ms-chat-turn .turn-footer .response-feedback-button,
-      ms-chat-turn .turn-footer .mat-mdc-icon-button {
-        width: 24px !important; height: 24px !important; min-width: 24px !important; padding: 0 !important;
-        line-height: 24px !important; display: inline-flex !important; align-items: center !important; justify-content: center !important;
-        --mdc-icon-button-state-layer-size: 24px !important; --mdc-icon-button-icon-size: 15px !important;
       }
       ms-chat-turn .turn-footer mat-icon,
       ms-chat-turn .turn-footer .material-symbols-outlined { font-size: 15px !important; width: 15px !important; height: 15px !important; line-height: 15px !important; }
@@ -4739,7 +4836,37 @@
         .grim-hub-tile, .grim-foot-btn, #grim-toast, #grim-scrubber, .grim-search-hit { transition: none !important; animation: none !important; }
       }
 
-      /* 3. Smart Keyboard Guard: khi bàn phím ảo mở trên Mobile, ẩn/né toàn bộ nút nổi & toast */
+      /* 3. Smart Keyboard Guard + Khắc phục lỗi hở khoảng trống & tự phóng to trên iOS Safari */
+      html[data-grim-ios="1"] .prompt-box-container textarea,
+      html[data-grim-ios="1"] ms-prompt-box textarea,
+      html[data-grim-ios="1"] ms-prompt-input textarea,
+      html[data-grim-ios="1"] [data-grim-p-ta="1"],
+      html[data-grim-ios="1"] .grim-input,
+      html[data-grim-ios="1"] .grim-select,
+      html[data-grim-ios="1"] .grim-kao-search {
+        font-size: 16px !important;
+      }
+      html[data-grim-ios="1"][data-grim-kb="1"],
+      html[data-grim-ios="1"][data-grim-kb="1"] body,
+      html[data-grim-ios="1"][data-grim-kb="1"] ms-app,
+      html[data-grim-ios="1"][data-grim-kb="1"] mat-sidenav-container,
+      html[data-grim-ios="1"][data-grim-kb="1"] mat-sidenav-content,
+      html[data-grim-ios="1"][data-grim-kb="1"] ms-playground,
+      html[data-grim-ios="1"][data-grim-kb="1"] ms-chunk-editor,
+      html[data-grim-ios="1"][data-grim-kb="1"] section.chunk-editor-main,
+      html[data-grim-ios="1"][data-grim-kb="1"] [data-grim-prompt-parent="1"] {
+        height: var(--grim-vvh, 100dvh) !important;
+        min-height: var(--grim-vvh, 100dvh) !important;
+        max-height: var(--grim-vvh, 100dvh) !important;
+        overflow: hidden !important;
+      }
+      html[data-grim-kb="1"][data-grim-compact-prompt="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) footer,
+      html[data-grim-kb="1"][data-grim-compact-prompt="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-grim-prompt-host="1"]:not(.prompt-box-container) {
+        padding-bottom: 6px !important;
+      }
+      html[data-grim-kb="1"][data-grim-compact-prompt="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-grim-prompt-host="1"].prompt-box-container {
+        bottom: 6px !important;
+      }
       html[data-grim-kb="1"] #grim-fab,
       html[data-grim-kb="1"] .pico-qa-fab,
       html[data-grim-kb="1"] #grim-scrubber,
@@ -4747,8 +4874,9 @@
       html[data-grim-kb="1"] #grim-toast {
         opacity: 0 !important; pointer-events: none !important; transform: translateY(18px) !important;
       }
-      html[data-grim-kb="1"] #grim-hub-menu.is-open { max-height: 46dvh !important; }
+      html[data-grim-kb="1"] #grim-hub-menu.is-open { max-height: calc(var(--grim-vvh, 52vh) - 16px) !important; }
       html[data-grim-kb="1"] .grim-book-shell { max-height: calc(var(--grim-vvh, 60vh) - 12px) !important; }
+      html[data-grim-kb="1"] .grim-page-body { max-height: calc(var(--grim-vvh, 60vh) - 150px) !important; }
 
       /* 3B. v3.2.6: Swipe gọn nhẹ (chỉ hiện khi có >= 2 bản), Kho Link/Gmail & Che mắt nhanh */
       .grim-swipe-bar {
@@ -4931,37 +5059,10 @@
       html[data-grim-layout="mobile"] .grim-btn { min-height: 36px !important; }
       html[data-grim-ctrl="large"] .grim-btn { min-height: 42px !important; font-size: 12px !important; }
 
-      /* 6. Quy tắc hiển thị Thanh thao tác phản hồi (luôn chỉ 1 thanh khi sửa & ẩn tuyệt đối khi Zen) */
-      html:where([data-grim-layout="pc"][data-grim-turnhover="1"][data-grim-turnpos="top"],
-                  [data-grim-layout="pc"][data-grim-turnhover="1"][data-grim-turnpos="both"]) ms-chat-turn:where(:hover, :focus-within) > .grim-turn-head,
-      html:where([data-grim-turnhover="0"][data-grim-turnpos="top"],
-                  [data-grim-turnhover="0"][data-grim-turnpos="both"]) ms-chat-turn > .grim-turn-head,
-      html:where([data-grim-layout="pc"][data-grim-turnhover="1"][data-grim-turnpos="bottom"],
-                  [data-grim-layout="pc"][data-grim-turnhover="1"][data-grim-turnpos="both"]) ms-chat-turn:not(.grim-turn-editing):where(:hover, :focus-within) > .grim-turn-foot,
-      html:where([data-grim-turnhover="0"][data-grim-turnpos="bottom"],
-                  [data-grim-turnhover="0"][data-grim-turnpos="both"]) ms-chat-turn:not(.grim-turn-editing) > .grim-turn-foot {
-        display: flex !important;
-      }
-      html[data-grim-density="minimal"] .grim-foot-btn span { display: none !important; }
-      html[data-grim-ctrl="large"] .grim-foot-btn { padding: 4px 9px !important; font-size: 10.5px !important; }
-      html[data-grim-ctrl="large"] .grim-head-btn { width: 28px !important; height: 28px !important; }
-      html[data-grim-turnpos="tap"] ms-chat-turn:not(.grim-turn-editing) > .grim-turn-head,
-      html[data-grim-turnpos="tap"] ms-chat-turn > .grim-turn-foot,
-      html[data-grim-turnpos="tap"] ms-chat-turn.grim-turn-editing > .grim-turn-foot,
-      html[data-grim-turnpos="tap"] .grim-turn-foot,
-      html[data-grim-turnpos="both"] ms-chat-turn.grim-turn-editing > .grim-turn-foot,
-      html[data-grim-turnpos="top"] ms-chat-turn > .grim-turn-foot,
-      html[data-grim-turnpos="top"] ms-chat-turn.grim-turn-editing > .grim-turn-foot,
-      html[data-grim-turnpos="top"] .grim-turn-foot,
-      html[data-grim-turnpos="bottom"] ms-chat-turn > .grim-turn-head,
-      html[data-grim-turnpos="bottom"] ms-chat-turn.grim-turn-editing > .grim-turn-head,
-      html[data-grim-turnpos="bottom"] .grim-turn-head,
-      html[data-grim-turnact="0"] #grim-tap-act,
-      html[data-grim-turnact="0"] ms-chat-turn > .grim-turn-head,
-      html[data-grim-turnact="0"] .grim-turn-head,
-      html[data-grim-turnact="0"] ms-chat-turn > .grim-turn-foot,
-      html[data-grim-turnact="0"] .grim-turn-foot {
-        display: none !important;
+      /* 6. Dùng hoàn toàn thanh tương tác mặc định Google AI Studio; ẩn hẳn các thanh phụ cũ */
+      #grim-tap-act, .grim-turn-head, .grim-turn-foot { display: none !important; }
+      html[data-grim-ctrl="large"] ms-chat-turn .actions-container:not(ms-code-block *) button {
+        width: 32px !important; height: 32px !important; min-width: 32px !important; min-height: 32px !important;
       }
       /* Ẩn tuyệt đối toàn bộ thanh thao tác, nút nổi, Kaomoji & nháp khi ở chế độ Đọc Truyện + thêm đệm đầu trang */
       html[data-grim-zen="1"] #grim-tap-act,
@@ -5486,12 +5587,11 @@
       const sp = btn.querySelector('span');
       if (sp) sp.textContent = on ? 'Dừng' : 'Đọc';
     });
-    document.querySelectorAll('.grim-head-tts').forEach(btn => {
-      const turn = btn.closest('ms-chat-turn');
-      const on = !!(ttsActiveTurn && turn === ttsActiveTurn);
+    document.querySelectorAll('.grim-nat-tts').forEach(btn => {
+      const on = !!(ttsActiveTurn && _lastNativeMenuTurn === ttsActiveTurn);
       btn.classList.toggle('is-on', on);
-      const sp = btn.querySelector('span');
-      if (sp) sp.textContent = on ? 'Dừng đọc' : 'Đọc giọng nói';
+      const sp = btn.querySelector('.grim-nat-lbl');
+      if (sp) sp.textContent = on ? 'Dừng đọc (TTS)' : 'Đọc giọng nói (TTS)';
     });
     updateHubTileStates();
   }
@@ -6681,140 +6781,133 @@
     tapActEl.style.setProperty('top', y + 'px', 'important');
   }
 
+  let _lastNativeMenuTurn = null, _lastNativeMenuTs = 0;
+
+  function makeFeedbackSvg(kind) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const s = document.createElementNS(NS, 'svg');
+    s.setAttribute('viewBox', '0 0 24 24');
+    s.setAttribute('aria-hidden', 'true');
+    const p = document.createElementNS(NS, 'path');
+    if (kind === 'up') {
+      p.setAttribute('d', 'M7 10v12M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z');
+    } else {
+      p.setAttribute('d', 'M17 14V2M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z');
+    }
+    s.append(p);
+    return s;
+  }
+
+  function findNativeFeedbackBtns(turn) {
+    if (!turn) return { up: null, down: null };
+    const btns = Array.from(turn.querySelectorAll('.turn-footer button, button.response-feedback-button, [class*="feedback" i] button')).filter(b => !b.closest('[data-pico]'));
+    let up = null, down = null;
+    for (let i = 0; i < btns.length; i++) {
+      const b = btns[i];
+      const sig = ((b.getAttribute('aria-label') || '') + ' ' + (b.getAttribute('name') || '') + ' ' + (b.getAttribute('mattooltip') || '') + ' ' + (b.textContent || '')).toLowerCase();
+      if (!up && /thumb_up|good response|like response|thumbs up|thích phản hồi|\bgood\b/.test(sig) && !/bad|dislike|không thích|thumb_down/.test(sig)) up = b;
+      else if (!down && /thumb_down|bad response|dislike|thumbs down|không thích|\bbad\b/.test(sig)) down = b;
+    }
+    if (!up && !down && btns.length >= 2) { up = btns[0]; down = btns[1]; }
+    return { up, down };
+  }
+
+  function isNativeFeedbackOn(btn) {
+    if (!btn) return false;
+    if (btn.getAttribute('aria-pressed') === 'true') return true;
+    const cls = String(btn.className || '');
+    if (/\b(selected|active|is-selected|feedback-selected|mat-accent|mat-primary)\b/i.test(cls)) return true;
+    const ic = btn.querySelector('mat-icon, .material-symbols-outlined, .google-symbols');
+    if (ic && /\b(filled|selected|active)\b/i.test(String(ic.className || ''))) return true;
+    return false;
+  }
+
+  function closeNativeMenuOverlay() {
+    const bd = document.querySelector('.cdk-overlay-backdrop');
+    if (bd) { try { bd.click(); } catch (e) {} }
+  }
+
+  function injectNativeTurnMenuExtras() {
+    if (GRIM_PAUSED || CFG.zenMode) return;
+    if (!_lastNativeMenuTurn || !_lastNativeMenuTurn.isConnected) return;
+    if (Date.now() - _lastNativeMenuTs > 1800) return;
+    const contents = document.querySelectorAll('.cdk-overlay-container .mat-mdc-menu-panel .mat-mdc-menu-content');
+    if (!contents.length) return;
+    const turn = _lastNativeMenuTurn;
+    const isTh = isTurnThoughtOnly(turn, false);
+    const fb = findNativeFeedbackBtns(turn);
+
+    contents.forEach(content => {
+      if (content.dataset.grimTurnMenu === '1') return;
+      if (content.querySelector('.drive-file-menu-item, .camera-menu-item, .youtube-video-menu-item')) return;
+      // Chỉ chèn vào menu của lượt chat (có các mục như Delete / Copy / Branch / Rerun / Edit)
+      const txtAll = (content.textContent || '').toLowerCase();
+      if (!/delete|copy|branch|rerun|edit|xoá|xóa|sao chép|nhánh|sửa|tạo lại/i.test(txtAll)) return;
+      content.dataset.grimTurnMenu = '1';
+
+      const itemsToAdd = [];
+      if (TTS_API && CFG.ttsEnabled && !isTh) {
+        const isSpk = !!(ttsActiveTurn && ttsActiveTurn === turn);
+        itemsToAdd.push(h('button', {
+          className: 'mat-mdc-menu-item grim-nat-mi grim-nat-tts' + (isSpk ? ' is-on' : ''),
+          type: 'button', role: 'menuitem', 'data-pico': '1',
+          on: {
+            click: e => {
+              e.preventDefault(); e.stopPropagation();
+              closeNativeMenuOverlay();
+              toggleSpeakTurn(turn);
+            }
+          }
+        }, makeSvgIcon('speaker'), h('span', { className: 'mat-mdc-menu-item-text grim-nat-lbl' }, isSpk ? 'Dừng đọc (TTS)' : 'Đọc giọng nói (TTS)')));
+      }
+      if (fb.up) {
+        const on = isNativeFeedbackOn(fb.up);
+        itemsToAdd.push(h('button', {
+          className: 'mat-mdc-menu-item grim-nat-mi grim-nat-like' + (on ? ' is-on' : ''),
+          type: 'button', role: 'menuitem', 'data-pico': '1',
+          on: {
+            click: e => {
+              e.preventDefault(); e.stopPropagation();
+              try { fb.up.click(); } catch (err) {}
+              closeNativeMenuOverlay();
+              showToast(on ? 'Đã bỏ thích phản hồi' : '👍 Đã thích phản hồi!');
+            }
+          }
+        }, makeFeedbackSvg('up'), h('span', { className: 'mat-mdc-menu-item-text grim-nat-lbl' }, on ? '✓ Đã thích phản hồi' : 'Thích phản hồi')));
+      }
+      if (fb.down) {
+        const on = isNativeFeedbackOn(fb.down);
+        itemsToAdd.push(h('button', {
+          className: 'mat-mdc-menu-item grim-nat-mi grim-nat-dislike' + (on ? ' is-on' : ''),
+          type: 'button', role: 'menuitem', 'data-pico': '1',
+          on: {
+            click: e => {
+              e.preventDefault(); e.stopPropagation();
+              try { fb.down.click(); } catch (err) {}
+              closeNativeMenuOverlay();
+              showToast(on ? 'Đã bỏ đánh giá không thích' : '👎 Đã gửi phản hồi không thích');
+            }
+          }
+        }, makeFeedbackSvg('down'), h('span', { className: 'mat-mdc-menu-item-text grim-nat-lbl' }, on ? '✓ Đã không thích' : 'Không thích phản hồi')));
+      }
+      if (itemsToAdd.length) {
+        content.append(h('hr', { className: 'grim-nat-sep', 'data-pico': '1' }), ...itemsToAdd);
+      }
+    });
+  }
+
   function syncTurnFooter(turn, info) {
     const isFramedSkin = !!getSkin().hasFramedTurns;
     turn.classList.toggle('y2k-is-thought', !!(isFramedSkin && info.isThoughtOnly));
     const oldTopDel = turn.querySelector(':scope > .y2k-th-del-top');
     if (oldTopDel) oldTopDel.remove();
-
-    let hd = turn.querySelector(':scope > .grim-turn-head');
-    let ft = turn.querySelector(':scope > .grim-turn-foot');
-    if (!hasNativeTurnRendered(turn) || (isFramedSkin && info.isThoughtOnly)) {
-      if (hd) hd.remove();
-      if (ft) ft.remove();
-      return;
-    }
-    const wantThMode = info.isThoughtOnly ? '1' : '0';
-    const wantBox = isFramedSkin ? '1' : '0';
-    if (hd && hd.dataset.thOnly !== wantThMode) { hd.remove(); hd = null; }
-    if (ft && (ft.dataset.thOnly !== wantThMode || ft.dataset.box !== wantBox)) { ft.remove(); ft = null; }
-
-    if (!hd) {
-      const mkHeadBtn = (ico, title, cls, fn) => h('button', {
-        className: 'grim-head-btn' + (cls ? ' ' + cls : ''), type: 'button', title, 'aria-label': title,
-        on: { click: e => { e.stopPropagation(); closeAllTurnMenus(); fn(); } }
-      }, makeSvgIcon(ico));
-
-      const mkMenuItem = (ico, lbl, cls, fn) => h('button', {
-        className: 'grim-head-mi' + (cls ? ' ' + cls : ''), type: 'button',
-        on: { click: e => { e.stopPropagation(); closeAllTurnMenus(); fn(); } }
-      }, makeSvgIcon(ico), h('span', {}, lbl));
-
-      if (info.isThoughtOnly) {
-        hd = h('div', { className: 'grim-turn-head', 'data-pico': '1', 'data-th-only': '1' },
-          h('div', { className: 'grim-head-wrap' },
-            h('div', { className: 'grim-head-pill' },
-              mkHeadBtn('trash', 'Xoá Thought', 'is-del', () => actionDeleteTurn(turn, true))
-            )
-          )
-        );
-      } else {
-        const moreBtn = h('button', {
-          className: 'grim-head-btn is-icon-only grim-head-more', type: 'button', title: 'Thêm tuỳ chọn', 'aria-label': 'Thêm tuỳ chọn',
-          on: {
-            click: e => {
-              e.stopPropagation();
-              const willOpen = !hd.classList.contains('is-menu-open');
-              closeAllTurnMenus(hd);
-              hd.classList.toggle('is-menu-open', willOpen);
-            }
-          }
-        }, makeSvgIcon('more'));
-
-        const doneBtn = h('button', {
-          className: 'grim-head-done', type: 'button', title: 'Kết thúc chỉnh sửa', textContent: '✓ Xong',
-          on: { click: e => { e.stopPropagation(); closeAllTurnMenus(); actionEditTurn(turn); } }
-        });
-
-        const pill = h('div', { className: 'grim-head-pill' },
-          doneBtn,
-          mkHeadBtn('edit', 'Chỉnh sửa', 'is-icon-only grim-head-edit', () => actionEditTurn(turn)),
-          mkHeadBtn('copy', 'Copy nội dung', 'is-icon-only', () => actionCopyTurn(turn)),
-          mkHeadBtn('reload', 'Tạo lại (Reload)', 'is-icon-only', () => actionReloadTurn(turn)),
-          mkHeadBtn('trash', 'Xoá phản hồi', 'is-icon-only is-del', () => actionDeleteTurn(turn, true)),
-          moreBtn
-        );
-
-        const menu = h('div', { className: 'grim-head-menu', role: 'menu' },
-          TTS_API ? mkMenuItem('speaker', 'Đọc TTS', 'grim-head-tts', () => toggleSpeakTurn(turn)) : null,
-          mkMenuItem('branch', 'Rẽ nhánh', '', () => actionBranchTurn(turn))
-        );
-
-        hd = h('div', { className: 'grim-turn-head', 'data-pico': '1', 'data-th-only': '0' },
-          h('div', { className: 'grim-head-wrap' }, pill, menu)
-        );
-      }
-      const sp = turn.querySelector(':scope > .grim-turn-speaker');
-      if (sp) sp.after(hd);
-      else turn.prepend(hd);
-    }
-
-    if (!ft) {
-      const mkBtn = (ico, lbl, title, cls, fn) => h('button', {
-        className: 'grim-foot-btn' + (cls ? ' ' + cls : ''), type: 'button', title,
-        on: { click: e => { e.stopPropagation(); fn(); } }
-      }, makeSvgIcon(ico), h('span', {}, lbl));
-
-      if (info.isThoughtOnly) {
-        ft = h('div', { className: 'grim-turn-foot', 'data-pico': '1', 'data-th-only': '1', 'data-box': wantBox },
-          mkBtn('trash', 'Xoá Thought', 'Xoá khối suy nghĩ (Thought) này', 'is-del', () => actionDeleteTurn(turn, true))
-        );
-      } else {
-        const btns = [
-          TTS_API ? mkBtn('speaker', 'Đọc', 'Đọc giọng nói (TTS) phản hồi này', 'grim-tts-btn', () => toggleSpeakTurn(turn)) : null,
-          mkBtn('edit', 'Sửa', 'Chỉnh sửa phản hồi', 'grim-edit-btn', () => actionEditTurn(turn)),
-          mkBtn('copy', 'Copy', 'Copy nội dung', '', () => actionCopyTurn(turn)),
-          mkBtn('reload', 'Reload', 'Tạo lại / Chạy lại phản hồi này', '', () => actionReloadTurn(turn)),
-          mkBtn('branch', 'Nhánh', 'Rẽ nhánh cuộc trò chuyện từ đây', '', () => actionBranchTurn(turn)),
-          mkBtn('trash', 'Xoá', 'Xoá phản hồi này', 'is-del', () => actionDeleteTurn(turn, true))
-        ];
-        ft = h('div', { className: 'grim-turn-foot', 'data-pico': '1', 'data-th-only': '0', 'data-box': wantBox },
-          isFramedSkin ? h('div', { className: 'grim-turn-foot-box' }, ...btns) : btns
-        );
-      }
-      turn.append(ft);
-    }
+    const oldHd = turn.querySelector(':scope > .grim-turn-head');
+    if (oldHd) oldHd.remove();
+    const oldFt = turn.querySelector(':scope > .grim-turn-foot');
+    if (oldFt) oldFt.remove();
     if (info.isThoughtOnly) return;
-
     const isEditing = !!turn.querySelector('ms-chunk-editor, textarea:not([data-pico])');
     turn.classList.toggle('grim-turn-editing', isEditing);
-    const editBtn = ft.querySelector('.grim-edit-btn');
-    if (editBtn) {
-      editBtn.classList.toggle('is-on', isEditing);
-      const sp = editBtn.querySelector('span');
-      if (sp) sp.textContent = isEditing ? 'Xong' : 'Sửa';
-    }
-    const hdEdit = hd.querySelector('.grim-head-edit');
-    if (hdEdit) {
-      hdEdit.classList.toggle('is-on', isEditing);
-      const sp = hdEdit.querySelector('span');
-      if (sp) sp.textContent = isEditing ? 'Xong chỉnh sửa' : 'Chỉnh sửa';
-    }
-    const isSpk = !!(ttsActiveTurn && ttsActiveTurn === turn);
-    const ttsBtn = ft.querySelector('.grim-tts-btn');
-    if (ttsBtn) {
-      ttsBtn.style.setProperty('display', CFG.ttsEnabled ? 'inline-flex' : 'none', 'important');
-      ttsBtn.classList.toggle('is-on', isSpk);
-      const sp = ttsBtn.querySelector('span');
-      if (sp) sp.textContent = isSpk ? 'Dừng' : 'Đọc';
-    }
-    const hdTts = hd.querySelector('.grim-head-tts');
-    if (hdTts) {
-      hdTts.style.setProperty('display', CFG.ttsEnabled ? 'flex' : 'none', 'important');
-      hdTts.classList.toggle('is-on', isSpk);
-      const sp = hdTts.querySelector('span');
-      if (sp) sp.textContent = isSpk ? 'Dừng đọc' : 'Đọc giọng nói';
-    }
   }
 
   // Lưu ý: KHÔNG loại trừ ms-chunk-editor ở cấp trang vì trên AI Studio, ô nhập chat chính nằm bên trong ms-chunk-editor!
@@ -10849,6 +10942,12 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     if (!scrollBotBtnEl) return;
     const sc = findChatScrollerEl();
     if (!sc) { scrollBotBtnEl.classList.remove('visible'); return; }
+    const sr = sc.getBoundingClientRect();
+    if (sr.width > 200) {
+      scrollBotBtnEl.style.setProperty('left', Math.round(sr.left + sr.width / 2) + 'px', 'important');
+    } else {
+      scrollBotBtnEl.style.setProperty('left', '50%', 'important');
+    }
     const dist = sc.scrollHeight - sc.scrollTop - sc.clientHeight;
     scrollBotBtnEl.classList.toggle('visible', dist > 110);
   }
@@ -11593,6 +11692,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
   }
 
   // --- 16B.1. Responsive Profile, Reduced Motion & Smart Keyboard Guard ---
+  const IS_IOS = /iPad|iPhone|iPod/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1);
   function getEffectiveLayout() {
     if (CFG.uiMode === 'pc') return 'pc';
     if (CFG.uiMode === 'mobile') return 'mobile';
@@ -11615,6 +11715,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     const layout = getEffectiveLayout();
     const fxm = getEffectiveFxMode();
     de.setAttribute('data-grim-layout', layout);
+    de.setAttribute('data-grim-ios', IS_IOS ? '1' : '0');
     de.setAttribute('data-grim-bp', bp);
     de.setAttribute('data-grim-density', CFG.density || 'standard');
     de.setAttribute('data-grim-ctrl', CFG.ctrlSize || 'standard');
@@ -11665,24 +11766,37 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
   }
 
   function initSmartKeyboardGuard() {
+    const resetIosScroll = () => {
+      if (!IS_IOS) return;
+      if (window.scrollY > 0 || (window.visualViewport && window.visualViewport.offsetTop > 0)) {
+        try { window.scrollTo(0, 0); } catch (e) {}
+      }
+    };
     const updateKb = () => {
       const vv = window.visualViewport;
       const curH = vv ? vv.height : window.innerHeight;
+      const vvTop = vv ? (vv.offsetTop || 0) : 0;
       const ae = document.activeElement;
       const isTextFocused = !!(ae && (ae.tagName === 'TEXTAREA' || ae.tagName === 'INPUT' || ae.isContentEditable));
-      if (curH > _baseInnerH) _baseInnerH = curH;
-      const shrunk = (_baseInnerH - curH) > 120;
+      const inModal = !!(ae && ae.closest && ae.closest('#grim-modal-backdrop, .grim-submodal-backdrop, #grim-search-bar'));
+      if (!isTextFocused && curH > _baseInnerH) _baseInnerH = curH;
+      const shrunk = (_baseInnerH - curH) > 110;
       const kbOpen = getEffectiveLayout() === 'mobile' && (shrunk || (isTextFocused && curH < 540));
       document.documentElement.setAttribute('data-grim-kb', kbOpen ? '1' : '0');
       document.documentElement.style.setProperty('--grim-vvh', Math.round(curH) + 'px');
-      if (_wasKbOpen && !kbOpen) {
-        // Khi đóng bàn phím, trả nút nổi & Shortcut về đúng tọa độ gốc người dùng đã đặt
-        setTimeout(clampFloatingPositions, 80);
-      }
-      _wasKbOpen = kbOpen;
-      if (kbOpen && isTextFocused && ae && !ae.closest('#grim-modal-backdrop, .grim-submodal-backdrop, #grim-search-bar')) {
+      document.documentElement.style.setProperty('--grim-vv-top', Math.round(vvTop) + 'px');
+      if (IS_IOS && kbOpen && isTextFocused && !inModal) {
+        requestAnimationFrame(resetIosScroll);
+        setTimeout(resetIosScroll, 140);
+      } else if (kbOpen && isTextFocused && ae && !inModal && !IS_IOS) {
         try { ae.scrollIntoView({ block: 'nearest', behavior: 'auto' }); } catch (e) {}
       }
+      if (_wasKbOpen && !kbOpen) {
+        // Khi đóng bàn phím, trả nút nổi & khung iOS về đúng vị trí ban đầu
+        resetIosScroll();
+        setTimeout(() => { resetIosScroll(); clampFloatingPositions(); }, 90);
+      }
+      _wasKbOpen = kbOpen;
     };
     if (window.visualViewport) {
       window.visualViewport.addEventListener('resize', updateKb, { passive: true });
@@ -13267,11 +13381,8 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
           mkSegRow('Cỡ nút thao tác:', CFG.ctrlSize, [['standard', 'Tiêu chuẩn'], ['large', 'Lớn (dễ chạm)']], v => { CFG.ctrlSize = v; }),
           mkSegRow('Mức hiệu ứng:', CFG.fxMode, [['auto', 'Tự động'], ['full', 'Đầy đủ'], ['reduced', 'Tiết kiệm pin']], v => { CFG.fxMode = v; }),
           mkSegRow('Tô màu lời thoại (“...”):', CFG.dialogueHighlight, [['always', 'Luôn tô'], ['zen', 'Chỉ khi Zen'], ['off', 'Tắt']], v => { CFG.dialogueHighlight = v; }),
-          mkSegRow('Vị trí nút thao tác tin:', CFG.turnActPos || 'tap', [['tap', 'Chạm hiện'], ['top', 'Trên đầu'], ['bottom', 'Ở cuối'], ['both', 'Đầu & cuối']], v => { CFG.turnActPos = v; hideTapTurnBar(); }),
           makeStepperRow('🫧 Độ đục nút Sổ tay nổi:', () => Math.round((typeof CFG.fabOpacity === 'number' ? CFG.fabOpacity : 0.9) * 100), v => { CFG.fabOpacity = clamp(v / 100, 0.2, 1); saveCfg(); refreshAll(); }, 20, 100, 5, v => v + '%'),
           h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:4px;' },
-            h('button', { className: 'grim-btn' + (CFG.showTurnActions !== false ? ' on' : ''), type: 'button', style: 'font-size:10.5px;', textContent: CFG.showTurnActions !== false ? 'Nút thao tác tin: BẬT' : 'Nút thao tác tin: TẮT', on: { click: () => { CFG.showTurnActions = CFG.showTurnActions === false; saveCfg(); syncResponsiveState(); renderPage(); } } }),
-            h('button', { className: 'grim-btn' + (CFG.turnActHover ? ' on' : ''), type: 'button', style: 'font-size:10.5px;', textContent: 'PC: Hover hiện nút', on: { click: () => { CFG.turnActHover = !CFG.turnActHover; saveCfg(); syncResponsiveState(); renderPage(); } } }),
             h('button', { className: 'grim-btn' + (CFG.readingProgress ? ' on' : ''), type: 'button', style: 'font-size:10.5px;', textContent: 'Thanh tiến độ 2px', on: { click: () => { CFG.readingProgress = !CFG.readingProgress; saveCfg(); syncResponsiveState(); renderPage(); } } }),
             h('button', { className: 'grim-btn' + (CFG.readingStats ? ' on' : ''), type: 'button', style: 'font-size:10.5px;', textContent: 'Đếm từ & phút đọc', on: { click: () => { CFG.readingStats = !CFG.readingStats; saveCfg(); updateReadingStatsUI(); renderPage(); } } }),
             h('button', { className: 'grim-btn' + (CFG.compactPrompt ? ' on' : ''), type: 'button', style: 'font-size:10.5px;', textContent: CFG.compactPrompt ? '▬ Thu gọn ô nhập: BẬT' : '▬ Thu gọn ô nhập: TẮT', on: { click: () => { toggleCompactPrompt(); renderPage(); } } }),
@@ -14650,6 +14761,10 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
           const t = rec.target;
           const el = t && (t.nodeType === 1 ? t : t.parentElement);
           if (el && el.closest && el.closest('[data-pico], [data-sph], #grim-modal-backdrop, .grim-submodal-backdrop, #grim-hub-menu, #grim-toast, #grim-upd-bar, #grim-scrubber, #grim-scrub-tip, .grim-sys-freeze-bar')) continue;
+          if (el && el.closest && el.closest('.cdk-overlay-container')) {
+            safeRun('natMenuObs', injectNativeTurnMenuExtras);
+            continue;
+          }
           if (rec.type === 'childList') {
             const changed = [...rec.addedNodes, ...rec.removedNodes];
             if (changed.length && changed.every(isOwnNode)) continue;
@@ -14742,27 +14857,24 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       }
       const nativeRerun = target.closest('button.rerun-button, button[name="rerun-button"], ms-button[name="rerun-button"], button[aria-label*="Rerun" i]');
       if (nativeRerun) { const rt = nativeRerun.closest('ms-chat-turn'); if (rt) safeRun('swipeSnapNative', () => snapshotTurnBeforeRerun(rt)); }
+      const nativeMore = target.closest('ms-chat-turn-options button, .actions-container button[aria-haspopup="menu"], .actions-container button[aria-label*="More" i], .actions-container button[aria-label*="Tùy chọn" i]');
+      if (nativeMore) {
+        const mt = nativeMore.closest('ms-chat-turn');
+        if (mt) {
+          _lastNativeMenuTurn = mt;
+          _lastNativeMenuTs = Date.now();
+          setTimeout(() => safeRun('natMenu1', injectNativeTurnMenuExtras), 25);
+          setTimeout(() => safeRun('natMenu2', injectNativeTurnMenuExtras), 95);
+          setTimeout(() => safeRun('natMenu3', injectNativeTurnMenuExtras), 210);
+        }
+      }
       if (target.closest('#grim-modal-backdrop, .grim-submodal-backdrop, #grim-hub-menu, #grim-zen-bar, #grim-fs-exit, #grim-antilag-bar, #grim-tap-act, #grim-fab, #grim-top-launch, #grim-nav-launch, #grim-prompt-compact-btn, #grim-scroll-bottom-btn, #grim-pip-dock, #grim-pip-edge, .grim-swipe-bar, .grim-swipe-preview, #grim-scrubber, .cdk-overlay-container')) return;
-      if (CFG.zenMode || CFG.showTurnActions === false) return;
+      if (CFG.zenMode) return;
       const clickedTurn = target.closest('ms-chat-turn');
       document.querySelectorAll('ms-chat-turn.grim-turn-active').forEach(el => {
         if (el !== clickedTurn) el.classList.remove('grim-turn-active');
       });
-      if (clickedTurn) {
-        clickedTurn.classList.add('grim-turn-active');
-        if ((CFG.turnActPos || 'tap') === 'tap') {
-          const selTxt = (window.getSelection && window.getSelection().toString().trim()) || '';
-          const hitInteractive = target.closest('a, button, input, textarea, select, ms-code-block .code-block-header, mat-expansion-panel-header, .grim-turn-head, .grim-turn-foot');
-          if (!selTxt && !hitInteractive && !clickedTurn.classList.contains('grim-turn-editing')) {
-            if (tapActTurn === clickedTurn && tapActEl && tapActEl.classList.contains('is-open')) hideTapTurnBar();
-            else showTapTurnBar(clickedTurn, e.clientX, e.clientY);
-          } else {
-            hideTapTurnBar();
-          }
-        }
-      } else {
-        hideTapTurnBar();
-      }
+      if (clickedTurn) clickedTurn.classList.add('grim-turn-active');
     }, true);
 
     setInterval(() => {
