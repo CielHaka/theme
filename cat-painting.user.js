@@ -2,10 +2,10 @@
 // @name         🎨 Cat Painting (Trang Trí & Đọc Truyện · 4-in-1)
 // @author       @Mèo-xù
 // @namespace    https://github.com/CielHaka/theme
-// @version      1.3.7
+// @version      1.3.8
 // @updateURL    https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
 // @downloadURL  https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
-// @description  Cat Painting v1.3.7 — Bản Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 10 theme + Simple chọn viền/không viền · Y2K Old Tech · Dreamcore), Xem trước trực quan dạng giao diện thật, Thu gọn thanh trên dạng nổi, Giảm khoảng cách khung chat, Nút Giữ phiên (PiP) thu gọn góc trái, Nút tròn xuống tin cuối, Đổi phản hồi cũ <1/3> cùng hàng Good/Bad, Ẩn câu quảng cáo Google AI, Thu gọn ô nhập 1 dòng, Hộp thư cập nhật, Đọc Truyện, Gọn luồng, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
+// @description  Cat Painting v1.3.8 — Bản Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 10 theme + Simple chọn viền/không viền · Y2K Old Tech · Dreamcore), Xem trước trực quan dạng giao diện thật, Thu gọn thanh trên dạng nổi, Giảm khoảng cách khung chat, Nút Giữ phiên (PiP) thu gọn góc trái, Nút tròn xuống tin cuối, Đổi phản hồi cũ <1/3> cùng hàng Good/Bad, Ẩn câu quảng cáo Google AI, Thu gọn ô nhập 1 dòng, Hộp thư cập nhật, Đọc Truyện, Gọn luồng, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
 // @match        https://aistudio.google.com/*
 // @run-at       document-idle
 // @noframes
@@ -30,7 +30,7 @@
   const LS_CFG = 'grimoireVN_cfg_v20';
   const LS_AV = 'picoY2K_av_v20';
   const LS_BG = 'grimoireVN_bg_v10';
-  const APP_VER = '1.3.7';
+  const APP_VER = '1.3.8';
   const GRIM_AUTHOR = '@Mèo-xù';
   const THEME_ID = 'cat_painting';
   const GH_BASE = 'https://raw.githubusercontent.com/CielHaka/theme/main/';
@@ -921,7 +921,7 @@
     fabX: 16, fabY: 220,
     uiMode: 'auto', density: 'standard', ctrlSize: 'standard', fxMode: 'auto', fabSide: 'left', launchPos: 'topbar',
     compactPrompt: false, compactTopbar: false, hideDisclaimers: true, scrollBottomBtn: true, swipeEnabled: true,
-    pipDock: true, pipDockCollapsed: false, pipMode: 'edge', pipModeUserSet: false, pipEdgeTucked: false, pipEdgeSide: 'right', annOn: true, v130Migrated: false,
+    pipDock: true, pipDockCollapsed: false, pipMode: 'edge', pipModeUserSet: false, pipEdgeTucked: false, pipEdgeSide: 'right', pipEdgeY: 50, annOn: true, v130Migrated: false,
     pinnedHubLite: LITE_HUB_PINS.slice(),
     showTurnActions: true, turnActPos: 'tap', turnActHover: true,
     partStyle: {
@@ -990,6 +990,7 @@
   if (!['os', 'edge'].includes(CFG.pipMode)) CFG.pipMode = 'edge';
   CFG.pipEdgeTucked = !!CFG.pipEdgeTucked;
   if (!['left', 'right'].includes(CFG.pipEdgeSide)) CFG.pipEdgeSide = 'right';
+  CFG.pipEdgeY = clamp(typeof CFG.pipEdgeY === 'number' && Number.isFinite(CFG.pipEdgeY) ? CFG.pipEdgeY : 50, 5, 95);
   if (!CFG.v130Migrated) {
     CFG.cat.showTurnAvatar = false;
     CFG.y2k.showTurnAvatar = false;
@@ -4383,9 +4384,9 @@
       html[data-grim-paused="1"] #grim-pip-dock,
       html[data-grim-kb="1"] #grim-pip-dock { display: none !important; }
 
-      /* Màn hình Mèo PiP nổi có nút thu gọn sang mép màn hình (hoạt động trên mọi trình duyệt Android/iOS/PC) */
+      /* Màn hình Mèo PiP nổi có nút thu gọn sang mép & kéo lên/xuống tự do (hoạt động trên Android/iOS/PC) */
       #grim-pip-edge {
-        position: fixed !important; right: 10px !important; top: 50% !important; transform: translateY(-50%) !important;
+        position: fixed !important; right: 10px !important; top: 50%; transform: translateY(-50%) !important;
         z-index: 2147482410 !important;
         display: inline-flex !important; align-items: stretch !important;
         border-radius: 14px !important; overflow: hidden !important;
@@ -4393,17 +4394,26 @@
         border: 1.6px solid ${rgba(P.acc, 0.72)} !important;
         box-shadow: 0 8px 28px rgba(0, 0, 0, 0.48) !important;
         transition: right 0.22s ease, left 0.22s ease, border-radius 0.22s ease, opacity 0.2s ease !important;
-        touch-action: pan-y !important; user-select: none !important;
+        touch-action: none !important; user-select: none !important; cursor: ns-resize !important;
+      }
+      #grim-pip-edge.is-dragging {
+        transition: none !important; cursor: grabbing !important; opacity: 1 !important;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.62), 0 0 0 2px ${rgba(P.acc, 0.88)} !important;
       }
       #grim-pip-edge.is-left { right: auto !important; left: 10px !important; flex-direction: row-reverse !important; }
       #grim-pip-edge.is-tucked { right: 0 !important; border-right: none !important; border-radius: 12px 0 0 12px !important; opacity: 0.82 !important; }
       #grim-pip-edge.is-left.is-tucked { right: auto !important; left: 0 !important; border-right: 1.6px solid ${rgba(P.acc, 0.72)} !important; border-left: none !important; border-radius: 0 12px 12px 0 !important; }
       #grim-pip-edge.is-tucked .grim-pipe-body { display: none !important; }
       .grim-pipe-tab {
-        width: 24px !important; min-height: 54px !important; padding: 0 !important; border: none !important;
+        width: 24px !important; min-height: 54px !important; padding: 4px 0 !important; border: none !important;
         background: ${rgba(P.pri, P.dark ? 0.24 : 0.16)} !important; color: ${P.text} !important;
-        display: inline-flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 3px !important;
-        cursor: pointer !important; font-family: var(--font-code) !important; font-size: 13px !important; font-weight: 900 !important;
+        display: inline-flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 4px !important;
+        cursor: grab !important; touch-action: none !important;
+        font-family: var(--font-code) !important; font-size: 13px !important; font-weight: 900 !important; line-height: 1 !important;
+      }
+      .grim-pipe-tab::before, .grim-pipe-tab::after {
+        content: "" !important; display: block !important; width: 8px !important; height: 2px !important;
+        border-radius: 2px !important; background: currentColor !important; opacity: 0.42 !important; pointer-events: none !important;
       }
       .grim-pipe-tab:hover { background: ${rgba(P.pri, 0.36)} !important; color: ${P.acc} !important; }
       .grim-pipe-body { position: relative !important; display: flex !important; flex-direction: column !important; }
@@ -10856,6 +10866,28 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     updateHubTileStates();
   }
 
+  function getEdgePiPYBounds() {
+    const vh = window.innerHeight || 600;
+    const rectH = (pipEdgeEl && pipEdgeEl.isConnected)
+      ? (pipEdgeEl.getBoundingClientRect().height || (CFG.pipEdgeTucked ? 54 : 114))
+      : (CFG.pipEdgeTucked ? 54 : 114);
+    const halfH = Math.max(24, rectH / 2);
+    const minY = halfH + 10;
+    const maxY = Math.max(minY, vh - halfH - 10);
+    return { vh, minY, maxY };
+  }
+
+  function applyEdgePiPPositionY(centerPx = null) {
+    if (!pipEdgeEl || !pipEdgeEl.isConnected) return 0;
+    const { vh, minY, maxY } = getEdgePiPYBounds();
+    const rawY = (typeof centerPx === 'number' && Number.isFinite(centerPx))
+      ? centerPx
+      : (clamp(typeof CFG.pipEdgeY === 'number' ? CFG.pipEdgeY : 50, 5, 95) / 100) * vh;
+    const y = clamp(rawY, minY, maxY);
+    pipEdgeEl.style.setProperty('top', Math.round(y) + 'px', 'important');
+    return y;
+  }
+
   function openEdgePiP() {
     if (!document.body) return;
     primePiP();
@@ -10865,12 +10897,14 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       syncEdgePiPState();
       return;
     }
+    let suppressTabClick = false;
     pipEdgeCanvas = h('canvas', { className: 'grim-pipe-cv' });
     pipEdgeTabBtn = h('button', {
-      className: 'grim-pipe-tab', type: 'button', title: 'Thu gọn / Mở màn hình Mèo PiP sang mép màn hình',
+      className: 'grim-pipe-tab', type: 'button', title: 'Bấm: Thu gọn / Mở · Kéo lên/xuống: Di chuyển vị trí',
       on: {
         click: e => {
           e.preventDefault(); e.stopPropagation();
+          if (suppressTabClick) { suppressTabClick = false; return; }
           CFG.pipEdgeTucked = !CFG.pipEdgeTucked;
           saveCfg();
           syncEdgePiPState();
@@ -10880,13 +10914,14 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     const osBtn = h('button', {
       className: 'grim-pipe-abtn', type: 'button', title: 'Bật cửa sổ PiP hệ thống (chạy khi đổi app)', textContent: '↗',
       on: {
-        pointerdown: () => primePiP(),
+        pointerdown: e => { e.stopPropagation(); primePiP(); },
         click: e => { e.preventDefault(); e.stopPropagation(); toggleNativePiPOnly(); }
       }
     });
     const flipBtn = h('button', {
       className: 'grim-pipe-abtn', type: 'button', title: 'Chuyển sang mép trái / phải', textContent: '⇄',
       on: {
+        pointerdown: e => { e.stopPropagation(); },
         click: e => {
           e.preventDefault(); e.stopPropagation();
           CFG.pipEdgeSide = CFG.pipEdgeSide === 'left' ? 'right' : 'left';
@@ -10897,7 +10932,10 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     });
     const clsBtn = h('button', {
       className: 'grim-pipe-abtn', type: 'button', title: 'Đóng màn hình Mèo PiP', textContent: '×',
-      on: { click: e => { e.preventDefault(); e.stopPropagation(); closeEdgePiP(); } }
+      on: {
+        pointerdown: e => { e.stopPropagation(); },
+        click: e => { e.preventDefault(); e.stopPropagation(); closeEdgePiP(); }
+      }
     });
     pipEdgeEl = h('div', { id: 'grim-pip-edge', 'data-pico': '1' },
       pipEdgeTabBtn,
@@ -10906,17 +10944,76 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
         pipEdgeCanvas
       )
     );
-    let sx = 0;
-    pipEdgeEl.addEventListener('pointerdown', e => { sx = e.clientX; });
-    pipEdgeEl.addEventListener('pointerup', e => {
-      const dx = e.clientX - sx;
-      if (Math.abs(dx) > 36) {
+
+    let dragActive = false, dragPid = -1, dragMode = '', sx = 0, sy = 0, startCenterY = 0, curCenterY = 0;
+    const onDragMove = ev => {
+      if (!dragActive || (dragPid !== -1 && ev.pointerId !== dragPid)) return;
+      if (!pipEdgeEl || !pipEdgeEl.isConnected) { endDrag(ev, true); return; }
+      const dx = ev.clientX - sx;
+      const dy = ev.clientY - sy;
+      if (!dragMode) {
+        if (Math.abs(dy) >= 8 && Math.abs(dy) >= Math.abs(dx) * 1.1) {
+          dragMode = 'v';
+          pipEdgeEl.classList.add('is-dragging');
+        } else if (Math.abs(dx) >= 14 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+          dragMode = 'h';
+        }
+      }
+      if (dragMode === 'v') {
+        if (ev.cancelable) ev.preventDefault();
+        curCenterY = applyEdgePiPPositionY(startCenterY + dy);
+      }
+    };
+    const endDrag = (ev, cancelled = false) => {
+      if (!dragActive) return;
+      dragActive = false;
+      window.removeEventListener('pointermove', onDragMove);
+      window.removeEventListener('pointerup', onDragUp);
+      window.removeEventListener('pointercancel', onDragCancel);
+      if (pipEdgeEl) pipEdgeEl.classList.remove('is-dragging');
+      const dx = ev ? (ev.clientX - sx) : 0;
+      const dy = ev ? (ev.clientY - sy) : 0;
+      if (dragMode === 'v') {
+        const vh = window.innerHeight || 600;
+        const pct = clamp((curCenterY / vh) * 100, 5, 95);
+        CFG.pipEdgeY = Math.round(pct * 10) / 10;
+        saveCfg();
+        suppressTabClick = true;
+        setTimeout(() => { suppressTabClick = false; }, 160);
+      } else if (!cancelled && Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy)) {
         const swipeToEdge = CFG.pipEdgeSide === 'left' ? (dx < -36) : (dx > 36);
         CFG.pipEdgeTucked = swipeToEdge;
         saveCfg();
         syncEdgePiPState();
+        suppressTabClick = true;
+        setTimeout(() => { suppressTabClick = false; }, 160);
       }
+      dragMode = '';
+      dragPid = -1;
+    };
+    const onDragUp = ev => { if (dragPid === -1 || ev.pointerId === dragPid) endDrag(ev, false); };
+    const onDragCancel = ev => { if (dragPid === -1 || ev.pointerId === dragPid) endDrag(ev, true); };
+
+    pipEdgeEl.addEventListener('pointerdown', e => {
+      if (e.button && e.button > 0) return;
+      if (e.target && e.target.closest && e.target.closest('.grim-pipe-abtn')) return;
+      const r = pipEdgeEl.getBoundingClientRect();
+      dragActive = true;
+      dragPid = e.pointerId != null ? e.pointerId : -1;
+      dragMode = '';
+      sx = e.clientX;
+      sy = e.clientY;
+      startCenterY = r.top + r.height / 2;
+      curCenterY = startCenterY;
+      window.addEventListener('pointermove', onDragMove, { passive: false });
+      window.addEventListener('pointerup', onDragUp);
+      window.addEventListener('pointercancel', onDragCancel);
     });
+    // Chống cuộn trang khi kéo dọc thanh PiP trên iOS Safari
+    pipEdgeEl.addEventListener('touchmove', e => {
+      if (dragActive && dragMode === 'v' && e.cancelable) e.preventDefault();
+    }, { passive: false });
+
     document.body.append(pipEdgeEl);
     syncEdgePiPState();
     drawPiPFrame();
@@ -10927,7 +11024,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       drawPiPFrame();
     }, 480);
     updateHubTileStates();
-    showToast('🐾 Đã mở Mèo PiP! Bấm ‹ / › hoặc vuốt ngang để thu gọn sát mép.');
+    showToast('🐾 Đã mở Mèo PiP! Bấm ‹ / › hoặc vuốt ngang để thu gọn, kéo lên/xuống để đổi vị trí.');
   }
 
   function syncEdgePiPState() {
@@ -10939,6 +11036,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     if (pipEdgeTabBtn) {
       pipEdgeTabBtn.textContent = isL ? (tucked ? '›' : '‹') : (tucked ? '‹' : '›');
     }
+    applyEdgePiPPositionY();
   }
 
   function makePipMiniSvg() {
@@ -11551,12 +11649,15 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       fab.style.setProperty('left', fx + 'px', 'important');
       fab.style.setProperty('top', fy + 'px', 'important');
     }
-
+    if (typeof syncEdgePiPState === 'function' && isEdgePiPActive()) syncEdgePiPState();
   }
   function resetFloatingPositions() {
     const w = window.innerWidth || 800, hVal = Math.max(window.innerHeight || 600, _baseInnerH);
     CFG.fabX = CFG.fabSide === 'right' ? Math.max(8, w - 58) : 14;
     CFG.fabY = clamp(Math.round(hVal * 0.42), 70, Math.max(70, hVal - 110));
+    CFG.pipEdgeY = 50;
+    CFG.pipEdgeSide = 'right';
+    CFG.pipEdgeTucked = false;
     saveCfg();
     document.documentElement.setAttribute('data-grim-kb', '0');
     clampFloatingPositions();
