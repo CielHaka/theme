@@ -2,10 +2,10 @@
 // @name         🎨 Cat Painting (Trang Trí & Đọc Truyện · 4-in-1)
 // @author       @Mèo-xù
 // @namespace    https://github.com/CielHaka/theme
-// @version      1.4.0
+// @version      1.4.1
 // @updateURL    https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
 // @downloadURL  https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
-// @description  Cat Painting v1.4.0 — Bản Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 10 theme + Simple chọn viền/không viền · Y2K Old Tech · Dreamcore), Xem trước trực quan dạng giao diện thật, Thu gọn thanh trên dạng nổi, Giảm khoảng cách khung chat, Nút Giữ phiên (PiP) thu gọn góc trái, Nút tròn xuống tin cuối, Đổi phản hồi cũ <1/3> cùng hàng Good/Bad, Ẩn câu quảng cáo Google AI, Thu gọn ô nhập 1 dòng, Hộp thư cập nhật, Đọc Truyện, Gọn luồng, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
+// @description  Cat Painting v1.4.1 — Bản Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 10 theme + Simple chọn viền/không viền · Y2K Old Tech · Dreamcore), Xem trước trực quan dạng giao diện thật, Thu gọn thanh trên dạng nổi, Giảm khoảng cách khung chat, Nút Giữ phiên (PiP) thu gọn góc trái, Nút tròn xuống tin cuối, Đổi phản hồi cũ <1/3> cùng hàng Good/Bad, Ẩn câu quảng cáo Google AI, Thu gọn ô nhập 1 dòng, Hộp thư cập nhật, Đọc Truyện, Gọn luồng, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
 // @match        https://aistudio.google.com/*
 // @run-at       document-idle
 // @noframes
@@ -30,7 +30,7 @@
   const LS_CFG = 'grimoireVN_cfg_v20';
   const LS_AV = 'picoY2K_av_v20';
   const LS_BG = 'grimoireVN_bg_v10';
-  const APP_VER = '1.4.0';
+  const APP_VER = '1.4.1';
   const GRIM_AUTHOR = '@Mèo-xù';
   const THEME_ID = 'cat_painting';
   const GH_BASE = 'https://raw.githubusercontent.com/CielHaka/theme/main/';
@@ -933,7 +933,7 @@
     splitModeColors: true, modeColors: { light: null, dark: null },
     compColors: {
       pageBg: '', topbarBg: '', userBg: '', aiBg: '', promptBg: '', runBg: '',
-      bqBg: '', codeBg: '', inlineCode: '', text: '', border: '', heading: '', icon: ''
+      bqBg: '', codeBg: '', inlineCode: '', text: '', border: '', heading: '', icon: '', shadowCol: ''
     },
     customPlaceholders: {},
     inputTemplates: [],
@@ -2700,6 +2700,10 @@
         background: ${T.sideGlassBg} !important; background-color: ${T.sideGlassBg} !important;
         -webkit-backdrop-filter: blur(${T.sideBlurPx}px) saturate(135%) !important; backdrop-filter: blur(${T.sideBlurPx}px) saturate(135%) !important;
         border-color: ${T.sideBdr} !important; box-shadow: 0 8px 28px rgba(0,0,0,0.45) !important;
+        z-index: 60 !important;
+      }
+      .mat-drawer-backdrop, .mat-drawer-backdrop.mat-drawer-shown {
+        z-index: 55 !important;
       }
       ms-run-settings > div, ms-right-side-panel > div, [data-pico-pc="leftnav"] > div, [data-pico-pc="rightpanel"] > div {
         background: transparent !important; background-color: transparent !important;
@@ -4337,8 +4341,8 @@
         position: relative !important;
       }
       html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-grim-topbar-host="1"]:not([data-pico-pc="topbar"]) {
-        position: absolute !important; top: 0 !important; left: 0 !important; right: 0 !important; z-index: 48 !important;
-        display: block !important; width: 100% !important; height: auto !important; min-height: 0 !important;
+        position: absolute !important; top: 0 !important; left: var(--grim-top-left, 0px) !important; right: auto !important; z-index: 18 !important;
+        display: block !important; width: var(--grim-top-width, 100%) !important; max-width: 100% !important; height: auto !important; min-height: 0 !important;
         background: transparent !important; background-color: transparent !important; background-image: none !important;
         border: none !important; box-shadow: none !important;
         backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
@@ -4360,7 +4364,7 @@
         padding-top: var(--grim-chat-pad-top, 52px) !important;
       }
       html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-pico-pc="topbar"] {
-        position: relative !important; top: auto !important; z-index: 48 !important;
+        position: relative !important; top: auto !important; z-index: 18 !important;
         width: calc(100% - 14px) !important; max-width: min(860px, calc(100% - 14px)) !important;
         margin: 0 auto !important; padding: 0 10px !important;
         min-height: 38px !important; height: 38px !important;
@@ -4374,7 +4378,8 @@
         pointer-events: auto !important; overflow: hidden !important;
       }
       html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-grim-topbar-host="1"][data-pico-pc="topbar"] {
-        position: absolute !important; top: 6px !important; left: 50% !important; right: auto !important;
+        position: absolute !important; top: 6px !important; left: calc(var(--grim-top-left, 0px) + (var(--grim-top-width, 100%) / 2)) !important; right: auto !important;
+        width: calc(var(--grim-top-width, 100%) - 14px) !important; max-width: min(860px, calc(var(--grim-top-width, 100%) - 14px)) !important;
         transform: translateX(-50%) !important; margin: 0 !important;
       }
       html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-grim-topbar-host="1"] [data-pico-pc="topbar"] {
@@ -4403,7 +4408,16 @@
       html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) #grim-top-launch {
         width: 28px !important; height: 28px !important; min-width: 28px !important; border-radius: 50% !important;
       }
-      /* Ẩn tiêu đề khi data-grim-top-title="0"; khi data-grim-top-title="1" giữ hiện gọn có cắt ellipsis chống rớt nút */
+      /* Luôn ẩn avatar và bộ đếm token gốc trùng lặp trong thanh trên nổi gọn (đã có pill #grim-top-tok-pill) */
+      html[data-grim-compact-topbar="1"] [data-pico-pc="topbar"] .grim-top-av,
+      html[data-grim-compact-topbar="1"] [data-pico-pc="topbar"] .grim-top-cast.is-av-only,
+      html[data-grim-compact-topbar="1"] [data-pico-pc="topbar"] [data-grim-nat-tok="1"],
+      html[data-grim-compact-topbar="1"] [data-pico-pc="topbar"] ms-token-count,
+      html[data-grim-compact-topbar="1"] [data-pico-pc="topbar"] [class*="token-count" i]:not(#grim-top-tok-pill),
+      html[data-grim-compact-topbar="1"] [data-pico-pc="topbar"] [class*="tokenCount" i]:not(#grim-top-tok-pill) {
+        display: none !important;
+      }
+      /* Ẩn tiêu đề khi data-grim-top-title="0"; khi data-grim-top-title="1" chỉ hiện đúng 1 dòng tên gọn gàng */
       html[data-grim-compact-topbar="1"]:not([data-grim-top-title="1"]) [data-pico-pc="topbar"] .grim-top-cast,
       html[data-grim-compact-topbar="1"]:not([data-grim-top-title="1"]) [data-pico-pc="topbar"] h1,
       html[data-grim-compact-topbar="1"]:not([data-grim-top-title="1"]) [data-pico-pc="topbar"] .prompt-title-container,
@@ -4411,14 +4425,20 @@
       html[data-grim-compact-topbar="1"]:not([data-grim-top-title="1"]) [data-pico-pc="topbar"] [class*="title" i]:not(#grim-top-tok-pill):not(#grim-top-title-btn) {
         display: none !important;
       }
-      html[data-grim-compact-topbar="1"][data-grim-top-title="1"] [data-pico-pc="topbar"] h1,
       html[data-grim-compact-topbar="1"][data-grim-top-title="1"] [data-pico-pc="topbar"] .prompt-title-container,
-      html[data-grim-compact-topbar="1"][data-grim-top-title="1"] [data-pico-pc="topbar"] .toolbar-title-input,
       html[data-grim-compact-topbar="1"][data-grim-top-title="1"] [data-pico-pc="topbar"] [class*="title" i]:not(#grim-top-tok-pill):not(#grim-top-title-btn),
       html[data-grim-compact-topbar="1"][data-grim-top-title="1"] [data-pico-pc="topbar"] .grim-top-cast {
-        min-width: 0 !important; max-width: min(280px, 38vw) !important;
+        display: inline-flex !important; flex-direction: row !important; align-items: center !important;
+        min-width: 0 !important; max-width: min(280px, 40vw) !important; margin: 0 2px !important; gap: 0 !important;
         overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important;
-        font-size: 12.5px !important; flex: 0 1 auto !important;
+        font-size: 12.5px !important; line-height: 1.2 !important; flex: 0 1 auto !important;
+      }
+      html[data-grim-compact-topbar="1"][data-grim-top-title="1"] [data-pico-pc="topbar"] h1,
+      html[data-grim-compact-topbar="1"][data-grim-top-title="1"] [data-pico-pc="topbar"] .toolbar-title-input,
+      html[data-grim-compact-topbar="1"][data-grim-top-title="1"] [data-pico-pc="topbar"] .grim-top-name {
+        display: block !important; min-width: 0 !important; max-width: 100% !important;
+        overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important;
+        font-size: 12.5px !important; line-height: 1.2 !important; margin: 0 !important;
       }
       #grim-top-tok-pill {
         display: none !important; align-items: center !important; justify-content: center !important;
@@ -4738,8 +4758,8 @@
       }
       html[data-grim-compact-prompt="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) footer,
       html[data-grim-compact-prompt="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-grim-prompt-host="1"]:not(.prompt-box-container) {
-        position: absolute !important; bottom: 0 !important; left: 0 !important; right: 0 !important; z-index: 44 !important;
-        display: block !important; width: 100% !important; height: auto !important; min-height: 0 !important;
+        position: absolute !important; bottom: 0 !important; left: var(--grim-prompt-left, 0px) !important; right: auto !important; z-index: 16 !important;
+        display: block !important; width: var(--grim-prompt-width, 100%) !important; max-width: 100% !important; height: auto !important; min-height: 0 !important;
         background: transparent !important; background-color: transparent !important; background-image: none !important;
         border: none !important; box-shadow: none !important;
         backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
@@ -4766,7 +4786,7 @@
       html[data-grim-compact-prompt="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) .prompt-box-container,
       html[data-grim-compact-prompt="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) ms-prompt-input:not(:has(.prompt-box-container)),
       html[data-grim-compact-prompt="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) .prompt-input-wrapper:not(:has(.prompt-box-container)) {
-        position: relative !important; z-index: 44 !important;
+        position: relative !important; z-index: 16 !important;
         width: calc(100% - 14px) !important; max-width: min(860px, calc(100% - 14px)) !important;
         margin: 0 auto !important; padding: 4px 6px 4px 8px !important;
         min-height: 44px !important; height: auto !important; box-sizing: border-box !important;
@@ -4786,7 +4806,9 @@
       }
       html[data-grim-compact-prompt="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-grim-prompt-host="1"].prompt-box-container {
         position: absolute !important; bottom: calc(6px + env(safe-area-inset-bottom, 0px)) !important;
-        left: 50% !important; right: auto !important; transform: translateX(-50%) !important; margin: 0 !important;
+        left: calc(var(--grim-prompt-left, 0px) + (var(--grim-prompt-width, 100%) / 2)) !important; right: auto !important;
+        width: calc(var(--grim-prompt-width, 100%) - 14px) !important; max-width: min(860px, calc(var(--grim-prompt-width, 100%) - 14px)) !important;
+        transform: translateX(-50%) !important; margin: 0 !important;
       }
       html[data-grim-compact-prompt="1"] .prompt-box-container::before,
       html[data-grim-compact-prompt="1"] .prompt-box-container::after,
@@ -5237,6 +5259,25 @@
         if (cc.border) rules.push(`ms-chat-turn blockquote, ms-code-block, .code-block:not(ms-code-block .code-block), .prompt-box-container, html[data-grim-compact-topbar="1"] [data-pico-pc="topbar"] { border-color: ${cc.border} !important; } :root { --grim-md-bd: ${cc.border}; }`);
         if (cc.heading) rules.push(`ms-chat-turn h1, ms-chat-turn h2, ms-chat-turn h3, ms-chat-turn h4, [data-pico-pc="topbar"] h1, .grim-top-name { color: ${cc.heading} !important; }`);
         if (cc.icon) rules.push(`[data-pico-pc="topbar"] mat-icon, .prompt-box-container mat-icon, ms-chat-turn .actions-container mat-icon, #grim-top-launch, #grim-prompt-compact-btn { color: ${cc.icon} !important; }`);
+        if (cc.shadowCol && CFG.skin !== 'grimoire') {
+          let turnSh = '', boxSh = '';
+          if (CFG.skin === 'cat' && CFG.cat.shadowed) {
+            const isSim = CFG.cat.theme === 'simple';
+            const isPx = CFG.cat.artStyle === 'pixel';
+            turnSh = isSim ? `0 4px 16px ${rgba(cc.shadowCol, 0.42)}` : (isPx ? `3px 4px 0px ${cc.shadowCol}, 0 6px 14px ${rgba(cc.shadowCol, 0.35)}` : `0 8px 24px ${rgba(cc.shadowCol, 0.42)}`);
+            boxSh = isSim ? `0 3px 14px ${rgba(cc.shadowCol, 0.38)}` : (isPx ? `3px 3px 0px ${cc.shadowCol}` : `0 6px 18px ${rgba(cc.shadowCol, 0.38)}`);
+          } else if (CFG.skin === 'y2k' && CFG.y2k.shadowed) {
+            turnSh = `inset 1.5px 1.5px 0px rgba(255,255,255,0.38), 4px 4px 0px ${cc.shadowCol}`;
+            boxSh = `3px 3px 0px ${cc.shadowCol}`;
+          } else if (CFG.skin === 'dreamcore') {
+            turnSh = CFG.dreamcore.asymmetric ? `5px 5px 0px ${cc.shadowCol}` : `0 6px 22px ${rgba(cc.shadowCol, 0.45)}`;
+            boxSh = CFG.dreamcore.asymmetric ? `3px 3px 0px ${cc.shadowCol}` : `0 4px 16px ${rgba(cc.shadowCol, 0.42)}`;
+          }
+          if (turnSh) {
+            rules.push(`ms-chat-turn:not(.pico-thought-only), ms-chat-turn.pico-user, .prompt-box-container, ms-prompt-input:not(:has(.prompt-box-container)), .prompt-input-wrapper:not(:has(.prompt-box-container)) { box-shadow: ${turnSh} !important; }`);
+            rules.push(`ms-chat-turn blockquote, ms-cmark-node blockquote, ms-code-block, .code-block:not(ms-code-block .code-block) { box-shadow: ${boxSh} !important; }`);
+          }
+        }
         return rules.join('\n      ');
       })()}
 
@@ -8250,11 +8291,23 @@
     return s;
   }
 
+  let _chatBoundsRo = null;
+  let _chatBoundsEl = null;
   function syncTopbarMetrics() {
     const de = document.documentElement;
     if (!de || GRIM_PAUSED || CFG.zenMode) return;
     const topEl = document.querySelector('[data-pico-pc="topbar"]') || findTopbarScope();
-    const sc = document.querySelector('ms-autoscroll-container');
+    const sc = document.querySelector('ms-autoscroll-container') || document.querySelector('section.chunk-editor-main, ms-chat-session-view');
+    if (sc && sc !== _chatBoundsEl && typeof ResizeObserver === 'function') {
+      try {
+        if (_chatBoundsRo) _chatBoundsRo.disconnect();
+        _chatBoundsEl = sc;
+        _chatBoundsRo = new ResizeObserver(() => {
+          GrimSched.schedule('topMetricsRo', syncTopbarMetrics, { delay: 40 });
+        });
+        _chatBoundsRo.observe(sc);
+      } catch (e) {}
+    }
     let actTop = 10;
     let chatPadTop = 52;
     if (topEl && topEl.isConnected) {
@@ -8270,6 +8323,32 @@
     }
     de.style.setProperty('--grim-action-top', actTop + 'px');
     de.style.setProperty('--grim-chat-pad-top', chatPadTop + 'px');
+
+    // Căn chiều ngang thanh trên nổi & ô nhập nổi nằm gọn trong vùng chat trung tâm (tránh đè 2 thanh bên trên PC)
+    const applyHostHoriz = (hostEl, varLeft, varWidth) => {
+      if (!hostEl || !hostEl.parentElement || !sc || !sc.isConnected) {
+        de.style.removeProperty(varLeft);
+        de.style.removeProperty(varWidth);
+        return;
+      }
+      const pr = hostEl.parentElement.getBoundingClientRect();
+      const sr = sc.getBoundingClientRect();
+      if (pr.width > 120 && sr.width > 160 && sr.width < pr.width - 8) {
+        const relL = Math.max(0, Math.round(sr.left - pr.left));
+        const relW = Math.min(Math.round(pr.width - relL), Math.round(sr.width));
+        de.style.setProperty(varLeft, relL + 'px');
+        de.style.setProperty(varWidth, relW + 'px');
+      } else {
+        de.style.setProperty(varLeft, '0px');
+        de.style.setProperty(varWidth, '100%');
+      }
+    };
+    const topHost = document.querySelector('[data-grim-topbar-host="1"]');
+    const promptHost = document.querySelector('[data-grim-prompt-host="1"]') || (CFG.compactPrompt ? document.querySelector('footer') : null);
+    if (CFG.compactTopbar && topHost) applyHostHoriz(topHost, '--grim-top-left', '--grim-top-width');
+    else { de.style.removeProperty('--grim-top-left'); de.style.removeProperty('--grim-top-width'); }
+    if (CFG.compactPrompt && promptHost) applyHostHoriz(promptHost, '--grim-prompt-left', '--grim-prompt-width');
+    else { de.style.removeProperty('--grim-prompt-left'); de.style.removeProperty('--grim-prompt-width'); }
   }
 
   function updateTopbarCast(P, svg, names, avs) {
@@ -8502,37 +8581,59 @@
   }
 
   let _compactTaRo = null;
-  function autosizeCompactTextarea(ta) {
-    if (!ta || !ta.isConnected) return;
+  let _compactTaBusy = false;
+  function autosizeCompactTextarea(ta, forceMeasure = false) {
+    if (!ta || !ta.isConnected || _compactTaBusy) return;
     const promptRoot = ta.closest('.prompt-box-container, ms-prompt-input, .prompt-input-wrapper, ms-prompt-box');
     const lca = ta.closest('[data-grim-p-lca="1"]');
     if (!CFG.compactPrompt || GRIM_PAUSED || CFG.zenMode) {
       ta.style.removeProperty('height');
       ta.removeAttribute('data-grim-p-scroll');
+      ta._grimLastVal = null;
+      ta._grimLastW = 0;
+      ta._grimLastH = 0;
       if (promptRoot) promptRoot.removeAttribute('data-grim-p-multi');
       if (lca) lca.removeAttribute('data-grim-p-multi');
       return;
     }
-    const minH = IS_IOS ? 36 : 34;
-    const maxH = 124; // ~5 dòng văn bản
-    const prevH = ta.style.height;
-    ta.style.setProperty('height', minH + 'px', 'important');
-    const sh = ta.scrollHeight || minH;
-    const targetH = clamp(Math.ceil(sh), minH, maxH);
-    const isMulti = targetH > (minH + 8);
-    const needScroll = sh > (maxH + 2);
-    if (prevH !== targetH + 'px') ta.style.setProperty('height', targetH + 'px', 'important');
-    if (needScroll) ta.setAttribute('data-grim-p-scroll', '1');
-    else ta.removeAttribute('data-grim-p-scroll');
-    if (promptRoot) {
-      if (isMulti) promptRoot.setAttribute('data-grim-p-multi', '1');
-      else promptRoot.removeAttribute('data-grim-p-multi');
-      const prH = Math.ceil(promptRoot.getBoundingClientRect().height || (targetH + 14));
-      document.documentElement.style.setProperty('--grim-prompt-pad-bot', (prH + 26) + 'px');
+    const curVal = ta.tagName === 'TEXTAREA' ? ta.value : (ta.textContent || '');
+    const curW = Math.round(ta.clientWidth || 0);
+    // Nếu nội dung và chiều rộng KHÔNG đổi và độ cao vẫn đang giữ đúng -> bỏ qua để tuyệt đối không giật lên xuống!
+    if (!forceMeasure && curVal === ta._grimLastVal && Math.abs(curW - (ta._grimLastW || 0)) < 2 && ta._grimLastH > 0) {
+      if (ta.style.height !== ta._grimLastH + 'px') {
+        ta.style.setProperty('height', ta._grimLastH + 'px', 'important');
+      }
+      return;
     }
-    if (lca) {
-      if (isMulti) lca.setAttribute('data-grim-p-multi', '1');
-      else lca.removeAttribute('data-grim-p-multi');
+    _compactTaBusy = true;
+    try {
+      const minH = IS_IOS ? 36 : 34;
+      const maxH = 124; // ~5 dòng văn bản
+      // Đo chính xác scrollHeight một lần rồi khóa thẳng độ cao targetH (luôn set lại vô điều kiện!)
+      ta.style.setProperty('height', minH + 'px', 'important');
+      const sh = curVal ? (ta.scrollHeight || minH) : minH;
+      const targetH = clamp(Math.ceil(sh), minH, maxH);
+      ta.style.setProperty('height', targetH + 'px', 'important');
+      ta._grimLastVal = curVal;
+      ta._grimLastW = curW;
+      ta._grimLastH = targetH;
+
+      const isMulti = targetH > (minH + 8);
+      const needScroll = sh > (maxH + 2);
+      if (needScroll) ta.setAttribute('data-grim-p-scroll', '1');
+      else ta.removeAttribute('data-grim-p-scroll');
+      if (promptRoot) {
+        if (isMulti) promptRoot.setAttribute('data-grim-p-multi', '1');
+        else promptRoot.removeAttribute('data-grim-p-multi');
+        const prH = Math.ceil(promptRoot.getBoundingClientRect().height || (targetH + 14));
+        document.documentElement.style.setProperty('--grim-prompt-pad-bot', (prH + 26) + 'px');
+      }
+      if (lca) {
+        if (isMulti) lca.setAttribute('data-grim-p-multi', '1');
+        else lca.removeAttribute('data-grim-p-multi');
+      }
+    } finally {
+      _compactTaBusy = false;
     }
   }
 
@@ -8544,18 +8645,27 @@
         const fs = parseFloat(window.getComputedStyle(ta).fontSize) || 0;
         if (fs > 0 && fs < 16) ta.style.setProperty('font-size', '16px', 'important');
       }
-      autosizeCompactTextarea(ta);
+      autosizeCompactTextarea(ta, false);
     };
     ta.addEventListener('input', run, { passive: true });
     ta.addEventListener('change', run, { passive: true });
-    ta.addEventListener('focus', () => { run(); setTimeout(run, 60); }, { passive: true });
+    ta.addEventListener('paste', () => setTimeout(run, 16), { passive: true });
+    ta.addEventListener('cut', () => setTimeout(run, 16), { passive: true });
+    ta.addEventListener('focus', run, { passive: true });
+    // Chỉ lắng nghe khi CHIỀU RỘNG thay đổi (xoay màn hình / mở đóng sidebar), bỏ qua thay đổi chiều cao để không bao giờ lặp vô tận!
     try {
       if (typeof ResizeObserver === 'function') {
         if (_compactTaRo) _compactTaRo.disconnect();
+        let lastObsW = Math.round(ta.clientWidth || 0);
         _compactTaRo = new ResizeObserver(() => {
-          if (CFG.compactPrompt && ta.isConnected) autosizeCompactTextarea(ta);
+          if (!CFG.compactPrompt || !ta.isConnected || _compactTaBusy) return;
+          const nw = Math.round(ta.clientWidth || 0);
+          if (nw > 0 && Math.abs(nw - lastObsW) >= 4) {
+            lastObsW = nw;
+            autosizeCompactTextarea(ta, true);
+          }
         });
-        if (promptRoot) _compactTaRo.observe(promptRoot);
+        _compactTaRo.observe(ta);
       }
     } catch (e) {}
   }
@@ -8572,7 +8682,7 @@
         pHost = promptRoot.closest('ms-chat-dock, .bottom-container, .prompt-input-wrapper-container, ms-prompt-box') || promptRoot;
         let p = pHost.parentElement;
         for (let k = 0; k < 4 && p && p !== document.body; k++, p = p.parentElement) {
-          if (p.querySelector('ms-autoscroll-container, ms-chat-turn, ms-playground-toolbar')) break;
+          if (p.querySelector('ms-autoscroll-container, ms-chat-turn, ms-playground-toolbar, ms-navbar, mat-sidenav, ms-right-side-panel, ms-run-settings')) break;
           const pr = p.getBoundingClientRect();
           if (pr.height > 0 && pr.height <= 180) pHost = p;
         }
@@ -11435,7 +11545,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       host = top;
       let p = top.parentElement;
       for (let k = 0; k < 3 && p && p !== document.body; k++, p = p.parentElement) {
-        if (p.querySelector('ms-autoscroll-container, ms-chat-turn, ms-prompt-box')) break;
+        if (p.querySelector('ms-autoscroll-container, ms-chat-turn, ms-prompt-box, ms-navbar, mat-sidenav, ms-right-side-panel, ms-run-settings')) break;
         const pr = p.getBoundingClientRect();
         if (pr.height > 0 && pr.height <= 112 && pr.top <= 48) host = p;
       }
@@ -11493,6 +11603,17 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     if (pill.parentElement && (tBtn.parentElement !== pill.parentElement || tBtn.previousElementSibling !== pill)) {
       pill.insertAdjacentElement('afterend', tBtn);
     }
+    // Ẩn dòng đếm token gốc trùng lặp bên trong thanh trên gọn (VD: "44.446 tokens" bên dưới tên)
+    top.querySelectorAll('span, div, p, small').forEach(el => {
+      if (el.id === 'grim-top-tok-pill' || el.id === 'grim-top-title-btn' || el.closest('#grim-top-tok-pill, #grim-top-title-btn, #grim-top-launch, button')) return;
+      if (el.children.length > 1) return;
+      const t = (el.textContent || '').trim();
+      if (/^[\d.,]+\s*(?:tokens?|\/\s*[\d.,]+(?:\s*tokens?)?)$/i.test(t)) {
+        el.setAttribute('data-grim-nat-tok', '1');
+      } else if (el.getAttribute('data-grim-nat-tok') === '1') {
+        el.removeAttribute('data-grim-nat-tok');
+      }
+    });
   }
 
   function syncTopbarAndCleanerAttrs() {
@@ -12879,7 +13000,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     },
     getTurnAvatarOn: () => !!CFG.dreamcore.showTurnAvatar,
     toggleTurnAvatar: () => { CFG.dreamcore.showTurnAvatar = !CFG.dreamcore.showTurnAvatar; },
-    renderTab1: ({ P, bookPage, bookLine, makeStepperRow, renderPage, buildRealPreviewCard, jumpToSetting }) => {
+    renderTab1: ({ P, bookPage, bookLine, makeStepperRow, renderPage, buildRealPreviewCard, buildFrameColorsSection, jumpToSetting }) => {
       const B = P.br || DREAMCORE_BRANCHES.lab;
       bookPage = bookPage || P.bgCard;
       bookLine = bookLine || rgba(P.border, 0.58);
@@ -12983,6 +13104,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
         CFG.dreamcore.customAlert = dark
           ? hslToHex(alertH, 76 + Math.floor(Math.random() * 20), 56 + Math.floor(Math.random() * 14))
           : hslToHex(alertH, 72 + Math.floor(Math.random() * 20), 42 + Math.floor(Math.random() * 12));
+        ['pageBg', 'userBg', 'aiBg', 'border', 'shadowCol'].forEach(k => { CFG.compColors[k] = ''; });
         saveCurrentModeColorOverride();
         saveCfg(); refreshAll(); renderPage();
         showToast('🎲 Đã phối ngẫu nhiên 3 màu Dreamcore!');
@@ -13019,7 +13141,8 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
           mkDcColBox('Màu nền', CFG.dreamcore.customBg || P.bgMain, v => { CFG.dreamcore.customBg = v; }),
           mkDcColBox('Màu chính', CFG.dreamcore.customPri || P.pri, v => { CFG.dreamcore.customPri = v; }),
           mkDcColBox('Cảnh báo', CFG.dreamcore.customAlert || P.alert, v => { CFG.dreamcore.customAlert = v; })
-        )
+        ),
+        buildFrameColorsSection ? buildFrameColorsSection(P, bookPage, bookLine, ['shadowCol', 'userBg', 'aiBg', 'topbarBg', 'promptBg', 'runBg', 'bqBg', 'codeBg', 'border', 'icon'], 'Màu từng khung & Đổ bóng:') : null
       );
 
       const bgCard = h('div', { className: 'grim-card', id: 'grim-sec-bg' },
@@ -13227,22 +13350,77 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     }
 
 
-    // === v1.4.0: BỘ CHỌN MÀU THEO THÀNH PHẦN (13 VỊ TRÍ · DÙNG CHUNG CHO PREVIEW 1 CHẠM & TAB CHỮ/MÀU) ===
+    // === v1.4.1: TÁCH RÕ MÀU KHUNG (TAB GIAO DIỆN + MÀU ĐỔ BÓNG) & MÀU CHỮ (TAB CHỮ & MÀU) ===
     const COMP_COLOR_DEFS = [
-      { key: 'pageBg',     name: 'Nền trang',          sub: 'Nền chính phía sau khung chat',       getDef: P => P.bgMain, mode: 'bg' },
-      { key: 'topbarBg',   name: 'Thanh Playground',   sub: 'Thanh tiêu đề phía trên',             getDef: P => P.bgPanel, mode: 'bg' },
-      { key: 'userBg',     name: 'Khung tin User',     sub: 'Nền lượt tin nhắn của bạn',           getDef: P => P.bgUser || P.bgCard, mode: 'bg' },
-      { key: 'aiBg',       name: 'Khung phản hồi AI',  sub: 'Nền lượt phản hồi của Model',         getDef: P => P.bgCard, mode: 'bg' },
-      { key: 'promptBg',   name: 'Ô nhập Prompt',      sub: 'Khung soạn tin phía dưới',            getDef: P => P.bgCard, mode: 'bg' },
-      { key: 'runBg',      name: 'Nút Run / Gửi',      sub: 'Màu nền nút gửi phản hồi',            getDef: P => P.pri, mode: 'bg' },
-      { key: 'bqBg',       name: 'Blockquote (>)',     sub: 'Nền khung trích dẫn',                 getDef: P => P.bgPanel, mode: 'bg' },
-      { key: 'codeBg',     name: 'Khối Code',          sub: 'Nền khung mã Markdown',               getDef: P => P.bgPanel, mode: 'bg' },
-      { key: 'inlineCode', name: 'Inline `code`',      sub: 'Chữ & viền mã nội dòng',              getDef: P => P.codeCol, mode: 'code', syncKey: 'customCode' },
-      { key: 'text',       name: 'Màu chữ chính',      sub: 'Nội dung đoạn văn bản',               getDef: P => P.text, mode: 'text', syncKey: 'customText' },
-      { key: 'border',     name: 'Màu viền khung',     sub: 'Viền khung chat, code, prompt',       getDef: P => P.mdBorder || P.border, mode: 'border', syncKey: 'customMdBorder' },
-      { key: 'heading',    name: 'Màu tiêu đề',        sub: 'Tiêu đề H1–H4 & tên nhân vật',        getDef: P => P.boldCol, mode: 'text' },
-      { key: 'icon',       name: 'Màu biểu tượng',     sub: 'Icon trên thanh trên, ô nhập, nút',   getDef: P => P.acc, mode: 'text' }
+      { key: 'pageBg',     name: 'Nền trang',          sub: 'Nền chính phía sau khung chat',       getDef: P => P.bgMain, mode: 'bg', group: 'frame' },
+      { key: 'topbarBg',   name: 'Thanh Playground',   sub: 'Thanh tiêu đề phía trên',             getDef: P => P.bgPanel, mode: 'bg', group: 'frame' },
+      { key: 'userBg',     name: 'Khung tin User',     sub: 'Nền lượt tin nhắn của bạn',           getDef: P => P.bgUser || P.bgCard, mode: 'bg', group: 'frame' },
+      { key: 'aiBg',       name: 'Khung phản hồi AI',  sub: 'Nền lượt phản hồi của Model',         getDef: P => P.bgCard, mode: 'bg', group: 'frame' },
+      { key: 'promptBg',   name: 'Ô nhập Prompt',      sub: 'Khung soạn tin phía dưới',            getDef: P => P.bgCard, mode: 'bg', group: 'frame' },
+      { key: 'runBg',      name: 'Nút Run / Gửi',      sub: 'Màu nền nút gửi phản hồi',            getDef: P => P.pri, mode: 'bg', group: 'frame' },
+      { key: 'bqBg',       name: 'Blockquote (>)',     sub: 'Nền khung trích dẫn',                 getDef: P => P.bgPanel, mode: 'bg', group: 'frame' },
+      { key: 'codeBg',     name: 'Khối Code',          sub: 'Nền khung mã Markdown',               getDef: P => P.bgPanel, mode: 'bg', group: 'frame' },
+      { key: 'shadowCol',  name: 'Màu đổ bóng',        sub: 'Bóng phía sau khung chat, code, ô nhập', getDef: P => (P.dark ? '#000000' : P.pri), mode: 'bg', group: 'frame' },
+      { key: 'border',     name: 'Màu viền khung',     sub: 'Viền khung chat, code, prompt',       getDef: P => P.mdBorder || P.border, mode: 'border', syncKey: 'customMdBorder', group: 'frame' },
+      { key: 'icon',       name: 'Màu biểu tượng',     sub: 'Icon trên thanh trên, ô nhập, nút',   getDef: P => P.acc, mode: 'text', group: 'frame' },
+      { key: 'inlineCode', name: 'Inline `code`',      sub: 'Chữ & viền mã nội dòng',              getDef: P => P.codeCol, mode: 'code', syncKey: 'customCode', group: 'text' },
+      { key: 'text',       name: 'Màu chữ chính',      sub: 'Nội dung đoạn văn bản',               getDef: P => P.text, mode: 'text', syncKey: 'customText', group: 'text' },
+      { key: 'heading',    name: 'Màu tiêu đề',        sub: 'Tiêu đề H1–H4 & tên nhân vật',        getDef: P => P.boldCol, mode: 'text', group: 'text' }
     ];
+
+    function buildFrameColorsSection(P, bookPage, bookLine, keys, titleTxt = '🎨 Tinh chỉnh màu từng thành phần khung:') {
+      const defs = keys.map(k => COMP_COLOR_DEFS.find(d => d.key === k)).filter(Boolean);
+      if (!defs.length) return null;
+      return h('div', { style: `margin-top:8px;padding-top:8px;border-top:1.5px dashed ${bookLine};` },
+        h('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;' },
+          h('span', { style: 'font-size:10px;font-weight:900;opacity:0.86;' }, titleTxt),
+          h('button', {
+            className: 'grim-btn', type: 'button', style: 'padding:2px 7px;font-size:9.5px;', textContent: '↺ Reset khung',
+            on: {
+              click: () => {
+                keys.forEach(k => {
+                  CFG.compColors[k] = '';
+                  const d = COMP_COLOR_DEFS.find(x => x.key === k);
+                  if (d && d.syncKey) CFG[d.syncKey] = '';
+                });
+                saveCfg(); refreshAll(); renderPage();
+                showToast('✓ Đã khôi phục màu khung về mặc định.');
+              }
+            }
+          })
+        ),
+        h('div', { className: 'grim-comp-list' },
+          ...defs.map(def => {
+            const customVal = (CFG.compColors && CFG.compColors[def.key]) || (def.syncKey && CFG[def.syncKey]) || '';
+            const activeCol = (customVal || def.getDef(P) || '#8B7EC8').toUpperCase();
+            return h('div', { className: 'grim-comp-row' + (customVal ? ' is-custom' : ''), id: 'grim-comp-' + def.key },
+              h('button', {
+                className: 'grim-comp-main', type: 'button',
+                on: { click: () => openComponentColorPicker(def.key) }
+              },
+                h('span', { className: 'grim-comp-sw', style: `background:${activeCol} !important;` }),
+                h('span', { className: 'grim-comp-info' },
+                  h('span', { className: 'grim-comp-name' }, def.name),
+                  h('span', { className: 'grim-comp-sub' }, def.sub)
+                ),
+                h('span', { className: 'grim-comp-hex' }, activeCol)
+              ),
+              customVal ? h('button', {
+                className: 'grim-comp-rst', type: 'button', title: 'Khôi phục màu mặc định', textContent: '↺',
+                on: {
+                  click: e => {
+                    e.stopPropagation();
+                    CFG.compColors[def.key] = '';
+                    if (def.syncKey) CFG[def.syncKey] = '';
+                    saveCfg(); refreshAll(); renderPage();
+                  }
+                }
+              }) : null
+            );
+          })
+        )
+      );
+    }
 
     const MODAL_DARK_SWATCHES = [
       '#FFFBFF', '#F1EDF7', '#E8FDFF', '#FFF7D6', '#F1DABF', '#F6E0B6',
@@ -13477,7 +13655,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
 
       const rpUserBar = h('div', { style: 'display:none;font-family:var(--font-code);font-size:8.8px;font-weight:800;padding:2px 7px;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' });
       const rpUserMeta = h('div', { className: 'grim-rp-meta' }, h('span', { className: 'grim-rp-uname' }, 'User'), h('small', {}, '7:12 PM'));
-      const rpUser = h('div', { className: 'grim-rp-card grim-rp-zone', title: 'Chạm chỉnh màu Khung tin User', on: { click: tapComp('userBg') } },
+      const rpUser = h('div', { className: 'grim-rp-card grim-rp-zone', title: 'Chạm chỉnh màu Khung tin User', on: { click: e => { e.stopPropagation(); openComponentColorPicker(CFG.skin === 'grimoire' ? 'text' : 'userBg'); } } },
         rpUserBar, rpUserMeta,
         h('div', {},
           h('span', { className: 'grim-rp-zone', title: 'Chạm chỉnh màu chữ chính', on: { click: tapComp('text') } }, 'Ta đẩy cửa thư phòng, '),
@@ -13488,7 +13666,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       const rpModelBar = h('div', { style: 'display:none;font-family:var(--font-code);font-size:8.8px;font-weight:800;padding:2px 7px;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' });
       const rpModelMeta = h('div', { className: 'grim-rp-meta' }, h('span', { className: 'grim-rp-aname' }, 'Model'), h('small', {}, '7:13 PM'));
       const rpModelFoot = h('div', { style: 'display:none;font-family:var(--font-code);font-size:8.2px;opacity:0.75;margin-top:4px;padding-top:3px;border-top:1px dashed currentColor;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' });
-      const rpModel = h('div', { className: 'grim-rp-card grim-rp-zone', title: 'Chạm chỉnh màu Khung phản hồi AI', on: { click: tapComp('aiBg') } },
+      const rpModel = h('div', { className: 'grim-rp-card grim-rp-zone', title: 'Chạm chỉnh màu Khung phản hồi AI', on: { click: e => { e.stopPropagation(); openComponentColorPicker(CFG.skin === 'grimoire' ? 'text' : 'aiBg'); } } },
         rpModelBar, rpModelMeta,
         h('div', {},
           h('strong', { className: 'grim-rp-zone', title: 'Chạm chỉnh màu chữ đậm / tiêu đề', on: { click: tapComp('heading') } }, 'Chương 1: '),
@@ -13634,7 +13812,8 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
           const bqHasBdr = CFG.cat.bqStyle === 'simple' ? !!CFG.cat.simpleBordered : !!CFG.cat.bordered;
           const cdHasBdr = CFG.cat.codeStyle === 'simple' ? !!CFG.cat.simpleBordered : !!CFG.cat.bordered;
           const rad = isSimple ? '14px' : (isPx ? '5px' : '16px');
-          const sh = CFG.cat.shadowed ? (isSimple ? '0 3px 12px rgba(0,0,0,0.16)' : (isPx ? `2.5px 3px 0 ${np.dark ? '#000' : rgba(np.pri, 0.38)}` : `0 5px 14px ${rgba(np.pri, 0.24)}`)) : 'none';
+          const shCol = cc.shadowCol || (np.dark ? '#000000' : np.pri);
+          const sh = CFG.cat.shadowed ? (isSimple ? `0 3px 12px ${cc.shadowCol ? rgba(cc.shadowCol, 0.42) : 'rgba(0,0,0,0.16)'}` : (isPx ? `2.5px 3px 0 ${cc.shadowCol || (np.dark ? '#000' : rgba(np.pri, 0.38))}` : `0 5px 14px ${rgba(shCol, cc.shadowCol ? 0.42 : 0.24)}`)) : 'none';
           rpUser.style.background = rgba(cc.userBg || np.bgUser, op);
           rpUser.style.border = hasBdr ? `1.8px solid ${cc.border || np.sec}` : 'none';
           rpUser.style.borderRadius = rad;
@@ -13683,7 +13862,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
         } else if (skId === 'y2k') {
           const op = clamp(+CFG.y2k.opacity || 0.85, 0.1, 1);
           const rad = CFG.y2k.rounded ? '11px' : '3px';
-          const sh = CFG.y2k.shadowed ? `3px 3px 0 ${np.dark ? '#000' : rgba('#0F172A', 0.25)}` : 'none';
+          const sh = CFG.y2k.shadowed ? `3px 3px 0 ${cc.shadowCol || (np.dark ? '#000' : rgba('#0F172A', 0.25))}` : 'none';
           rpUser.style.background = rgba(cc.userBg || np.bgUser, op);
           rpUser.style.border = CFG.y2k.bordered ? `2px solid ${cc.border || np.sec}` : 'none';
           rpUser.style.borderRadius = rad;
@@ -13731,7 +13910,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
           const br = np.br || DREAMCORE_BRANCHES.lab;
           const op = clamp(+CFG.dreamcore.opacity || 0.86, 0.2, 1);
           const rad = br.id === 'angel' ? '8px' : '2px';
-          const sh = CFG.dreamcore.asymmetric ? `3.5px 3.5px 0 ${np.pri}` : '0 4px 14px rgba(0,0,0,0.35)';
+          const sh = CFG.dreamcore.asymmetric ? `3.5px 3.5px 0 ${cc.shadowCol || np.pri}` : `0 4px 14px ${cc.shadowCol ? rgba(cc.shadowCol, 0.45) : 'rgba(0,0,0,0.35)'}`;
           if (CFG.dreamcore.tickerBar && !CFG.compactTopbar) {
             rpTicker.style.display = 'block';
             rpTicker.textContent = br.ticker;
@@ -13825,7 +14004,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
               if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('grim-pulse-hl'); setTimeout(() => el.classList.remove('grim-pulse-hl'), 1200); }
             }, 80);
           };
-          skinBodyCards = _curSkinObj.renderTab1({ P, bookPage, bookLine, activeTab, switchTab, makeStepperRow, renderPage, buildRealPreviewCard, jumpToSetting: jumpToSettingDc }) || [];
+          skinBodyCards = _curSkinObj.renderTab1({ P, bookPage, bookLine, activeTab, switchTab, makeStepperRow, renderPage, buildRealPreviewCard, buildFrameColorsSection, jumpToSetting: jumpToSettingDc }) || [];
         } else if (CFG.skin === 'cat') {
         const curN = getCurrentNames();
         const codeHdrLabels = {
@@ -13945,6 +14124,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
             a: rHex(72, 62, 78)
           };
           CFG.cat.palette = 'custom';
+          ['pageBg', 'userBg', 'aiBg', 'border', 'shadowCol'].forEach(k => { CFG.compColors[k] = ''; });
           saveCurrentModeColorOverride();
           saveCfg(); refreshAll(); renderPage();
         };
@@ -13996,7 +14176,8 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
                 )
               );
             })
-          )
+          ),
+          buildFrameColorsSection(P, bookPage, bookLine, ['shadowCol', 'topbarBg', 'promptBg', 'runBg', 'bqBg', 'codeBg', 'border', 'icon'], 'Màu từng khung & Đổ bóng:')
         );
 
         const bgFileInp = h('input', {
@@ -14260,6 +14441,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
             a: rHex(70, 50, 68)
           };
           CFG.y2k.theme = 'custom';
+          ['pageBg', 'userBg', 'aiBg', 'border', 'shadowCol'].forEach(k => { CFG.compColors[k] = ''; });
           saveCurrentModeColorOverride();
           saveCfg(); refreshAll(); renderPage();
         };
@@ -14305,7 +14487,8 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
                 )
               );
             })
-          )
+          ),
+          buildFrameColorsSection(P, P.bgCard, P.border, ['shadowCol', 'topbarBg', 'promptBg', 'runBg', 'bqBg', 'codeBg', 'border', 'icon'], 'Màu từng khung & Đổ bóng:')
         );
 
           skinBodyCards = [h('div', { className: 'grim-pc-2col' }, themeCard, bgCard), customColorCard];
@@ -14487,7 +14670,8 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
           h('label', { style: 'display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;cursor:pointer;margin-top:7px;' },
             h('input', { type: 'checkbox', checked: !!CFG.splitModeColors, on: { change: e => { CFG.splitModeColors = e.target.checked; if (CFG.splitModeColors) saveCurrentModeColorOverride(); saveCfg(); renderPage(); } } }),
             h('span', {}, 'Tách riêng màu đã chỉnh cho chế độ Sáng & Tối (tự cân bằng tương phản)')
-          )
+          ),
+          buildFrameColorsSection(P, bookPage, bookLine, ['topbarBg', 'promptBg', 'runBg', 'bqBg', 'codeBg', 'icon'], 'Màu thành phần giao diện Grimoire:')
         );
 
           skinBodyCards = [h('div', { className: 'grim-pc-2col' }, themeCard, bgCard)];
@@ -15092,6 +15276,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
                   click: () => {
                     CFG.emphStyle = 'simple';
                     CFG.customText = ''; CFG.customBold = ''; CFG.customCode = ''; CFG.customQuote = ''; CFG.customEm = ''; CFG.customMdBorder = '';
+                    ['text', 'heading', 'inlineCode'].forEach(k => { CFG.compColors[k] = ''; });
                     CFG.partStyle = JSON.parse(JSON.stringify(DEFAULT_CFG.partStyle));
                     saveCfg(); refreshAll(); renderPage();
                   }
@@ -15102,75 +15287,28 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
           h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:4px;' }, partTabs.quote, partTabs.bold, partTabs.em),
           partBody,
           h('div', { style: `margin-top:8px;padding-top:7px;border-top:1px dashed ${bookLine};` },
-            h('div', { className: 'grim-fdd-lbl' }, 'Màu chung khác:'),
-            h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;' },
+            h('div', { className: 'grim-fdd-lbl' }, 'Màu chữ & Markdown khác:'),
+            h('div', { style: 'display:grid;grid-template-columns:repeat(2,1fr);gap:5px;' },
               [
-                ['customText', P.text, 'Nội dung'],
-                ['customCode', P.codeCol, 'Ô `Code`'],
-                ['customMdBorder', P.mdBorder, 'Viền MD']
-              ].map(([cfgKey, curCol, lbl]) =>
+                ['customText', CFG.compColors.text || P.text, 'Màu chữ chính', () => openComponentColorPicker('text')],
+                ['heading', CFG.compColors.heading || P.boldCol, 'Tiêu đề H1–H4', () => openComponentColorPicker('heading')],
+                ['customCode', CFG.compColors.inlineCode || P.codeCol, 'Inline `Code`', () => openComponentColorPicker('inlineCode')],
+                ['customMdBorder', CFG.compColors.border || P.mdBorder, 'Viền Markdown', () => openComponentColorPicker('border')]
+              ].map(([cfgKey, curCol, lbl, onTap]) =>
                 h('button', {
                   className: 'grim-cp-chip', type: 'button', id: cfgKey === 'customText' ? 'grim-btn-text-color' : '',
-                  on: { click: e => { e.stopPropagation(); openSimpleColorPicker(cfgKey, curCol, lbl, null, cfgKey === 'customCode' ? { mode: 'code', sampleText: 'HP: 95/100' } : (cfgKey === 'customMdBorder' ? { mode: 'border', sampleText: 'Khung Markdown' } : { mode: 'text', sampleText: '“Cậu vẫn ổn chứ?”' })); } }
+                  on: { click: e => { e.stopPropagation(); onTap(); } }
                 },
                   h('span', { className: 'grim-cp-dot', style: `background:${curCol} !important;` }),
                   h('span', { style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;' }, lbl)
                 )
               )
-            )
+            ),
+            h('div', { style: 'font-size:9.5px;opacity:0.72;margin-top:6px;' }, '💡 Màu nền khung chat, viền khung & màu đổ bóng nằm trong mục Bảng màu của Tab Giao diện.')
           )
         );
 
-        const compColorGrid = h('div', { className: 'grim-comp-list' },
-          ...COMP_COLOR_DEFS.map(def => {
-            const customVal = (CFG.compColors && CFG.compColors[def.key]) || (def.syncKey && CFG[def.syncKey]) || '';
-            const activeCol = (customVal || def.getDef(P) || '#8B7EC8').toUpperCase();
-            return h('div', { className: 'grim-comp-row' + (customVal ? ' is-custom' : ''), id: 'grim-comp-' + def.key },
-              h('button', {
-                className: 'grim-comp-main', type: 'button',
-                on: { click: () => openComponentColorPicker(def.key) }
-              },
-                h('span', { className: 'grim-comp-sw', style: `background:${activeCol} !important;` }),
-                h('span', { className: 'grim-comp-info' },
-                  h('span', { className: 'grim-comp-name' }, def.name),
-                  h('span', { className: 'grim-comp-sub' }, def.sub)
-                ),
-                h('span', { className: 'grim-comp-hex' }, activeCol)
-              ),
-              customVal ? h('button', {
-                className: 'grim-comp-rst', type: 'button', title: 'Khôi phục màu mặc định của thành phần này', textContent: '↺',
-                on: {
-                  click: e => {
-                    e.stopPropagation();
-                    CFG.compColors[def.key] = '';
-                    if (def.syncKey) CFG[def.syncKey] = '';
-                    saveCfg(); refreshAll(); renderPage();
-                  }
-                }
-              }) : null
-            );
-          })
-        );
-        const compColorCard = h('div', { className: 'grim-card', id: 'grim-sec-comp-colors' },
-          h('div', { className: 'grim-card-title' },
-            h('span', {}, '🎨 BẢNG MÀU THEO TỪNG THÀNH PHẦN (13 VỊ TRÍ)'),
-            h('button', {
-              className: 'grim-btn', type: 'button', style: 'padding:2px 7px;font-size:9.5px;', textContent: '↺ Reset tất cả',
-              on: {
-                click: () => {
-                  CFG.compColors = Object.assign({}, DEFAULT_CFG.compColors);
-                  CFG.customText = ''; CFG.customCode = ''; CFG.customMdBorder = '';
-                  saveCfg(); refreshAll(); renderPage();
-                  showToast('✓ Đã khôi phục màu mặc định cho mọi thành phần.');
-                }
-              }
-            })
-          ),
-          h('div', { style: 'font-size:10px;opacity:0.78;margin-bottom:7px;line-height:1.4;' }, 'Chạm từng mục để chỉnh chính xác vị trí đó (hoặc chạm thẳng vào khung Xem trước ở Tab Giao diện).'),
-          compColorGrid
-        );
-
-        bodyBox.append(fontCard, textColorCard, compColorCard);
+        bodyBox.append(fontCard, textColorCard);
       }
 
       if (activeTab === 'tabAudio') {
