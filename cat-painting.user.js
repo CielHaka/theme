@@ -2,10 +2,10 @@
 // @name         🎨 Cat Painting (Trang Trí & Đọc Truyện · 4-in-1)
 // @author       @Mèo-xù
 // @namespace    https://github.com/CielHaka/theme
-// @version      1.5.1
+// @version      1.5.2
 // @updateURL    https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
 // @downloadURL  https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
-// @description  Cat Painting v1.5.1 — Bản Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 10 theme + Simple chọn viền/không viền · Y2K Old Tech · Dreamcore), Xem trước trực quan dạng giao diện thật, Thu gọn thanh trên dạng nổi, Giảm khoảng cách khung chat, Nút Giữ phiên (PiP) thu gọn góc trái, Nút tròn xuống tin cuối, Đổi phản hồi cũ <1/3> cùng hàng Good/Bad, Ẩn câu quảng cáo Google AI, Thu gọn ô nhập 1 dòng, Hộp thư cập nhật, Đọc Truyện, Gọn luồng, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
+// @description  Cat Painting v1.5.2 — Bản Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 10 theme + Simple chọn viền/không viền · Y2K Old Tech · Dreamcore), Xem trước trực quan dạng giao diện thật, Thu gọn thanh trên dạng nổi, Giảm khoảng cách khung chat, Nút Giữ phiên (PiP) thu gọn góc trái, Nút tròn xuống tin cuối, Đổi phản hồi cũ <1/3> cùng hàng Good/Bad, Ẩn câu quảng cáo Google AI, Thu gọn ô nhập 1 dòng, Hộp thư cập nhật, Đọc Truyện, Gọn luồng, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
 // @match        https://aistudio.google.com/*
 // @run-at       document-idle
 // @noframes
@@ -30,7 +30,7 @@
   const LS_CFG = 'grimoireVN_cfg_v20';
   const LS_AV = 'picoY2K_av_v20';
   const LS_BG = 'grimoireVN_bg_v10';
-  const APP_VER = '1.5.1';
+  const APP_VER = '1.5.2';
   const GRIM_AUTHOR = '@Mèo-xù';
   const THEME_ID = 'cat_painting';
   const GH_BASE = 'https://raw.githubusercontent.com/CielHaka/theme/main/';
@@ -4731,16 +4731,20 @@
       html[data-grim-paused="1"] #grim-resume-pill { display: none !important; }
 
 
-      /* === v1.5.0: KHUNG THANH TRÊN NỔI GIỮ NGUYÊN LUỒNG FLEX (AN TOÀN TUYỆT ĐỐI TRÊN iOS SAFARI) === */
+      /* === v1.5.2: KHUNG THANH TRÊN NỔI ĐÈ SÁT ĐỈNH (0px VÙNG CẮT BỌC QUANH, GIỮ NGUYÊN FLEX CHO Ô NHẬP DƯỚI) === */
       html[data-grim-compact-topbar="1"] #anom-ticker { display: none !important; }
+      html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-grim-topbar-parent="1"] {
+        position: relative !important;
+      }
+      html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) ms-playground-toolbar:not([data-pico-pc="topbar"]),
       html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-grim-topbar-host="1"]:not([data-pico-pc="topbar"]) {
-        position: relative !important; top: auto !important; left: auto !important; right: auto !important; z-index: 40 !important;
-        display: block !important; width: 100% !important; max-width: 100% !important; height: auto !important; min-height: 0 !important;
+        position: absolute !important; top: 0 !important; left: var(--grim-top-left, 0px) !important; right: auto !important; z-index: 40 !important;
+        display: block !important; width: var(--grim-top-width, 100%) !important; max-width: 100% !important; height: auto !important; min-height: 0 !important;
         background: transparent !important; background-color: transparent !important; background-image: none !important;
         border: none !important; box-shadow: none !important;
         backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
-        padding: 6px 8px 2px 8px !important; margin: 0 !important; box-sizing: border-box !important;
-        overflow: visible !important; flex-shrink: 0 !important;
+        padding: 6px 8px 0 8px !important; margin: 0 !important; box-sizing: border-box !important;
+        pointer-events: none !important; overflow: visible !important;
       }
       html[data-grim-compact-topbar="1"] [data-grim-topbar-host="1"]::before,
       html[data-grim-compact-topbar="1"] [data-grim-topbar-host="1"]::after,
@@ -4748,10 +4752,17 @@
       html[data-grim-compact-topbar="1"] [data-pico-pc="topbar"]::after {
         display: none !important; content: none !important; background: none !important; opacity: 0 !important;
       }
+      html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) ms-autoscroll-container {
+        position: relative !important; z-index: 1 !important;
+        padding-top: 0 !important; margin-top: 0 !important;
+      }
+      html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) ms-autoscroll-container > div {
+        padding-top: var(--grim-chat-pad-top, 50px) !important;
+      }
       html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-pico-pc="topbar"] {
-        position: relative !important; top: auto !important; left: auto !important; right: auto !important; transform: none !important; z-index: 40 !important;
+        position: relative !important; top: auto !important; z-index: 40 !important;
         width: calc(100% - 14px) !important; max-width: min(860px, calc(100% - 14px)) !important;
-        margin: 6px auto 2px auto !important; padding: 0 10px !important;
+        margin: 0 auto !important; padding: 0 10px !important;
         min-height: 38px !important; height: 38px !important;
         border-radius: 999px !important; box-sizing: border-box !important;
         display: flex !important; align-items: center !important; justify-content: space-between !important;
@@ -4760,7 +4771,12 @@
         border: 1.5px solid ${rgba(P.acc, P.dark ? 0.65 : 0.45)} !important;
         box-shadow: 0 6px 22px rgba(0, 0, 0, ${P.dark ? '0.44' : '0.16'}), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
         -webkit-backdrop-filter: blur(16px) saturate(145%) !important; backdrop-filter: blur(16px) saturate(145%) !important;
-        pointer-events: auto !important; overflow: hidden !important; flex-shrink: 0 !important;
+        pointer-events: auto !important; overflow: hidden !important;
+      }
+      html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-grim-topbar-host="1"][data-pico-pc="topbar"] {
+        position: absolute !important; top: 6px !important; left: calc(var(--grim-top-left, 0px) + (var(--grim-top-width, 100%) / 2)) !important; right: auto !important;
+        width: calc(var(--grim-top-width, 100%) - 14px) !important; max-width: min(860px, calc(var(--grim-top-width, 100%) - 14px)) !important;
+        transform: translateX(-50%) !important; margin: 0 !important;
       }
       html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-grim-topbar-host="1"] [data-pico-pc="topbar"] {
         margin: 0 auto !important; width: 100% !important; max-width: min(860px, 100%) !important;
