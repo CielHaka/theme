@@ -2,10 +2,10 @@
 // @name         🎨 Cat Painting (Trang Trí & Đọc Truyện · 4-in-1)
 // @author       @Mèo-xù
 // @namespace    https://github.com/CielHaka/theme
-// @version      1.4.14
+// @version      1.4.15
 // @updateURL    https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
 // @downloadURL  https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
-// @description  Cat Painting v1.4.14 — Bản Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 10 theme + Simple chọn viền/không viền · Y2K Old Tech · Dreamcore), Xem trước trực quan dạng giao diện thật, Thu gọn thanh trên dạng nổi, Giảm khoảng cách khung chat, Nút Giữ phiên (PiP) thu gọn góc trái, Nút tròn xuống tin cuối, Đổi phản hồi cũ <1/3> cùng hàng Good/Bad, Ẩn câu quảng cáo Google AI, Thu gọn ô nhập 1 dòng, Hộp thư cập nhật, Đọc Truyện, Gọn luồng, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
+// @description  Cat Painting v1.4.15 — Bản Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 10 theme + Simple chọn viền/không viền · Y2K Old Tech · Dreamcore), Xem trước trực quan dạng giao diện thật, Thu gọn thanh trên dạng nổi, Giảm khoảng cách khung chat, Nút Giữ phiên (PiP) thu gọn góc trái, Nút tròn xuống tin cuối, Đổi phản hồi cũ <1/3> cùng hàng Good/Bad, Ẩn câu quảng cáo Google AI, Thu gọn ô nhập 1 dòng, Hộp thư cập nhật, Đọc Truyện, Gọn luồng, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
 // @match        https://aistudio.google.com/*
 // @run-at       document-idle
 // @noframes
@@ -30,7 +30,7 @@
   const LS_CFG = 'grimoireVN_cfg_v20';
   const LS_AV = 'picoY2K_av_v20';
   const LS_BG = 'grimoireVN_bg_v10';
-  const APP_VER = '1.4.14';
+  const APP_VER = '1.4.15';
   const GRIM_AUTHOR = '@Mèo-xù';
   const THEME_ID = 'cat_painting';
   const GH_BASE = 'https://raw.githubusercontent.com/CielHaka/theme/main/';
@@ -109,7 +109,7 @@
       let ms = 120;
       try {
         if (typeof lastTypeTs === 'number' && now - lastTypeTs < 650) ms = Math.max(ms, 700);
-        if (typeof lastScrollTs === 'number' && now - lastScrollTs < 700) ms = Math.max(ms, 750);
+        if (typeof lastUserScrollTs === 'number' && now - lastUserScrollTs < 700) ms = Math.max(ms, 750);
         if (typeof isModelGenerating === 'function' && isModelGenerating()) ms = Math.max(ms, 850);
       } catch (e) {}
       return ms;
@@ -2979,10 +2979,10 @@
       ms-chat-turn.pico-thought-only, ms-chat-turn.pico-pruned, ms-chat-turn.grim-collapsed {
         display: none !important; content-visibility: hidden !important;
       }
-      /* === v1.4.12: THANH TƯƠNG TÁC STICKY TRƯỢT THEO MÀN HÌNH GIỐNG GOOGLE AI STUDIO GỐC (CẢ PC & MOBILE) === */
+      /* === v1.4.15: THANH TƯƠNG TÁC STICKY SÁT MÉP PHẢI, ĐỘ ĐỤC NỀN ~70% TRÁNH DÍNH CHỮ === */
       ms-chat-turn .actions-container:not(ms-code-block *) {
         position: sticky !important; top: var(--grim-action-top, 10px) !important; left: auto !important; right: 0 !important; bottom: auto !important;
-        z-index: 20 !important; height: 0 !important; width: 100% !important; max-width: none !important; min-height: 0 !important;
+        z-index: 28 !important; height: 0 !important; width: 100% !important; max-width: none !important; min-height: 0 !important;
         margin: 0 !important; padding: 0 !important; box-sizing: border-box !important;
         display: flex !important; align-items: flex-start !important; justify-content: flex-end !important;
         align-self: stretch !important;
@@ -2994,13 +2994,13 @@
         position: relative !important; top: auto !important; right: 0 !important; bottom: auto !important; left: auto !important;
         display: inline-flex !important; align-items: center !important; gap: 2px !important;
         height: auto !important; min-height: 30px !important; padding: 2px 5px !important;
-        margin: 0 -6px 0 auto !important;
+        margin: 0 -10px 0 auto !important;
         border-radius: 999px !important;
-        background: ${rgba(P.bgCard, P.dark ? 0.76 : 0.84)} !important;
-        background-color: ${rgba(P.bgCard, P.dark ? 0.76 : 0.84)} !important;
-        border: 1.2px solid ${rgba(P.border, 0.58)} !important;
-        box-shadow: 0 3px 12px rgba(0, 0, 0, ${P.dark ? '0.32' : '0.14'}), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
-        backdrop-filter: blur(8px) saturate(125%) !important; -webkit-backdrop-filter: blur(8px) saturate(125%) !important;
+        background: ${rgba(P.bgCard, P.dark ? 0.80 : 0.86)} !important;
+        background-color: ${rgba(P.bgCard, P.dark ? 0.80 : 0.86)} !important;
+        border: 1.2px solid ${rgba(P.border, 0.68)} !important;
+        box-shadow: 0 3px 12px rgba(0, 0, 0, ${P.dark ? '0.36' : '0.16'}), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+        backdrop-filter: blur(10px) saturate(130%) !important; -webkit-backdrop-filter: blur(10px) saturate(130%) !important;
         font-family: var(--font-code) !important;
         opacity: 0 !important; pointer-events: none !important; visibility: hidden !important;
         transform: translateY(-2px) scale(0.97) !important;
@@ -3008,23 +3008,23 @@
       }
       html[data-grim-layout="mobile"] ms-chat-turn .actions-container:not(ms-code-block *) .actions.hover-or-edit,
       html[data-grim-layout="mobile"] ms-chat-turn .actions-container:not(ms-code-block *) .actions {
-        margin: 0 2px 0 auto !important;
+        margin: 0 -8px 0 auto !important;
       }
       ms-chat-turn:hover .actions-container:not(ms-code-block *) .actions,
       ms-chat-turn:focus-within .actions-container:not(ms-code-block *) .actions,
       ms-chat-turn.grim-turn-active .actions-container:not(ms-code-block *) .actions,
       ms-chat-turn.grim-turn-editing .actions-container:not(ms-code-block *) .actions,
       ms-chat-turn .chat-turn-container.edit .actions-container:not(ms-code-block *) .actions {
-        opacity: 0.76 !important; pointer-events: auto !important; visibility: visible !important;
+        opacity: 0.88 !important; pointer-events: auto !important; visibility: visible !important;
         transform: translateY(0) scale(1) !important;
       }
       ms-chat-turn .actions-container:not(ms-code-block *):has([aria-expanded="true"]) .actions {
-        opacity: 0.88 !important; pointer-events: auto !important; visibility: visible !important;
+        opacity: 0.96 !important; pointer-events: auto !important; visibility: visible !important;
         transform: translateY(0) scale(1) !important;
       }
       @media (hover: hover) and (pointer: fine) {
         ms-chat-turn .actions-container:not(ms-code-block *) .actions:hover {
-          opacity: 0.92 !important;
+          opacity: 0.95 !important;
         }
       }
       /* Luôn giữ nút Reload/Rerun gốc hiển thị khi không ở chế độ đang sửa */
@@ -3816,9 +3816,6 @@
       .grim-turn-no-ic svg { width: 12px !important; height: 12px !important; fill: currentColor !important; stroke: none !important; }
       .grim-turn-no-txt { font-family: var(--font-code) !important; font-size: 9.5px !important; font-weight: 900 !important; line-height: 1 !important; color: ${P.text} !important; letter-spacing: 0.2px !important; }
       html[data-grim-zen="1"] .grim-turn-no, ms-chat-turn.pico-user > .grim-turn-no, ms-chat-turn.grim-is-thought > .grim-turn-no, ms-chat-turn.y2k-is-thought > .grim-turn-no, ms-chat-turn.pico-thought-only > .grim-turn-no { display: none !important; }
-      ${CFG.showTurnNo ? `
-      ms-chat-turn:not(.pico-user):not(.grim-is-thought):not(.y2k-is-thought) .actions-container:not(ms-code-block *) { padding-right: 52px !important; }
-      ` : ''}
       ${buildCatThemeFrameCSS(P, ast, blurCSS)}
       ${buildCatBoxStyles(P, ast, blurCSS)}
       .cat-prompt-ear { display: none; pointer-events: none !important; user-select: none !important; }
@@ -3964,9 +3961,6 @@
       .grim-turn-no-ic svg { width: 13px !important; height: 13px !important; }
       .grim-turn-no-box { padding: 2px 7px !important; background: ${P.dark ? '#0B1120' : '#F8FAFC'} !important; color: ${P.dark ? '#F8FAFC' : '#0F172A'} !important; border: 1.5px solid ${P.dark ? '#94A3B8' : '#1E293B'} !important; box-shadow: inset 1px 1px 0 rgba(0,0,0,0.22) !important; border-radius: 2px !important; font-size: 10px !important; font-weight: 900 !important; letter-spacing: 0.4px !important; }
       html[data-grim-zen="1"] .grim-turn-no, ms-chat-turn.pico-user > .grim-turn-no, ms-chat-turn.grim-is-thought > .grim-turn-no, ms-chat-turn.y2k-is-thought > .grim-turn-no, ms-chat-turn.pico-thought-only > .grim-turn-no { display: none !important; }
-      ${CFG.showTurnNo ? `
-      ms-chat-turn:not(.pico-user):not(.grim-is-thought):not(.y2k-is-thought) .actions-container:not(ms-code-block *) { padding-right: 98px !important; }
-      ` : ''}
       ${buildY2kCodeAndBqCSS(P, svg, blurCSS)}
       ms-prompt-box, .prompt-box, section.prompt-input, ms-chat-dock { padding: 0 6px 6px 6px !important; box-sizing: border-box !important; background: transparent !important; border: none !important; outline: none !important; box-shadow: none !important; }
       ms-prompt-input:has(.prompt-box-container), .prompt-input-wrapper:has(.prompt-box-container) { background: transparent !important; border: none !important; outline: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
@@ -4103,9 +4097,6 @@
       .grim-turn-no-num { position: relative !important; z-index: 1 !important; font-family: var(--font-display) !important; font-size: 17px !important; font-weight: 800 !important; letter-spacing: 0.4px !important; display: block !important; color: ${ribText} !important; -webkit-text-fill-color: ${ribText} !important; text-shadow: ${ribTextShadow} !important; }
       .grim-turn-no-sub { position: relative !important; z-index: 1 !important; font-family: var(--font-code) !important; font-size: 7.5px !important; font-weight: 800 !important; letter-spacing: 1px !important; opacity: 0.88 !important; margin-top: 3px !important; display: block !important; text-transform: uppercase !important; color: ${ribText} !important; -webkit-text-fill-color: ${ribText} !important; }
       html[data-grim-zen="1"] .grim-turn-no, ms-chat-turn.pico-user > .grim-turn-no, ms-chat-turn.grim-is-thought > .grim-turn-no, ms-chat-turn.pico-thought-only > .grim-turn-no { display: none !important; }
-      ${CFG.showTurnNo ? `
-      ms-chat-turn:not(.pico-user):not(.grim-is-thought):not(.y2k-is-thought) .actions-container:not(ms-code-block *) { padding-right: 54px !important; }
-      ` : ''}
       ms-chat-turn blockquote, ms-cmark-node blockquote { margin: 12px 0 !important; padding: 12px 14px !important; background: var(--grim-md-bg) !important; border: ${grimTk.bqBorder} !important; border-radius: ${grimTk.bqRad} !important; box-shadow: ${grimTk.bqShadow} !important; color: ${P.text} !important; }
       ms-chat-turn blockquote::before, ms-chat-turn blockquote::after { content: none !important; display: none !important; }
       ms-code-block, .code-block:not(ms-code-block .code-block) {
@@ -8065,6 +8056,7 @@
         pendingFinishStyle = true;
         startBgKeepAlive();
         playSound('think');
+        if (CFG.liveStreamHighlight) scheduleLiveStreamStyle(180);
       } else if (!pipGenStart) {
         pipGenStart = Date.now();
       }
@@ -8295,9 +8287,11 @@
     let didStyle = false;
     for (let i = 0; i < leafBlocks.length - 1; i++) {
       const blk = leafBlocks[i];
-      const curLen = (blk.textContent || '').length;
+      const txt = blk.textContent || '';
+      const curLen = txt.length;
       if (!curLen) continue;
-      if (_liveBlockLenMap.get(blk) === curLen) continue;
+      const hasUnwrappedQuote = (txt.includes('"') || txt.includes('“')) && !blk.querySelector('.pico-quote, .sl-quote, q');
+      if (_liveBlockLenMap.get(blk) === curLen && !hasUnwrappedQuote) continue;
       wrapQuotesInContainer(blk, P);
       tagRenderedItalics(blk);
       _liveBlockLenMap.set(blk, (blk.textContent || '').length);
@@ -8306,23 +8300,27 @@
     return didStyle;
   }
 
-  function scheduleLiveStreamStyle() {
+  function scheduleLiveStreamStyle(delayMs = 180) {
     if (_liveStreamTm || GRIM_PAUSED || document.hidden || !CFG.liveStreamHighlight) return;
     _liveStreamTm = setTimeout(() => {
       _liveStreamTm = 0;
       if (GRIM_PAUSED || document.hidden || !CFG.liveStreamHighlight) return;
-      if (Date.now() - lastScrollTs < 320) {
-        scheduleLiveStreamStyle();
+      if (Date.now() - lastUserScrollTs < 240) {
+        scheduleLiveStreamStyle(220);
         return;
       }
       if (!isModelGenerating()) return;
       const turns = document.querySelectorAll('ms-chat-turn');
-      if (!turns.length) return;
-      const last = turns[turns.length - 1];
-      if (last && !last.classList.contains('pico-user')) {
-        safeRun('liveStreamStyle', () => styleStreamingTurnLive(last, getPalette()));
+      if (turns.length) {
+        const last = turns[turns.length - 1];
+        if (last && !last.classList.contains('pico-user')) {
+          safeRun('liveStreamStyle', () => styleStreamingTurnLive(last, getPalette()));
+        }
       }
-    }, 280);
+      if (isModelGenerating() && !GRIM_PAUSED && !document.hidden && CFG.liveStreamHighlight) {
+        scheduleLiveStreamStyle(280);
+      }
+    }, delayMs);
   }
 
   function wrapQuotesInContainer(root, P) {
@@ -9218,8 +9216,13 @@
     const promptRoot = ta.closest('.prompt-box-container, ms-prompt-input, .prompt-input-wrapper, ms-prompt-box');
     const lca = ta.closest('[data-grim-p-lca="1"]');
     if (!CFG.compactPrompt || GRIM_PAUSED || CFG.zenMode) {
-      ta.style.removeProperty('height');
-      ta.removeAttribute('data-grim-p-scroll');
+      // Chỉ gỡ chiều cao khi trước đó chính chế độ thu gọn đã can thiệp — tuyệt đối không xóa height tự giãn gốc của Angular ở khung mở mặc định!
+      if (ta._grimCompactSized) {
+        ta._grimCompactSized = false;
+        ta.style.removeProperty('height');
+        ta.removeAttribute('data-grim-p-scroll');
+        try { window.dispatchEvent(new Event('resize')); } catch (e) {}
+      }
       ta._grimLastVal = null;
       ta._grimLastW = 0;
       ta._grimLastH = 0;
@@ -9245,6 +9248,7 @@
       const sh = curVal ? (ta.scrollHeight || minH) : minH;
       const targetH = clamp(Math.ceil(sh), minH, maxH);
       ta.style.setProperty('height', targetH + 'px', 'important');
+      ta._grimCompactSized = true;
       ta._grimLastVal = curVal;
       ta._grimLastW = curW;
       ta._grimLastH = targetH;
@@ -9287,7 +9291,7 @@
           const fs = parseFloat(window.getComputedStyle(ta).fontSize) || 0;
           if (fs > 0 && fs < 16) ta.style.setProperty('font-size', '16px', 'important');
         }
-        autosizeCompactTextarea(ta, false);
+        if (CFG.compactPrompt) autosizeCompactTextarea(ta, false);
       };
       ta.addEventListener('input', run, { passive: true });
       ta.addEventListener('change', run, { passive: true });
@@ -9677,7 +9681,7 @@
 
 
   let lastKnownChatId = getChatId();
-  let lastScrollTs = 0, lastTypeTs = 0, lastChromeTs = 0, lastLibTs = 0, lastPathScanned = '';
+  let lastScrollTs = 0, lastUserScrollTs = 0, _lastScrollInputTs = 0, lastTypeTs = 0, lastChromeTs = 0, lastLibTs = 0, lastPathScanned = '';
   const flattenedTurnSet = new WeakSet();
 
   function isTurnContentStyled(t) {
@@ -9717,7 +9721,7 @@
     if (GRIM_PAUSED || document.hidden || thBusy) return;
     const now = Date.now();
     // Tạm dừng quét DOM nặng khi người dùng đang vuốt cuộn hoặc đang gõ để tránh giật khung hình
-    if (!force && (now - lastScrollTs < 550 || now - lastTypeTs < 500)) return;
+    if (!force && (now - lastUserScrollTs < 550 || now - lastTypeTs < 500)) return;
 
     const curId = getChatId();
     const pathChanged = location.pathname !== lastPathScanned;
@@ -11425,7 +11429,7 @@
     if (pipTimer || GRIM_PAUSED) return;
     pipTimer = setInterval(() => {
       if (GRIM_PAUSED) { stopPiPLoop(); return; }
-      if (!document.hidden && (Date.now() - lastScrollTs) < 650) return;
+      if (!document.hidden && (Date.now() - lastUserScrollTs) < 650) return;
       checkGenTransition();
       const fgIdle = !document.hidden && !_wasRunning && pipDoneAlertUntil <= Date.now();
       if (fgIdle) {
@@ -12737,7 +12741,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       document.body.append(pipDockEl);
     }
     if (!pipDockEl) return;
-    if ((Date.now() - lastScrollTs) >= 650) {
+    if ((Date.now() - lastUserScrollTs) >= 650) {
       const promptBox = document.querySelector('.prompt-box-container, ms-prompt-box, ms-prompt-input');
       if (promptBox) {
         const pr = promptBox.getBoundingClientRect();
@@ -12784,7 +12788,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       if (!window.__grimPipDockFast) {
         window.__grimPipDockFast = setInterval(() => {
           if (GRIM_PAUSED || document.hidden) { clearInterval(window.__grimPipDockFast); window.__grimPipDockFast = 0; return; }
-          if ((Date.now() - lastScrollTs) < 500) return;
+          if ((Date.now() - lastUserScrollTs) < 500) return;
           checkGenTransition();
           const gNow = isModelGenerating();
           const aNow = isPiPActive() || isEdgePiPActive();
@@ -13257,7 +13261,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       const dims = getCanvasDims();
       if (W !== dims.cw || H !== dims.ch || curDpr !== dims.dpr || W < 10 || H < 10) resize();
       fxRafId = requestAnimationFrame(loop);
-      if (Date.now() - lastScrollTs < 420) return;
+      if (Date.now() - lastUserScrollTs < 420) return;
       const isReduced = getEffectiveFxMode() === 'reduced';
       const fpsInterval = isReduced ? (1000 / 20) : (1000 / 30);
       if (now - lastFrameTime < fpsInterval) return;
@@ -17412,24 +17416,41 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       }
       return false;
     };
+    const markUserScrollInput = () => { _lastScrollInputTs = Date.now(); };
+    window.addEventListener('wheel', markUserScrollInput, { capture: true, passive: true });
+    document.addEventListener('touchmove', markUserScrollInput, { capture: true, passive: true });
+    document.addEventListener('keydown', e => {
+      const tg = e.target;
+      if (tg && (tg.tagName === 'TEXTAREA' || tg.tagName === 'INPUT' || tg.isContentEditable)) return;
+      if (e.key === 'PageDown' || e.key === 'PageUp' || e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End' || e.key === ' ') {
+        _lastScrollInputTs = Date.now();
+      }
+    }, true);
+
     document.addEventListener('scroll', e => {
       const scT = e.target;
       if (scT instanceof Element && scT.closest('#grim-modal-backdrop, .grim-submodal-backdrop, #grim-hub-menu, #grim-tap-act, #kao-qa-panel, .kao-submodal-backdrop')) return;
-      if (tapActEl && tapActEl.classList.contains('is-open')) hideTapTurnBar();
-      lastScrollTs = Date.now();
-      if (document.documentElement.getAttribute('data-grim-scrolling') !== '1') {
-        document.documentElement.setAttribute('data-grim-scrolling', '1');
+      const nowSc = Date.now();
+      lastScrollTs = nowSc;
+      // Phân biệt người dùng vuốt/cuộn thật với auto-scroll của AI Studio khi AI đang nhả chữ
+      const isUserScroll = !isModelGenerating() || (nowSc - _lastScrollInputTs) < 1200;
+      if (isUserScroll) {
+        lastUserScrollTs = nowSc;
+        if (tapActEl && tapActEl.classList.contains('is-open')) hideTapTurnBar();
+        if (document.documentElement.getAttribute('data-grim-scrolling') !== '1') {
+          document.documentElement.setAttribute('data-grim-scrolling', '1');
+        }
+        clearTimeout(_scrollIdleTm);
+        _scrollIdleTm = setTimeout(() => {
+          document.documentElement.removeAttribute('data-grim-scrolling');
+        }, 320);
+        GrimSched.schedule('scrollRefold', () => {
+          if (Date.now() - lastUserScrollTs < 480) return;
+          const refolded = checkAntiLagAutoRefold();
+          if (refolded || hasVisibleUnstyledTurn()) scanPage(!!refolded);
+        }, { delay: 560 });
       }
-      clearTimeout(_scrollIdleTm);
-      _scrollIdleTm = setTimeout(() => {
-        document.documentElement.removeAttribute('data-grim-scrolling');
-      }, 320);
       GrimSched.schedule('readProg', () => { trackReadingProgress(); updateScrollBottomBtn(); syncTopbarMetrics(); }, { delay: 180 });
-      GrimSched.schedule('scrollRefold', () => {
-        if (Date.now() - lastScrollTs < 480) return;
-        const refolded = checkAntiLagAutoRefold();
-        if (refolded || hasVisibleUnstyledTurn()) scanPage(!!refolded);
-      }, { delay: 560 });
     }, { capture: true, passive: true });
 
     window.addEventListener('resize', () => {
@@ -17564,7 +17585,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
 
     setInterval(() => {
       if (GRIM_PAUSED || document.hidden) return;
-      if (Date.now() - lastScrollTs < 700) return;
+      if (Date.now() - lastUserScrollTs < 700) return;
       checkGenTransition();
       safeRun('pipDockTick', syncPipSideDock);
       safeRun('scrollBotTick', updateScrollBottomBtn);
