@@ -2,10 +2,10 @@
 // @name         🎨 Cat Painting (Trang Trí & Đọc Truyện · 4-in-1)
 // @author       @Mèo-xù
 // @namespace    https://github.com/CielHaka/theme
-// @version      1.4.9
+// @version      1.4.10
 // @updateURL    https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
 // @downloadURL  https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
-// @description  Cat Painting v1.4.9 — Bản Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 10 theme + Simple chọn viền/không viền · Y2K Old Tech · Dreamcore), Xem trước trực quan dạng giao diện thật, Thu gọn thanh trên dạng nổi, Giảm khoảng cách khung chat, Nút Giữ phiên (PiP) thu gọn góc trái, Nút tròn xuống tin cuối, Đổi phản hồi cũ <1/3> cùng hàng Good/Bad, Ẩn câu quảng cáo Google AI, Thu gọn ô nhập 1 dòng, Hộp thư cập nhật, Đọc Truyện, Gọn luồng, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
+// @description  Cat Painting v1.4.10 — Bản Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 10 theme + Simple chọn viền/không viền · Y2K Old Tech · Dreamcore), Xem trước trực quan dạng giao diện thật, Thu gọn thanh trên dạng nổi, Giảm khoảng cách khung chat, Nút Giữ phiên (PiP) thu gọn góc trái, Nút tròn xuống tin cuối, Đổi phản hồi cũ <1/3> cùng hàng Good/Bad, Ẩn câu quảng cáo Google AI, Thu gọn ô nhập 1 dòng, Hộp thư cập nhật, Đọc Truyện, Gọn luồng, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
 // @match        https://aistudio.google.com/*
 // @run-at       document-idle
 // @noframes
@@ -30,7 +30,7 @@
   const LS_CFG = 'grimoireVN_cfg_v20';
   const LS_AV = 'picoY2K_av_v20';
   const LS_BG = 'grimoireVN_bg_v10';
-  const APP_VER = '1.4.9';
+  const APP_VER = '1.4.10';
   const GRIM_AUTHOR = '@Mèo-xù';
   const THEME_ID = 'cat_painting';
   const GH_BASE = 'https://raw.githubusercontent.com/CielHaka/theme/main/';
@@ -4875,14 +4875,24 @@
         opacity: 0.88 !important;
       }
       #grim-pip-dock:hover { opacity: 1 !important; border-color: ${P.acc} !important; }
-      #grim-pip-dock.is-active { border-color: #22C55E !important; color: #22C55E !important; opacity: 1 !important; }
+      #grim-pip-dock.is-gen:not(.is-pip-on) { border-color: ${rgba(P.acc, 0.72)} !important; color: ${P.acc} !important; opacity: 0.96 !important; }
+      #grim-pip-dock.is-pip-on {
+        background: ${P.dark ? 'rgba(20, 83, 45, 0.42)' : 'rgba(34, 197, 94, 0.16)'} !important;
+        border-color: #22C55E !important; color: #22C55E !important; opacity: 1 !important;
+        box-shadow: 0 3px 12px rgba(34, 197, 94, 0.25) !important;
+      }
       #grim-pip-dock.is-done { border-color: #FACC15 !important; color: #FACC15 !important; opacity: 1 !important; }
+      #grim-pip-dock .grim-pip-dot {
+        display: none !important; width: 6px !important; height: 6px !important; border-radius: 50% !important;
+        background: #22C55E !important; box-shadow: 0 0 6px rgba(34, 197, 94, 0.85) !important; flex: none !important;
+      }
+      #grim-pip-dock.is-pip-on .grim-pip-dot { display: inline-block !important; }
       #grim-pip-dock svg {
         width: 14px !important; height: 14px !important; stroke: currentColor !important; fill: none !important;
         stroke-width: 1.9 !important; stroke-linecap: round !important; stroke-linejoin: round !important; flex: none !important;
       }
       .grim-pip-time { font-size: 10px !important; font-weight: 800 !important; white-space: nowrap !important; line-height: 1 !important; }
-      html[data-grim-compact-prompt="1"] #grim-pip-dock { bottom: 60px !important; }
+      html[data-grim-compact-prompt="1"] #grim-pip-dock { bottom: calc(60px + var(--grim-safe-bottom, 0px)) !important; }
       html[data-grim-zen="1"] #grim-pip-dock,
       html[data-grim-paused="1"] #grim-pip-dock,
       html[data-grim-kb="1"] #grim-pip-dock,
@@ -11534,7 +11544,10 @@
         startBgKeepAlive();
         if (isEdgePiPActive()) closeEdgePiP();
         updateHubTileStates();
-        showToast('🐾 Đã bật PiP nổi! Kéo sang mép trái/phải để kẹp thành thanh ẩn khi ra app khác.');
+        if (typeof syncPipSideDock === 'function') syncPipSideDock();
+        showToast(CFG.pipAutoCloseOnReturn === false
+          ? '🐾 Đã bật PiP hệ thống! Vuốt thoát app để xem tiến độ (đang chọn Luôn bật PiP).'
+          : '🐾 Đã bật PiP hệ thống! Vuốt thoát app để xem tiến độ — quay lại chat sẽ tự tắt.');
       }).catch(() => {
         pipBusy = false;
         openEdgePiP();
@@ -11577,7 +11590,10 @@
             updateHubTileStates();
             if (isPiPActive()) {
               if (isEdgePiPActive()) closeEdgePiP();
-              showToast('🐾 Đã bật PiP! Kéo sang mép trái/phải để thu gọn thành thanh ẩn khi ra app khác.');
+              if (typeof syncPipSideDock === 'function') syncPipSideDock();
+              showToast(CFG.pipAutoCloseOnReturn === false
+                ? '🐾 Đã bật PiP hệ thống! Vuốt thoát app để xem tiến độ (đang chọn Luôn bật PiP).'
+                : '🐾 Đã bật PiP hệ thống! Vuốt thoát app để xem tiến độ — quay lại chat sẽ tự tắt.');
             } else if (typeof pipVideo.requestPictureInPicture === 'function') {
               enterStdPiP();
             } else {
@@ -12628,7 +12644,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       pipDockTimeEl = h('span', { className: 'grim-pip-time' }, 'PiP');
       pipDockEl = h('button', {
         id: 'grim-pip-dock', type: 'button', 'data-pico': '1',
-        title: 'Bật / Tắt cửa sổ Mèo PiP nổi trên mọi app',
+        title: 'PiP đang TẮT — bấm để bật cửa sổ nổi theo dõi ngoài app',
         'aria-label': 'Giữ phiên PiP',
         on: {
           pointerdown: () => { primePiP(); },
@@ -12637,7 +12653,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
             togglePiP(); syncPipSideDock();
           }
         }
-      }, makePipMiniSvg(), pipDockTimeEl);
+      }, h('span', { className: 'grim-pip-dot', 'aria-hidden': 'true' }), makePipMiniSvg(), pipDockTimeEl);
       document.body.append(pipDockEl);
     }
     if (!pipDockEl) return;
@@ -12662,19 +12678,28 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
         }
       }
     }
+    const applyPipDockVisual = (pipOn, genNow, doneNow) => {
+      if (!pipDockEl) return;
+      pipDockEl.classList.toggle('is-pip-on', pipOn);
+      pipDockEl.classList.toggle('is-gen', genNow && !pipOn && !doneNow);
+      pipDockEl.classList.toggle('is-done', doneNow);
+      const nextTitle = pipOn
+        ? 'PiP đang BẬT — bấm để tắt cửa sổ nổi'
+        : (genNow ? 'AI đang viết (PiP đang TẮT) — bấm để bật PiP theo dõi ngoài app' : 'PiP đang TẮT — bấm để bật cửa sổ nổi theo dõi ngoài app');
+      if (pipDockEl.title !== nextTitle) pipDockEl.title = nextTitle;
+      if (pipDockTimeEl) {
+        let nextT = 'PiP';
+        if (genNow && pipGenStart) nextT = ((Date.now() - pipGenStart) / 1000).toFixed(1) + 's';
+        else if (doneNow) nextT = 'Xong';
+        else if (pipOn) nextT = 'Live';
+        if (pipDockTimeEl.textContent !== nextT) pipDockTimeEl.textContent = nextT;
+        pipDockTimeEl.style.display = 'inline';
+      }
+    };
     const active = isPiPActive() || isEdgePiPActive();
     const gen = isModelGenerating();
     const doneAlert = !gen && pipDoneAlertUntil > Date.now();
-    pipDockEl.classList.toggle('is-active', (active || gen) && !doneAlert);
-    pipDockEl.classList.toggle('is-done', doneAlert);
-    if (pipDockTimeEl) {
-      let nextT = 'PiP';
-      if (gen && pipGenStart) nextT = ((Date.now() - pipGenStart) / 1000).toFixed(1) + 's';
-      else if (doneAlert) nextT = 'Xong';
-      else if (active) nextT = 'Live';
-      if (pipDockTimeEl.textContent !== nextT) pipDockTimeEl.textContent = nextT;
-      pipDockTimeEl.style.display = 'inline';
-    }
+    applyPipDockVisual(active, gen, doneAlert);
     if ((gen || doneAlert) && !document.hidden) {
       if (!window.__grimPipDockFast) {
         window.__grimPipDockFast = setInterval(() => {
@@ -12684,14 +12709,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
           const gNow = isModelGenerating();
           const aNow = isPiPActive() || isEdgePiPActive();
           const dNow = !gNow && pipDoneAlertUntil > Date.now();
-          if (pipDockTimeEl) {
-            const nt = (gNow && pipGenStart) ? (((Date.now() - pipGenStart) / 1000).toFixed(1) + 's') : (dNow ? 'Xong' : (aNow ? 'Live' : 'PiP'));
-            if (pipDockTimeEl.textContent !== nt) pipDockTimeEl.textContent = nt;
-          }
-          if (pipDockEl) {
-            pipDockEl.classList.toggle('is-active', (aNow || gNow) && !dNow);
-            pipDockEl.classList.toggle('is-done', dNow);
-          }
+          applyPipDockVisual(aNow, gNow, dNow);
           if (!gNow && !dNow) {
             clearInterval(window.__grimPipDockFast);
             window.__grimPipDockFast = 0;
@@ -17282,19 +17300,25 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
         if (sc) { sc.style.transform = 'translateZ(0)'; requestAnimationFrame(() => { sc.style.transform = ''; }); }
       } catch (e) {}
     };
+    let _wasTabHidden = false;
     const onWakeTab = () => {
       if (document.hidden) {
+        _wasTabHidden = true;
         if (isPiPActive() || isEdgePiPActive()) pipLeftChat = true;
         if (isPiPActive() || _wasRunning || isModelGenerating()) {
           startBgKeepAlive(false);
           if (isPiPActive()) {
+            drawPiPFrame();
             startPiPLoop();
             if (pipVideo && pipVideo.paused) pipVideo.play().catch(() => {});
           }
         }
         return;
       }
-      if (CFG.pipAutoCloseOnReturn !== false && pipLeftChat) {
+      // Chỉ tự tắt PiP khi thật sự vừa quay lại từ trạng thái ẩn (thoát app / đổi tab), tránh bị window.blur/focus trong app đóng nhầm PiP
+      const returnedFromHidden = _wasTabHidden;
+      _wasTabHidden = false;
+      if (returnedFromHidden && CFG.pipAutoCloseOnReturn !== false && pipLeftChat) {
         autoClosePiPOnReturn();
       }
       bumpDomGen();
@@ -17302,20 +17326,15 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       checkGenTransition();
       if (!isModelGenerating()) styleFinishedLastTurn();
       syncTopbarMetrics();
-      if (CFG.pipAutoCloseOnReturn === false && pipUserWanted && !isPiPActive() && !isEdgePiPActive()) {
+      if (returnedFromHidden && CFG.pipAutoCloseOnReturn === false && pipUserWanted && !isPiPActive() && !isEdgePiPActive()) {
         setTimeout(() => { if (!document.hidden && CFG.pipAutoCloseOnReturn === false && pipUserWanted && !isPiPActive() && !isEdgePiPActive()) showPipRecoverPill(); }, 320);
       }
       scanPage(true);
       setTimeout(() => { if (!document.hidden) { nudgeVisibleTurnsPaint(); syncTopbarMetrics(); if (!isModelGenerating()) styleFinishedLastTurn(); scanPage(true); } }, 450);
     };
-    window.addEventListener('blur', () => {
-      if ((isPiPActive() || isEdgePiPActive()) && (Date.now() - pipOpenedAt > 1200)) {
-        pipLeftChat = true;
-      }
-    }, { passive: true });
     document.addEventListener('visibilitychange', onWakeTab);
-    window.addEventListener('focus', onWakeTab);
-    window.addEventListener('pageshow', onWakeTab);
+    window.addEventListener('focus', () => { if (!document.hidden && _wasTabHidden) onWakeTab(); });
+    window.addEventListener('pageshow', () => { if (!document.hidden && _wasTabHidden) onWakeTab(); });
 
     scanPage(true);
     setTimeout(() => scanPage(true), 250);
