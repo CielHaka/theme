@@ -2,10 +2,10 @@
 // @name         🎨 Cat Painting (Trang Trí & Đọc Truyện · 4-in-1)
 // @author       @Mèo-xù
 // @namespace    https://github.com/CielHaka/theme
-// @version      1.4.10
+// @version      1.4.11
 // @updateURL    https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
 // @downloadURL  https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
-// @description  Cat Painting v1.4.10 — Bản Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 10 theme + Simple chọn viền/không viền · Y2K Old Tech · Dreamcore), Xem trước trực quan dạng giao diện thật, Thu gọn thanh trên dạng nổi, Giảm khoảng cách khung chat, Nút Giữ phiên (PiP) thu gọn góc trái, Nút tròn xuống tin cuối, Đổi phản hồi cũ <1/3> cùng hàng Good/Bad, Ẩn câu quảng cáo Google AI, Thu gọn ô nhập 1 dòng, Hộp thư cập nhật, Đọc Truyện, Gọn luồng, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
+// @description  Cat Painting v1.4.11 — Bản Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 10 theme + Simple chọn viền/không viền · Y2K Old Tech · Dreamcore), Xem trước trực quan dạng giao diện thật, Thu gọn thanh trên dạng nổi, Giảm khoảng cách khung chat, Nút Giữ phiên (PiP) thu gọn góc trái, Nút tròn xuống tin cuối, Đổi phản hồi cũ <1/3> cùng hàng Good/Bad, Ẩn câu quảng cáo Google AI, Thu gọn ô nhập 1 dòng, Hộp thư cập nhật, Đọc Truyện, Gọn luồng, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
 // @match        https://aistudio.google.com/*
 // @run-at       document-idle
 // @noframes
@@ -30,7 +30,7 @@
   const LS_CFG = 'grimoireVN_cfg_v20';
   const LS_AV = 'picoY2K_av_v20';
   const LS_BG = 'grimoireVN_bg_v10';
-  const APP_VER = '1.4.10';
+  const APP_VER = '1.4.11';
   const GRIM_AUTHOR = '@Mèo-xù';
   const THEME_ID = 'cat_painting';
   const GH_BASE = 'https://raw.githubusercontent.com/CielHaka/theme/main/';
@@ -1628,7 +1628,7 @@
         op, cop: op,
         turnRad: '0px', userRad: '0px',
         bqRad: '10px', codeRad: '12px',
-        promptRad: CFG.compactPrompt ? '999px' : '12px',
+        promptRad: '12px',
         turnBg: cc.aiBg ? rgba(cc.aiBg, Math.max(0.15, op)) : 'transparent',
         userBg: cc.userBg ? rgba(cc.userBg, Math.max(0.15, op)) : 'transparent',
         bqBg: rgba(cc.bqBg || P.bgCard, clamp(op, 0.14, 0.96)),
@@ -1662,7 +1662,7 @@
       };
       const userRad = thId === 'cyberpunk' ? (isPx ? '3px' : '14px 4px 14px 4px') : (turnRadMap[thId] || (isPx ? '4px' : '14px'));
       const turnRad = turnRadMap[thId] || (isPx ? '4px' : '14px');
-      const promptRad = CFG.compactPrompt ? '999px' : (isSimple ? '22px' : (thId === 'cotrang' ? '4px 10px 10px 4px' : (thId === 'dreamy' ? (isPx ? '6px' : '20px') : (thId === 'cyberpunk' ? (isPx ? '4px' : '14px') : turnRad))));
+      const promptRad = isSimple ? '22px' : (thId === 'cotrang' ? '4px 10px 10px 4px' : (thId === 'dreamy' ? (isPx ? '6px' : '20px') : (thId === 'cyberpunk' ? (isPx ? '4px' : '14px') : turnRad)));
       const bqRad = CFG.cat.bqStyle === 'simple' ? '12px' : (CFG.cat.bqStyle === 'dreamy' ? (isPx ? '5px' : '18px') : (CFG.cat.bqStyle === 'manga' ? (isPx ? '2px' : '10px') : (isPx ? '4px' : '14px')));
       const codeRad = CFG.cat.codeStyle === 'simple' ? '12px' : (CFG.cat.codeStyle === 'cotrang' ? (isPx ? '3px' : '8px') : (isPx ? '4px' : '14px'));
       const a1 = P.pri, a2 = P.sec;
@@ -1735,7 +1735,7 @@
       const op = clamp(typeof CFG.y2k.opacity === 'number' ? CFG.y2k.opacity : 0.85, 0.1, 1);
       const turnRad = CFG.y2k.rounded ? '12px' : '3px';
       const boxRad = CFG.y2k.rounded ? '10px' : '2px';
-      const promptRad = CFG.compactPrompt ? '999px' : turnRad;
+      const promptRad = turnRad;
       const bevel = 'inset 1.5px 1.5px 0px rgba(255, 255, 255, 0.38)';
       const shColM = cc.shadowCol || (dark ? '#000000' : rgba('#0F172A', 0.25));
       const shColU = cc.shadowCol || (dark ? '#000000' : rgba('#0F172A', 0.22));
@@ -1771,7 +1771,7 @@
       const shCol = cc.shadowCol || P.pri;
       return {
         op, cop: op, br, asym,
-        turnRad: '1px', userRad: '1px', bqRad: '2px', codeRad: '2px', promptRad: CFG.compactPrompt ? '999px' : '2px',
+        turnRad: '1px', userRad: '1px', bqRad: '2px', codeRad: '2px', promptRad: '2px',
         turnBg: rgba(cc.aiBg || P.bgCard, op),
         userBg: rgba(cc.userBg || P.bgUser, op),
         bqBg: rgba(cc.bqBg || P.bgPanel, 0.88),
@@ -1793,7 +1793,7 @@
       const shCol = cc.shadowCol || (dark ? P.pri : P.border);
       return {
         op, cop: op, br, asym,
-        turnRad: '0px', userRad: '0px', bqRad: '0px', codeRad: '0px', promptRad: CFG.compactPrompt ? '999px' : '0px',
+        turnRad: '0px', userRad: '0px', bqRad: '0px', codeRad: '0px', promptRad: '0px',
         turnBg: rgba(cc.aiBg || P.bgCard, op),
         userBg: rgba(cc.userBg || P.bgUser, op),
         bqBg: rgba(cc.bqBg || P.bgCard, 0.94),
@@ -1819,7 +1819,7 @@
       turnRad: asym ? '2px 16px 4px 14px' : '8px',
       userRad: asym ? '14px 2px 14px 4px' : '8px',
       bqRad: '2px', codeRad: '6px',
-      promptRad: CFG.compactPrompt ? '999px' : (asym ? '4px 16px 6px 14px' : '10px'),
+      promptRad: asym ? '4px 16px 6px 14px' : '10px',
       turnBg: rgba(cc.aiBg || P.bgCard, op),
       userBg: rgba(cc.userBg || P.bgUser, op),
       bqBg: rgba(cc.bqBg || P.bgPanel, 0.85),
@@ -1898,13 +1898,13 @@
         ms-chat-turn blockquote, ms-cmark-node blockquote {
           position: relative !important; background-color: ${bqBgBase} !important; ${blurCSS}
           background-image: ${ast.y2kDaizyLines} !important; background-repeat: repeat !important; background-size: 180px 84px !important;
-          border: ${tk.bqBorder} !important; border-radius: ${bqRad} !important;
+          border: ${tk.bqBorder} !important; border-radius: ${bqRad} !important; overflow: hidden !important;
           box-shadow: ${boxSh} !important; padding: 26px 12px 16px 12px !important; margin: 14px 0 !important; color: ${P.text} !important;
         }
         ms-chat-turn blockquote::before {
           content: "Daizy!★  ( * ' ᴗ ' ) ✧" !important; position: absolute !important; top: 0 !important; left: 0 !important;
           background: linear-gradient(180deg, ${a1} 0%, ${a2} 100%) !important; color: ${P.headerText} !important; font-size: 9.5px !important; font-weight: 800 !important;
-          padding: 2px 16px 2px 10px !important; clip-path: polygon(0 0, 100% 0, 88% 100%, 0 100%) !important;
+          padding: 2px 16px 2px 10px !important; border-top-left-radius: calc(${bqRad} - 1.5px) !important; clip-path: polygon(0 0, 100% 0, 88% 100%, 0 100%) !important;
         }
         ms-chat-turn blockquote::after {
           content: "☆   ur a star   ☆" !important; position: absolute !important; bottom: 3px !important; right: 12px !important; font-size: 8.5px !important; color: ${a1} !important; opacity: 0.8 !important;
@@ -1943,13 +1943,13 @@
         ms-chat-turn blockquote, ms-cmark-node blockquote {
           position: relative !important; background-color: ${bqBgBase} !important; ${blurCSS}
           background-image: ${ast.oceanQuoteLines} !important; background-repeat: repeat !important; background-size: 180px 84px !important;
-          border: ${tk.bqBorder} !important; border-left: 5px solid ${a2} !important; border-radius: ${bqRad} !important;
+          border: ${tk.bqBorder} !important; border-left: 5px solid ${a2} !important; border-radius: ${bqRad} !important; overflow: hidden !important;
           box-shadow: ${boxSh} !important; padding: 26px 14px 14px 14px !important; margin: 14px 0 !important; color: ${P.text} !important;
         }
         ms-chat-turn blockquote::before {
           content: "🪼 MOON_JELLY_LOG ｡°✩ ( ˶ˆᗜˆ˵ )" !important; position: absolute !important; top: 0 !important; left: 0 !important;
           background: linear-gradient(90deg, ${a1} 0%, ${a2} 100%) !important; color: ${P.headerText} !important; font-size: 9px !important; font-weight: 800 !important;
-          padding: 2px 16px 2px 10px !important; border-bottom-right-radius: 12px !important;
+          padding: 2px 16px 2px 10px !important; border-top-left-radius: calc(${bqRad} - 2px) !important; border-bottom-right-radius: 12px !important;
         }
       `;
     } else if (CFG.cat.bqStyle === 'vampire') {
@@ -1971,13 +1971,13 @@
         ms-chat-turn blockquote, ms-cmark-node blockquote {
           position: relative !important; background-color: ${bqBgBase} !important; ${blurCSS}
           background-image: ${ast.cotrangQianWen} !important; background-repeat: repeat !important; background-size: 180px 100px !important;
-          border: ${tk.bqBorder} !important; border-left: 6px solid #b82921 !important; border-radius: ${bqRad} !important;
+          border: ${tk.bqBorder} !important; border-left: 6px solid #b82921 !important; border-radius: ${bqRad} !important; overflow: hidden !important;
           box-shadow: ${boxSh} !important; padding: 28px 14px 14px 14px !important; margin: 14px 2px !important; color: ${P.text} !important;
         }
         ms-chat-turn blockquote::before {
           content: "🎋 · 签 文 // THIÊN CƠ CÁC · 🏮" !important; position: absolute !important; top: 0 !important; left: 0 !important;
           background: linear-gradient(90deg, #9e1f18 0%, ${a1} 100%) !important; color: #fffbeb !important; font-size: 10px !important; font-weight: 800 !important;
-          padding: 2px 16px 2px 10px !important; border-bottom-right-radius: 8px !important;
+          padding: 2px 16px 2px 10px !important; border-top-left-radius: calc(${bqRad} - 2px) !important; border-bottom-right-radius: 8px !important;
         }
       `;
     } else if (CFG.cat.bqStyle === 'cyberpunk') {
@@ -1985,13 +1985,13 @@
         ms-chat-turn blockquote, ms-cmark-node blockquote {
           position: relative !important; background-color: ${bqBgBase} !important; ${blurCSS}
           background-image: ${ast.cyberAlert} !important; background-repeat: repeat !important; background-size: 180px 80px !important;
-          border: ${tk.bqBorder} !important; border-left: 5px solid #ff0055 !important; border-radius: ${bqRad} !important;
+          border: ${tk.bqBorder} !important; border-left: 5px solid #ff0055 !important; border-radius: ${bqRad} !important; overflow: hidden !important;
           box-shadow: ${boxSh} !important; padding: 26px 12px 12px 12px !important; margin: 12px 0 !important; color: ${P.text} !important;
         }
         ms-chat-turn blockquote::before {
           content: "⚠ // TERMINAL_ALERT_LOG ── [ACTIVE]" !important; position: absolute !important; top: 0 !important; left: 0 !important;
           background: #ff0055 !important; color: #ffffff !important; font-size: 9.5px !important; font-weight: 800 !important;
-          padding: 2px 16px 2px 8px !important; clip-path: polygon(0 0, 100% 0, 90% 100%, 0 100%) !important;
+          padding: 2px 16px 2px 8px !important; border-top-left-radius: calc(${bqRad} - 2px) !important; clip-path: polygon(0 0, 100% 0, 90% 100%, 0 100%) !important;
         }
       `;
     } else {
@@ -2190,7 +2190,7 @@
       promptCSS = `
         .prompt-box-container, ms-prompt-input:not(:has(.prompt-box-container)), .prompt-input-wrapper:not(:has(.prompt-box-container)) {
           position: relative !important; box-sizing: border-box !important; background-color: ${tk.promptBg} !important; background-image: ${ast.cotrangBook} !important;
-          background-size: 100% 100% !important; background-repeat: no-repeat !important;
+          background-size: 100% 100% !important; background-repeat: no-repeat !important; background-clip: padding-box !important;
           border: ${tk.promptBorder} !important; outline: ${bOn ? `1.5px solid ${a2}` : 'none'} !important;
           border-radius: ${tk.promptRad} !important; padding: 10px 14px 8px 40px !important; box-shadow: ${tk.promptShadow} !important; margin-top: 26px !important; overflow: visible !important;
         }
@@ -2223,7 +2223,7 @@
       promptCSS = `
         .prompt-box-container, ms-prompt-input:not(:has(.prompt-box-container)), .prompt-input-wrapper:not(:has(.prompt-box-container)) {
           position: relative !important; box-sizing: border-box !important; background-color: ${tk.promptBg} !important; background-image: ${ast.oceanAquarium} !important;
-          background-size: 100% 100% !important; background-repeat: no-repeat !important;
+          background-size: 100% 100% !important; background-repeat: no-repeat !important; background-clip: padding-box !important;
           border: ${tk.promptBorder} !important; outline: ${bOn ? `1.5px solid ${a2}` : 'none'} !important;
           border-radius: ${tk.promptRad} !important; padding: 12px 12px 8px 12px !important; box-shadow: ${tk.promptShadow} !important; margin-top: 28px !important; overflow: visible !important;
         }
@@ -2252,6 +2252,7 @@
           content: "${uTagTxt}" !important; position: absolute !important; top: 0 !important; left: 0 !important; right: 14px !important; height: 22px !important;
           display: flex !important; align-items: center !important; padding: 0 10px !important;
           background: linear-gradient(90deg, #450a0a 0%, #991b1b 100%) !important; border-bottom: 1.5px solid ${a1} !important;
+          border-top-left-radius: ${isPx ? '1px' : '10px'} !important;
           color: #fef08a !important; font-size: 10px !important; font-weight: 700 !important;
         }
       `;
@@ -2275,7 +2276,8 @@
           content: "${mTagTxt}" !important; position: absolute !important; top: 0 !important; left: 0 !important; right: 0 !important; height: 24px !important;
           display: flex !important; align-items: center !important; padding: 0 10px !important;
           background: ${dark ? `linear-gradient(90deg, ${a1} 0%, #6d28d9 45%, #13111c 100%)` : `linear-gradient(90deg, ${a1} 0%, #c084fc 55%, #f472b6 100%)`} !important;
-          border-bottom: 1.5px solid ${a2} !important; color: #ffffff !important; font-size: 10.5px !important; font-weight: 700 !important; white-space: nowrap !important; overflow: hidden !important;
+          border-bottom: 1.5px solid ${a2} !important; border-radius: ${isPx ? '1px 1px 0 0' : '2px 12px 0 0'} !important;
+          color: #ffffff !important; font-size: 10.5px !important; font-weight: 700 !important; white-space: nowrap !important; overflow: hidden !important;
         }
         ms-chat-turn.pico-user {
           background-color: ${tk.userBg} !important; ${blurCSS}
@@ -2286,6 +2288,7 @@
           content: "${uTagTxt}" !important; position: absolute !important; top: 0 !important; left: 0 !important; right: 0 !important; height: 22px !important;
           display: flex !important; align-items: center !important; padding: 0 10px !important;
           background: linear-gradient(90deg, #ff2a85 0%, #9d174d 55%, #1e1024 100%) !important; border-bottom: 1.5px solid #ff2a85 !important;
+          border-radius: ${isPx ? '1px 1px 0 0' : '12px 2px 0 0'} !important;
           color: #ffffff !important; font-size: 10px !important; font-weight: 700 !important; white-space: nowrap !important; overflow: hidden !important;
         }
       `;
@@ -2308,7 +2311,7 @@
         ms-chat-turn:not(.pico-user)::after {
           content: "${mTagTxt}" !important; position: absolute !important; top: 0 !important; left: 0 !important; right: 0 !important; height: 24px !important;
           display: flex !important; align-items: center !important; padding: 0 10px !important;
-          background: ${a1} !important; border-bottom: 2px solid ${a1} !important;
+          background: ${a1} !important; border-bottom: 2px solid ${a1} !important; border-radius: ${isPx ? '2px 2px 0 0' : '12px 12px 0 0'} !important;
           color: ${P.headerText} !important; font-size: 10.5px !important; font-weight: 800 !important; white-space: nowrap !important; overflow: hidden !important;
         }
         ms-chat-turn.pico-user {
@@ -2318,7 +2321,7 @@
         ms-chat-turn.pico-user::after {
           content: "${uTagTxt}" !important; position: absolute !important; top: 0 !important; left: 0 !important; right: 0 !important; height: 22px !important;
           display: flex !important; align-items: center !important; padding: 0 10px !important;
-          background: ${a2} !important; border-bottom: 1.5px solid ${a2} !important;
+          background: ${a2} !important; border-bottom: 1.5px solid ${a2} !important; border-radius: ${isPx ? '2px 2px 0 0' : '12px 12px 0 0'} !important;
           color: #ffffff !important; font-size: 10px !important; font-weight: 800 !important; white-space: nowrap !important; overflow: hidden !important;
         }
       ` : `
@@ -2434,7 +2437,7 @@
       promptCSS = `
         .prompt-box-container, ms-prompt-input:not(:has(.prompt-box-container)), .prompt-input-wrapper:not(:has(.prompt-box-container)) {
           position: relative !important; box-sizing: border-box !important; background-color: ${tk.promptBg} !important;
-          background-image: ${ast.dreamyLace}, ${ast.dreamyPlaid} !important; background-repeat: repeat-x, repeat !important; background-position: top center, center !important; background-size: 32px 18px, 36px 36px !important;
+          background-image: ${ast.dreamyLace}, ${ast.dreamyPlaid} !important; background-repeat: repeat-x, repeat !important; background-position: top center, center !important; background-size: 32px 18px, 36px 36px !important; background-clip: padding-box !important;
           border: ${tk.promptBorder} !important; border-radius: ${tk.promptRad} !important;
           padding: 16px 12px 8px 12px !important; box-shadow: ${tk.promptShadow} !important; margin-top: 30px !important; overflow: visible !important;
         }
@@ -14960,7 +14963,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
         rpCode.style.boxShadow = tk.codeShadow;
         rpPrompt.style.background = tk.promptBg;
         rpPrompt.style.border = tk.promptBorder;
-        rpPrompt.style.borderRadius = tk.promptRad;
+        rpPrompt.style.borderRadius = CFG.compactPrompt ? '22px' : tk.promptRad;
         rpPrompt.style.boxShadow = tk.promptShadow || 'none';
         rpCode.style.color = effText;
 
