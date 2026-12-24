@@ -2,10 +2,10 @@
 // @name         🎨 Cat Painting (Trang Trí & Đọc Truyện · 4-in-1)
 // @author       @Mèo-xù
 // @namespace    https://github.com/CielHaka/theme
-// @version      1.4.3
+// @version      1.4.7
 // @updateURL    https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
 // @downloadURL  https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
-// @description  Cat Painting v1.4.3 — Bản Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 10 theme + Simple chọn viền/không viền · Y2K Old Tech · Dreamcore), Xem trước trực quan dạng giao diện thật, Thu gọn thanh trên dạng nổi, Giảm khoảng cách khung chat, Nút Giữ phiên (PiP) thu gọn góc trái, Nút tròn xuống tin cuối, Đổi phản hồi cũ <1/3> cùng hàng Good/Bad, Ẩn câu quảng cáo Google AI, Thu gọn ô nhập 1 dòng, Hộp thư cập nhật, Đọc Truyện, Gọn luồng, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
+// @description  Cat Painting v1.4.7 — Bản Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 10 theme + Simple chọn viền/không viền · Y2K Old Tech · Dreamcore), Xem trước trực quan dạng giao diện thật, Thu gọn thanh trên dạng nổi, Giảm khoảng cách khung chat, Nút Giữ phiên (PiP) thu gọn góc trái, Nút tròn xuống tin cuối, Đổi phản hồi cũ <1/3> cùng hàng Good/Bad, Ẩn câu quảng cáo Google AI, Thu gọn ô nhập 1 dòng, Hộp thư cập nhật, Đọc Truyện, Gọn luồng, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
 // @match        https://aistudio.google.com/*
 // @run-at       document-idle
 // @noframes
@@ -30,7 +30,7 @@
   const LS_CFG = 'grimoireVN_cfg_v20';
   const LS_AV = 'picoY2K_av_v20';
   const LS_BG = 'grimoireVN_bg_v10';
-  const APP_VER = '1.4.3';
+  const APP_VER = '1.4.7';
   const GRIM_AUTHOR = '@Mèo-xù';
   const THEME_ID = 'cat_painting';
   const GH_BASE = 'https://raw.githubusercontent.com/CielHaka/theme/main/';
@@ -919,7 +919,7 @@
     bookFont: 'serif', bookSize: 13.5, bookPaper: 'cream', bookChapEvery: 6, bookCleanOoc: true,
     showMobileScrubber: true, scrubberMode: 'mobile', pipSize: 'slim',
     fabX: 16, fabY: 220,
-    uiMode: 'auto', density: 'standard', ctrlSize: 'standard', fxMode: 'auto', fabSide: 'left', launchPos: 'topbar',
+    uiMode: 'auto', density: 'standard', ctrlSize: 'standard', fxMode: 'auto', fxModeUserSet: false, v147FxModeMigrated: false, fabSide: 'left', launchPos: 'topbar',
     compactPrompt: false, compactTopbar: false, compactTopbarTitle: 'auto', hideDisclaimers: true, scrollBottomBtn: true, swipeEnabled: true,
     pipDock: true, pipDockCollapsed: false, pipAutoCloseOnReturn: true, pipMode: 'os', pipModeUserSet: false, pipEdgeTucked: false, pipEdgeSide: 'right', pipEdgeY: 50, annOn: true, v130Migrated: false, v1311PipOsMigrated: false,
     pinnedHubLite: LITE_HUB_PINS.slice(),
@@ -982,6 +982,13 @@
   if (!['minimal', 'standard', 'full'].includes(CFG.density)) CFG.density = 'standard';
   if (!['standard', 'large'].includes(CFG.ctrlSize)) CFG.ctrlSize = 'standard';
   if (!['auto', 'full', 'reduced'].includes(CFG.fxMode)) CFG.fxMode = 'auto';
+  CFG.fxModeUserSet = !!CFG.fxModeUserSet;
+  if (!CFG.v147FxModeMigrated) {
+    // Bản cũ có thể tự ghi fxMode='full' khi bấm chọn hạt; đưa về 'auto' để tôn trọng OS Reduce Motion trừ khi người dùng chủ động ghi đè
+    if (CFG.fxMode === 'full' && !CFG.fxModeUserSet) CFG.fxMode = 'auto';
+    CFG.v147FxModeMigrated = true;
+    Store.set(LS_CFG, CFG);
+  }
   if (!['left', 'right'].includes(CFG.fabSide)) CFG.fabSide = 'left';
   if (!['topbar', 'sidebar', 'fab'].includes(CFG.launchPos)) CFG.launchPos = 'topbar';
   if (typeof CFG.annOn !== 'boolean') CFG.annOn = true;
@@ -1608,18 +1615,214 @@
   }
 
 
+
+  // ==================== 8C. STYLE TOKENS DÙNG CHUNG (ĐỒNG BỘ CSS THẬT & PREVIEW 4 SKIN) ====================
+  function getSkinStyleTokens(skinId, P) {
+    const sk = skinId || CFG.skin || 'grimoire';
+    const cc = CFG.compColors || {};
+    const dark = P.dark;
+    if (sk === 'grimoire') {
+      const op = clamp(typeof CFG.opacity === 'number' ? CFG.opacity : 0.58, 0, 1);
+      return {
+        op, cop: op,
+        turnRad: '0px', userRad: '0px',
+        bqRad: '10px', codeRad: '12px',
+        promptRad: CFG.compactPrompt ? '999px' : '12px',
+        turnBg: cc.aiBg ? rgba(cc.aiBg, Math.max(0.15, op)) : 'transparent',
+        userBg: cc.userBg ? rgba(cc.userBg, Math.max(0.15, op)) : 'transparent',
+        bqBg: rgba(cc.bqBg || P.bgCard, clamp(op, 0.14, 0.96)),
+        codeBg: rgba(cc.codeBg || P.bgCard, clamp(op, 0.14, 0.96)),
+        promptBg: rgba(cc.promptBg || P.bgCard, clamp(op * 0.85, 0.25, 0.95)),
+        aiBorder: 'none', userBorder: 'none',
+        bqBorder: `1.5px solid ${cc.bqBd || rgba(cc.border || P.mdBorder, 0.78)}`,
+        codeBorder: `1.5px solid ${cc.codeBd || cc.border || P.mdBorder}`,
+        promptBorder: `1.5px solid ${cc.promptBd || rgba(cc.border || P.acc, 0.72)}`,
+        aiShadow: 'none', userShadow: 'none',
+        bqShadow: '0 4px 16px rgba(0, 0, 0, 0.25)',
+        codeShadow: '0 4px 18px rgba(0, 0, 0, 0.28)',
+        promptShadow: '0 6px 20px rgba(0, 0, 0, 0.22)'
+      };
+    }
+    if (sk === 'cat') {
+      const op = clamp(typeof CFG.cat.opacity === 'number' ? CFG.cat.opacity : 0.92, 0.15, 1);
+      const cop = clamp(typeof CFG.cat.codeOpacity === 'number' ? CFG.cat.codeOpacity : 0.90, 0.15, 1);
+      const thId = CFG.cat.theme || 'y2k';
+      const isSimple = thId === 'simple';
+      const isPx = CFG.cat.artStyle === 'pixel';
+      const bOn = isSimple ? !!CFG.cat.simpleBordered : !!CFG.cat.bordered;
+      const bqBOn = CFG.cat.bqStyle === 'simple' ? !!CFG.cat.simpleBordered : !!CFG.cat.bordered;
+      const cdBOn = CFG.cat.codeStyle === 'simple' ? !!CFG.cat.simpleBordered : !!CFG.cat.bordered;
+      const shOn = !!CFG.cat.shadowed;
+      const turnRadMap = {
+        simple: '16px', cotrang: isPx ? '3px' : '10px', ocean: isPx ? '5px' : '20px',
+        vampire: isPx ? '3px' : '12px', cyberpunk: isPx ? '3px' : '4px 14px 4px 14px',
+        y2k: isPx ? '4px' : '14px', pico: isPx ? '4px' : '14px', lolita: isPx ? '5px' : '16px',
+        manga: isPx ? '2px' : '10px', dreamy: isPx ? '6px' : '24px'
+      };
+      const userRad = thId === 'cyberpunk' ? (isPx ? '3px' : '14px 4px 14px 4px') : (turnRadMap[thId] || (isPx ? '4px' : '14px'));
+      const turnRad = turnRadMap[thId] || (isPx ? '4px' : '14px');
+      const promptRad = CFG.compactPrompt ? '999px' : (isSimple ? '22px' : (thId === 'cotrang' ? '4px 10px 10px 4px' : (thId === 'dreamy' ? (isPx ? '6px' : '20px') : (thId === 'cyberpunk' ? (isPx ? '4px' : '14px') : turnRad))));
+      const bqRad = CFG.cat.bqStyle === 'simple' ? '12px' : (CFG.cat.bqStyle === 'dreamy' ? (isPx ? '5px' : '18px') : (CFG.cat.bqStyle === 'manga' ? (isPx ? '2px' : '10px') : (isPx ? '4px' : '14px')));
+      const codeRad = CFG.cat.codeStyle === 'simple' ? '12px' : (CFG.cat.codeStyle === 'cotrang' ? (isPx ? '3px' : '8px') : (isPx ? '4px' : '14px'));
+      const a1 = P.pri, a2 = P.sec;
+      let aiShadow = 'none', userShadow = 'none', boxShadow = 'none';
+      if (shOn) {
+        if (cc.shadowCol) {
+          aiShadow = isSimple ? `0 4px 16px ${rgba(cc.shadowCol, 0.42)}` : (isPx ? `3px 4px 0px ${cc.shadowCol}, 0 6px 14px ${rgba(cc.shadowCol, 0.35)}` : `0 8px 24px ${rgba(cc.shadowCol, 0.42)}`);
+          userShadow = aiShadow;
+          boxShadow = isSimple ? `0 3px 14px ${rgba(cc.shadowCol, 0.38)}` : (isPx ? `3px 3px 0px ${cc.shadowCol}` : `0 6px 18px ${rgba(cc.shadowCol, 0.38)}`);
+        } else if (isSimple) {
+          aiShadow = dark ? '0 4px 16px rgba(0, 0, 0, 0.28)' : '0 2px 14px rgba(15, 23, 42, 0.08)';
+          userShadow = dark ? '0 3px 12px rgba(0, 0, 0, 0.22)' : '0 2px 10px rgba(15, 23, 42, 0.06)';
+          boxShadow = '0 3px 14px rgba(0, 0, 0, 0.16)';
+        } else if (thId === 'manga') {
+          aiShadow = `4px 4px 0px ${a1}`;
+          userShadow = `4px 4px 0px ${P.text}`;
+          boxShadow = `4px 4px 0px ${a1}`;
+        } else {
+          aiShadow = isPx ? `3px 4px 0px ${dark ? '#000000' : rgba(a1, 0.45)}, 0 6px 14px rgba(0,0,0,0.32)` : `0 8px 24px ${dark ? 'rgba(0,0,0,0.52)' : rgba(a1, 0.25)}`;
+          userShadow = isPx ? `3px 4px 0px ${dark ? '#000000' : rgba(a2, 0.45)}, 0 6px 14px rgba(0,0,0,0.28)` : `0 8px 22px ${dark ? 'rgba(0,0,0,0.46)' : rgba(a2, 0.24)}`;
+          boxShadow = isPx ? `3px 3px 0px ${dark ? '#000000' : rgba('#1E1B4B', 0.28)}` : `0 6px 18px ${dark ? 'rgba(0,0,0,0.45)' : rgba(a1, 0.22)}`;
+        }
+      }
+      const bW = isSimple ? '1.6px' : (thId === 'manga' ? '2.5px' : '2px');
+      const aiBdCol = cc.aiBd || cc.border || (isSimple ? rgba(a1, 0.88) : (thId === 'manga' ? P.text : a1));
+      const userBdCol = cc.userBd || cc.border || (isSimple ? rgba(a2, 0.88) : (thId === 'cyberpunk' ? '#ff2a85' : (thId === 'manga' ? a1 : a2)));
+      return {
+        op, cop, isSimple, isPx, bOn, bqBOn, cdBOn,
+        turnRad, userRad, bqRad, codeRad, promptRad,
+        turnBg: rgba(cc.aiBg || P.bgCard, op),
+        userBg: rgba(cc.userBg || P.bgUser, Math.max(0.15, op - 0.02)),
+        bqBg: rgba(cc.bqBg || mixHex(P.bgUser, P.bgCard, 0.35), cop),
+        codeBg: rgba(cc.codeBg || mixHex(P.bgCard, P.bgUser, 0.45), cop),
+        promptBg: rgba(cc.promptBg || P.bgCard, Math.max(0.2, op - 0.04)),
+        aiBorder: bOn ? `${bW} solid ${aiBdCol}` : 'none',
+        userBorder: bOn ? `${bW} solid ${userBdCol}` : 'none',
+        bqBorder: bqBOn ? `1.6px solid ${cc.bqBd || cc.border || a1}` : 'none',
+        codeBorder: cdBOn ? `1.6px solid ${cc.codeBd || cc.border || a1}` : 'none',
+        promptBorder: bOn ? `${bW} solid ${cc.promptBd || cc.border || a1}` : 'none',
+        aiShadow, userShadow, bqShadow: boxShadow, codeShadow: boxShadow,
+        promptShadow: isSimple ? (shOn ? (dark ? '0 4px 18px rgba(0, 0, 0, 0.26)' : '0 2px 14px rgba(15, 23, 42, 0.09)') : 'none') : aiShadow
+      };
+    }
+    if (sk === 'y2k') {
+      const op = clamp(typeof CFG.y2k.opacity === 'number' ? CFG.y2k.opacity : 0.85, 0.1, 1);
+      const turnRad = CFG.y2k.rounded ? '12px' : '3px';
+      const boxRad = CFG.y2k.rounded ? '10px' : '2px';
+      const promptRad = CFG.compactPrompt ? '999px' : turnRad;
+      const bevel = 'inset 1.5px 1.5px 0px rgba(255, 255, 255, 0.38)';
+      const shColM = cc.shadowCol || (dark ? '#000000' : rgba('#0F172A', 0.25));
+      const shColU = cc.shadowCol || (dark ? '#000000' : rgba('#0F172A', 0.22));
+      const shColB = cc.shadowCol || (dark ? '#000000' : rgba('#0F172A', 0.28));
+      const aiShadow = CFG.y2k.shadowed ? `${bevel}, 4px 4px 0px ${shColM}` : bevel;
+      const userShadow = CFG.y2k.shadowed ? `${bevel}, 4px 4px 0px ${shColU}` : bevel;
+      const boxShadow = CFG.y2k.shadowed ? `3px 3px 0px ${shColB}` : 'none';
+      const bOn = !!CFG.y2k.bordered;
+      const effBd = cc.border || P.border;
+      return {
+        op, cop: op, bOn,
+        turnRad, userRad: turnRad, bqRad: boxRad, codeRad: boxRad, promptRad,
+        turnBg: rgba(cc.aiBg || P.bgCard, op),
+        userBg: rgba(cc.userBg || P.bgUser, op),
+        bqBg: rgba(cc.bqBg || P.bgPanel, op),
+        codeBg: rgba(cc.codeBg || P.bgPanel, op),
+        promptBg: rgba(cc.promptBg || P.bgCard, op),
+        aiBorder: bOn ? `2px solid ${cc.aiBd || effBd}` : 'none',
+        userBorder: bOn ? `2px solid ${cc.userBd || cc.border || P.sec}` : 'none',
+        bqBorder: bOn ? `2px solid ${cc.bqBd || effBd}` : 'none',
+        codeBorder: bOn ? `2px solid ${cc.codeBd || effBd}` : 'none',
+        promptBorder: bOn ? `2px solid ${cc.promptBd || effBd}` : 'none',
+        aiShadow, userShadow, bqShadow: boxShadow, codeShadow: boxShadow, promptShadow: aiShadow
+      };
+    }
+    // Dreamcore (apoc / lab / angel)
+    const br = P.br || DREAMCORE_BRANCHES[CFG.dreamcore.branch] || DREAMCORE_BRANCHES.lab;
+    const op = clamp(typeof CFG.dreamcore.opacity === 'number' ? CFG.dreamcore.opacity : 0.86, 0.2, 1);
+    const asym = !!CFG.dreamcore.asymmetric;
+    const gLvl = CFG.dreamcore.glitchLvl || 'mid';
+    const effBd = cc.border || P.border;
+    if (br.id === 'apoc') {
+      const shCol = cc.shadowCol || P.pri;
+      return {
+        op, cop: op, br, asym,
+        turnRad: '1px', userRad: '1px', bqRad: '2px', codeRad: '2px', promptRad: CFG.compactPrompt ? '999px' : '2px',
+        turnBg: rgba(cc.aiBg || P.bgCard, op),
+        userBg: rgba(cc.userBg || P.bgUser, op),
+        bqBg: rgba(cc.bqBg || P.bgPanel, 0.88),
+        codeBg: rgba(cc.codeBg || P.bgPanel, 0.92),
+        promptBg: rgba(cc.promptBg || P.bgCard, op),
+        aiBorder: `1.5px solid ${cc.aiBd || cc.border || P.pri}`,
+        userBorder: `1.5px solid ${cc.userBd || rgba(P.sec, 0.72)}`,
+        bqBorder: `1.5px dashed ${cc.bqBd || rgba(P.alert, 0.75)}`,
+        codeBorder: `1.5px solid ${cc.codeBd || cc.border || P.pri}`,
+        promptBorder: `1.5px solid ${cc.promptBd || cc.border || P.pri}`,
+        aiShadow: asym ? `5px 5px 0 ${shCol}, -1px -1px 0 ${rgba(P.alert, 0.45)}` : `0 6px 24px ${cc.shadowCol ? rgba(cc.shadowCol, 0.45) : 'rgba(0,0,0,0.45)'}`,
+        userShadow: asym ? `-4px 4px 0 ${cc.shadowCol || P.alert}` : '0 4px 18px rgba(0,0,0,0.35)',
+        bqShadow: 'none',
+        codeShadow: asym ? `3px 3px 0 ${shCol}` : 'none',
+        promptShadow: asym ? `4px 4px 0 ${shCol}` : 'none'
+      };
+    }
+    if (br.id === 'lab') {
+      const shCol = cc.shadowCol || (dark ? P.pri : P.border);
+      return {
+        op, cop: op, br, asym,
+        turnRad: '0px', userRad: '0px', bqRad: '0px', codeRad: '0px', promptRad: CFG.compactPrompt ? '999px' : '0px',
+        turnBg: rgba(cc.aiBg || P.bgCard, op),
+        userBg: rgba(cc.userBg || P.bgUser, op),
+        bqBg: rgba(cc.bqBg || P.bgCard, 0.94),
+        codeBg: rgba(cc.codeBg || P.bgPanel, 0.94),
+        promptBg: rgba(cc.promptBg || P.bgCard, op),
+        aiBorder: `2px solid ${cc.aiBd || effBd}`,
+        userBorder: `2px solid ${cc.userBd || effBd}`,
+        bqBorder: `2px solid ${cc.bqBd || effBd}`,
+        codeBorder: `2px solid ${cc.codeBd || effBd}`,
+        promptBorder: `2px solid ${cc.promptBd || effBd}`,
+        aiShadow: asym ? `6px 6px 0 ${shCol}, -2px -2px 0 ${rgba(P.alert, 0.45)}` : `4px 4px 0 ${rgba(effBd, 0.4)}`,
+        userShadow: asym ? `-4px 4px 0 ${cc.shadowCol || P.pri}` : 'none',
+        bqShadow: `4px 4px 0 ${cc.shadowCol || P.alert}`,
+        codeShadow: `3px 3px 0 ${cc.shadowCol || P.pri}`,
+        promptShadow: asym ? `5px 5px 0 ${cc.shadowCol || P.pri}` : 'none'
+      };
+    }
+    const chromaSh = cc.shadowCol
+      ? (asym ? `5px 5px 0 ${cc.shadowCol}` : `0 6px 22px ${rgba(cc.shadowCol, 0.45)}`)
+      : (gLvl === 'off' ? '0 8px 24px rgba(15,35,80,0.18)' : '-2.5px 0 0 rgba(255,46,91,0.34), 2.5px 0 0 rgba(0,215,255,0.42), 0 8px 26px rgba(15,35,80,0.22)');
+    return {
+      op, cop: op, br, asym,
+      turnRad: asym ? '2px 16px 4px 14px' : '8px',
+      userRad: asym ? '14px 2px 14px 4px' : '8px',
+      bqRad: '2px', codeRad: '6px',
+      promptRad: CFG.compactPrompt ? '999px' : (asym ? '4px 16px 6px 14px' : '10px'),
+      turnBg: rgba(cc.aiBg || P.bgCard, op),
+      userBg: rgba(cc.userBg || P.bgUser, op),
+      bqBg: rgba(cc.bqBg || P.bgPanel, 0.85),
+      codeBg: cc.codeBg ? rgba(cc.codeBg, 0.92) : (dark ? 'rgba(9,13,28,0.92)' : 'rgba(18,24,42,0.92)'),
+      promptBg: rgba(cc.promptBg || P.bgCard, op),
+      aiBorder: `1.5px solid ${cc.aiBd || cc.border || rgba(P.pri, 0.72)}`,
+      userBorder: `1.5px dashed ${cc.userBd || cc.border || rgba(P.pri, 0.65)}`,
+      bqBorder: `1.5px solid ${cc.bqBd || rgba(P.pri, 0.65)}`,
+      codeBorder: `2px solid ${cc.codeBd || (dark ? '#38BDF8' : '#1E293B')}`,
+      promptBorder: `1.5px solid ${cc.promptBd || rgba(P.pri, 0.8)}`,
+      aiShadow: chromaSh, userShadow: chromaSh,
+      bqShadow: '-2px 0 0 rgba(255,46,91,0.28), 2px 0 0 rgba(0,210,255,0.34)',
+      codeShadow: '0 4px 16px rgba(0,0,0,0.3)',
+      promptShadow: chromaSh
+    };
+  }
+
   // ==================== 9. KHỐI BLOCKQUOTE (>) & BLOCK CODE (CÓ ĐỘ TRONG SUỐT + ĐỒNG BỘ MÀU NỀN + VIỀN/BÓNG/PIXEL) ====================
   function buildCatBoxStyles(P, ast, blurCSS) {
+    const tk = getSkinStyleTokens('cat', P);
     const c = P.c, a1 = P.pri, a2 = P.sec, dark = P.dark;
     const bOn = CFG.cat.bordered;
     const shOn = CFG.cat.shadowed;
-    const isPx = CFG.cat.artStyle === 'pixel';
-    const cop = clamp(typeof CFG.cat.codeOpacity === 'number' ? CFG.cat.codeOpacity : 0.90, 0.15, 1);
-    const codeBgBase = rgba(mixHex(c.panel, c.panel2, 0.45), cop);
-    const bqBgBase = rgba(mixHex(c.panel2, c.panel, 0.35), cop);
-    const bqRad = isPx ? '4px' : '14px';
-    const codeRad = isPx ? '4px' : '14px';
-    const boxSh = shOn ? (isPx ? `3px 3px 0px ${dark ? '#000000' : rgba('#1E1B4B', 0.28)}` : `0 6px 18px ${dark ? 'rgba(0,0,0,0.45)' : rgba(a1, 0.22)}`) : 'none';
+    const isPx = tk.isPx;
+    const codeBgBase = tk.codeBg;
+    const bqBgBase = tk.bqBg;
+    const bqRad = tk.bqRad;
+    const codeRad = tk.codeRad;
+    const boxSh = tk.bqShadow;
 
     const innerCodeReset = `
       ms-code-block, .code-block:not(ms-code-block .code-block) {
@@ -1883,20 +2086,16 @@
 
 
   function buildCatThemeFrameCSS(P, ast, blurCSS) {
+    const tk = getSkinStyleTokens('cat', P);
     const th = P.th, c = P.c, a1 = P.pri, a2 = P.sec, dark = P.dark;
     const bOn = CFG.cat.bordered;
     const shOn = CFG.cat.shadowed;
-    const isPx = CFG.cat.artStyle === 'pixel';
-    const op = clamp(typeof CFG.cat.opacity === 'number' ? CFG.cat.opacity : 0.92, 0.15, 1);
+    const isPx = tk.isPx;
+    const op = tk.op;
     const opUser = Math.max(0.15, op - 0.02);
     const opPrompt = Math.max(0.2, op - 0.04);
-
-    const shM = shOn
-      ? (isPx ? `3px 4px 0px ${dark ? '#000000' : rgba(a1, 0.45)}, 0 6px 14px rgba(0,0,0,0.32)` : `0 8px 24px ${dark ? 'rgba(0,0,0,0.52)' : rgba(a1, 0.25)}`)
-      : 'none';
-    const shU = shOn
-      ? (isPx ? `3px 4px 0px ${dark ? '#000000' : rgba(a2, 0.45)}, 0 6px 14px rgba(0,0,0,0.28)` : `0 8px 22px ${dark ? 'rgba(0,0,0,0.46)' : rgba(a2, 0.24)}`)
-      : 'none';
+    const shM = tk.aiShadow;
+    const shU = tk.userShadow;
 
     const curNames = getCurrentNames();
     const defAiTag = (dark ? th.mTagDark : th.mTagLight) || th.mTag;
@@ -1910,19 +2109,17 @@
     let promptCSS = '';
 
     if (CFG.cat.theme === 'simple') {
-      const rad = '16px';
-      const sBOn = !!CFG.cat.simpleBordered;
       turnCardsCSS = `
         ms-chat-turn:not(.pico-user) {
-          background-color: ${rgba(c.panel, op)} !important; background-image: none !important; ${blurCSS}
-          border: ${sBOn ? `1.6px solid ${rgba(a1, 0.88)}` : 'none'} !important; border-radius: ${rad} !important;
-          padding: 12px 15px 10px 15px !important; box-shadow: ${shOn ? (dark ? '0 4px 16px rgba(0, 0, 0, 0.28)' : '0 2px 14px rgba(15, 23, 42, 0.08)') : 'none'} !important;
+          background-color: ${tk.turnBg} !important; background-image: none !important; ${blurCSS}
+          border: ${tk.aiBorder} !important; border-radius: ${tk.turnRad} !important;
+          padding: 10px 14px 9px 14px !important; box-shadow: ${tk.aiShadow} !important;
           margin: ${CFG.cat.showTurnAvatar ? '22px' : '5px'} auto 5px auto !important;
         }
         ms-chat-turn.pico-user {
-          background-color: ${rgba(c.panel2, opUser)} !important; background-image: none !important; ${blurCSS}
-          border: ${sBOn ? `1.6px solid ${rgba(a2, 0.88)}` : 'none'} !important; border-radius: ${rad} !important;
-          padding: 10px 15px 9px 15px !important; box-shadow: ${shOn ? (dark ? '0 3px 12px rgba(0, 0, 0, 0.22)' : '0 2px 10px rgba(15, 23, 42, 0.06)') : 'none'} !important;
+          background-color: ${tk.userBg} !important; background-image: none !important; ${blurCSS}
+          border: ${tk.userBorder} !important; border-radius: ${tk.userRad} !important;
+          padding: 9px 14px 8px 14px !important; box-shadow: ${tk.userShadow} !important;
           margin: ${CFG.cat.showTurnAvatar ? '20px' : '5px'} auto 5px auto !important;
         }
         ms-chat-turn:not(.pico-user)::after, ms-chat-turn.pico-user::after,
@@ -1932,9 +2129,9 @@
       `;
       promptCSS = `
         .prompt-box-container, ms-prompt-input:not(:has(.prompt-box-container)), .prompt-input-wrapper:not(:has(.prompt-box-container)) {
-          position: relative !important; box-sizing: border-box !important; background-color: ${rgba(c.panel, opPrompt)} !important; background-image: none !important; ${blurCSS}
-          border: ${sBOn ? `1.6px solid ${rgba(a1, 0.85)}` : 'none'} !important; border-radius: 22px !important;
-          padding: 7px 12px !important; box-shadow: ${shOn ? (dark ? '0 4px 18px rgba(0, 0, 0, 0.26)' : '0 2px 14px rgba(15, 23, 42, 0.09)') : 'none'} !important; margin-top: 6px !important; overflow: visible !important;
+          position: relative !important; box-sizing: border-box !important; background-color: ${tk.promptBg} !important; background-image: none !important; ${blurCSS}
+          border: ${tk.promptBorder} !important; border-radius: ${tk.promptRad} !important;
+          padding: 7px 12px !important; box-shadow: ${tk.promptShadow} !important; margin-top: 6px !important; overflow: visible !important;
         }
         .cat-prompt-ear-l, .cat-prompt-ear-r { display: none !important; }
       `;
@@ -2311,34 +2508,31 @@
   }
 
   function buildY2kCodeAndBqCSS(P, svg, blurCSS) {
-    const op = clamp(typeof CFG.y2k.opacity === 'number' ? CFG.y2k.opacity : 0.85, 0.1, 1);
-    const boxBg = rgba(P.bgPanel, op);
-    const rad = CFG.y2k.rounded ? '10px' : '2px';
+    const tk = getSkinStyleTokens('y2k', P);
     const bdr = P.border;
     const pri = P.pri;
-    const sh = CFG.y2k.shadowed ? `3px 3px 0px ${P.dark ? '#000000' : rgba('#0F172A', 0.28)}` : 'none';
 
     const commonBq = `
       position: relative !important;
       margin: 16px 2px !important;
       padding: 36px 16px 14px 16px !important;
-      background-color: ${boxBg} !important;
+      background-color: ${tk.bqBg} !important;
       ${blurCSS}
-      border: 2px solid ${bdr} !important;
-      border-radius: ${rad} !important;
-      box-shadow: ${sh} !important;
+      border: ${tk.bqBorder} !important;
+      border-radius: ${tk.bqRad} !important;
+      box-shadow: ${tk.bqShadow} !important;
       color: ${P.text} !important;
       overflow: hidden !important;
     `;
     const commonCode = `
       display: block !important;
       margin: 14px 0 !important;
-      background: ${boxBg} !important;
-      background-color: ${boxBg} !important;
+      background: ${tk.codeBg} !important;
+      background-color: ${tk.codeBg} !important;
       ${blurCSS}
-      border: 2px solid ${bdr} !important;
-      border-radius: ${rad} !important;
-      box-shadow: ${sh} !important;
+      border: ${tk.codeBorder} !important;
+      border-radius: ${tk.codeRad} !important;
+      box-shadow: ${tk.codeShadow} !important;
       overflow: hidden !important;
     `;
     const innerCodeReset = `
@@ -2611,6 +2805,11 @@
         --grim-quote: ${P.quoteCol};
         --grim-em: ${P.emCol};
         --grim-code: ${P.codeCol};
+        --grim-safe-top: env(safe-area-inset-top, 0px);
+        --grim-safe-bottom: env(safe-area-inset-bottom, 0px);
+      }
+      html[data-grim-kb="1"] {
+        --grim-safe-bottom: 0px;
       }
 
       /* 1. NỀN TOÀN TRANG GPU-COMPOSITED & RESET */
@@ -2625,7 +2824,7 @@
       }
       #grim-bg-layer {
         position: fixed !important; inset: ${CFG.skin === 'grimoire' && (CFG.bgBlur || 0) > 0 ? `-${Math.max(96, Math.round((CFG.bgBlur || 0) * 2))}px` : '-96px 0'} !important;
-        min-height: 120lvh !important;
+        min-height: 120vh !important; min-height: 120lvh !important;
         z-index: -1 !important; pointer-events: none !important;
         background-color: ${P.bgMain} !important; background-image: ${T.bg.img} !important;
         background-size: ${T.bg.size} !important; background-position: ${T.bg.pos} !important; background-repeat: ${T.bg.rep} !important;
@@ -2763,8 +2962,13 @@
         overflow: visible !important; pointer-events: none !important; opacity: 1 !important;
       }
       html[data-grim-layout="mobile"] ms-chat-turn .actions-container:not(ms-code-block *) {
-        position: relative !important; top: auto !important; height: auto !important;
-        margin: 0 0 4px 0 !important; z-index: 20 !important;
+        position: absolute !important; top: 2px !important; right: 4px !important; left: auto !important;
+        width: auto !important; height: auto !important; min-height: 0 !important;
+        margin: 0 !important; padding: 0 !important; z-index: 28 !important;
+      }
+      html[data-grim-layout="mobile"] ms-chat-turn .actions-container:not(ms-code-block *) .actions.hover-or-edit,
+      html[data-grim-layout="mobile"] ms-chat-turn .actions-container:not(ms-code-block *) .actions {
+        margin: 0 !important;
       }
       ms-chat-turn .actions-container:not(ms-code-block *) .actions.hover-or-edit,
       ms-chat-turn .actions-container:not(ms-code-block *) .actions {
@@ -3218,7 +3422,9 @@
       #grim-modal-backdrop, .grim-submodal-backdrop {
         position: fixed !important; inset: 0 !important; z-index: 2147483645 !important;
         background: ${T.uiBackdropBg} !important; backdrop-filter: blur(5px) !important;
-        display: none !important; align-items: center !important; justify-content: center !important; padding: 10px !important;
+        display: none !important; align-items: center !important; justify-content: center !important;
+        padding: max(10px, var(--grim-safe-top, 0px)) max(10px, env(safe-area-inset-right, 0px)) max(10px, var(--grim-safe-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px)) !important;
+        box-sizing: border-box !important;
       }
       .grim-submodal-backdrop { z-index: 2147483650 !important; }
       #grim-modal-backdrop.open, .grim-submodal-backdrop.open { display: flex !important; }
@@ -3437,9 +3643,25 @@
       html[data-grim-fs="1"] #grim-fs-exit { display: inline-flex !important; }
       html[data-grim-zen="1"][data-grim-fs="1"] #grim-fs-exit { top: calc(48px + env(safe-area-inset-top, 0px)) !important; }
       #grim-fx-canvas {
-        position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important;
+        position: fixed !important; inset: 0 !important; width: 100% !important; height: 100% !important;
         pointer-events: none !important; z-index: 2147483000 !important; image-rendering: pixelated !important;
         display: ${CFG.fxEnabled ? 'block' : 'none'} !important;
+      }
+      html[data-grim-rm="1"] #anom-ticker > span { animation: none !important; padding-left: 10px !important; }
+      html[data-grim-rm="1"] ms-chat-turn::after,
+      html[data-grim-rm="1"] #grim-tap-act,
+      html[data-grim-rm="1"] .grim-bk-leaf,
+      html[data-grim-rm="1"] .grim-bk-cover-flap { animation: none !important; }
+      html[data-grim-rm="1"] #grim-fab,
+      html[data-grim-rm="1"] .pico-qa-fab,
+      html[data-grim-rm="1"] #grim-scrubber,
+      html[data-grim-rm="1"] #grim-toast,
+      html[data-grim-rm="1"] #grim-scroll-bottom-btn,
+      html[data-grim-rm="1"] .grim-hub-tile,
+      html[data-grim-rm="1"] ms-chat-turn .actions-container:not(ms-code-block *) .actions { transition: none !important; }
+      @media (prefers-reduced-motion: reduce) {
+        html:not([data-grim-fxmode="full"]) #anom-ticker > span { animation: none !important; padding-left: 10px !important; }
+        html:not([data-grim-fxmode="full"]) ms-chat-turn::after { animation: none !important; }
       }
       @keyframes tmFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
       #grim-intro {
@@ -3571,6 +3793,10 @@
       .grim-turn-no-ic svg { width: 12px !important; height: 12px !important; fill: currentColor !important; stroke: none !important; }
       .grim-turn-no-txt { font-family: var(--font-code) !important; font-size: 9.5px !important; font-weight: 900 !important; line-height: 1 !important; color: ${P.text} !important; letter-spacing: 0.2px !important; }
       html[data-grim-zen="1"] .grim-turn-no, ms-chat-turn.pico-user > .grim-turn-no, ms-chat-turn.grim-is-thought > .grim-turn-no, ms-chat-turn.y2k-is-thought > .grim-turn-no, ms-chat-turn.pico-thought-only > .grim-turn-no { display: none !important; }
+      ${CFG.showTurnNo ? `
+      ms-chat-turn:not(.pico-user):not(.grim-is-thought):not(.y2k-is-thought) .actions-container:not(ms-code-block *) { padding-right: 52px !important; }
+      html[data-grim-layout="mobile"] ms-chat-turn:not(.pico-user):not(.grim-is-thought):not(.y2k-is-thought) .actions-container:not(ms-code-block *) { padding-right: 0 !important; right: 54px !important; }
+      ` : ''}
       ${buildCatThemeFrameCSS(P, ast, blurCSS)}
       ${buildCatBoxStyles(P, ast, blurCSS)}
       .cat-prompt-ear { display: none; pointer-events: none !important; user-select: none !important; }
@@ -3588,19 +3814,20 @@
   }
 
   function buildY2kMasterCSS(P) {
+    const tk = getSkinStyleTokens('y2k', P);
     const svg = getY2kPixelSVGs(P);
     const bg = getY2kEffectiveBg(P, svg);
-    const op = clamp(typeof CFG.y2k.opacity === 'number' ? CFG.y2k.opacity : 0.85, 0.1, 1);
+    const op = tk.op;
     const isMobView = (window.innerWidth || 0) <= 768;
     const blurPx = isMobView ? 8 : 12, sideBlurPx = isMobView ? 12 : 16;
     const blurCSS = op > 0.04 && op < 0.96 ? `backdrop-filter: blur(${blurPx}px) saturate(130%) !important; -webkit-backdrop-filter: blur(${blurPx}px) saturate(130%) !important;` : '';
-    const cardBg = rgba(P.bgCard, op), userBg = rgba(P.bgUser, op), panelBg = rgba(P.bgPanel, op), panelSolidBg = rgba(P.bgCard, P.dark ? 0.95 : 0.97);
-    const rad = CFG.y2k.rounded ? '12px' : '3px';
-    const bdrModel = CFG.y2k.bordered ? `2px solid ${P.border}` : 'none';
-    const bdrUser = CFG.y2k.bordered ? `2px solid ${P.sec}` : 'none';
+    const cardBg = tk.turnBg, userBg = tk.userBg, panelBg = rgba(P.bgPanel, op), panelSolidBg = rgba(P.bgCard, P.dark ? 0.95 : 0.97);
+    const rad = tk.turnRad;
+    const bdrModel = tk.aiBorder;
+    const bdrUser = tk.userBorder;
     const bevelLight = 'inset 1.5px 1.5px 0px rgba(255, 255, 255, 0.38)';
-    const shModel = CFG.y2k.shadowed ? `${bevelLight}, 4px 4px 0px ${P.dark ? '#000000' : rgba('#0F172A', 0.25)}` : bevelLight;
-    const shUser = CFG.y2k.shadowed ? `${bevelLight}, 4px 4px 0px ${P.dark ? '#000000' : rgba('#0F172A', 0.22)}` : bevelLight;
+    const shModel = tk.aiShadow;
+    const shUser = tk.userShadow;
     const raisedBtnCSS = `border: 2px solid ${P.border} !important; border-radius: ${CFG.y2k.rounded ? '8px' : '3px'} !important; box-shadow: inset 1.5px 1.5px 0px rgba(255,255,255,0.42), inset -1.5px -1.5px 0px rgba(0,0,0,0.22), 2px 2px 0px ${P.dark ? '#000000' : rgba('#0F172A', 0.32)} !important; transition: transform 0.08s ease, box-shadow 0.08s ease !important;`;
     const turnBgMap = { solid: ['none', 'auto'], lined: [svg.chatLined, '100% 28px'], grid: [svg.chatGrid, '22px 22px'], dots: [svg.chatDots, '18px 18px'] };
     const [turnBgImg, turnBgSize] = turnBgMap[CFG.y2k.chatBgStyle] || turnBgMap.solid;
@@ -3715,6 +3942,10 @@
       .grim-turn-no-ic svg { width: 13px !important; height: 13px !important; }
       .grim-turn-no-box { padding: 2px 7px !important; background: ${P.dark ? '#0B1120' : '#F8FAFC'} !important; color: ${P.dark ? '#F8FAFC' : '#0F172A'} !important; border: 1.5px solid ${P.dark ? '#94A3B8' : '#1E293B'} !important; box-shadow: inset 1px 1px 0 rgba(0,0,0,0.22) !important; border-radius: 2px !important; font-size: 10px !important; font-weight: 900 !important; letter-spacing: 0.4px !important; }
       html[data-grim-zen="1"] .grim-turn-no, ms-chat-turn.pico-user > .grim-turn-no, ms-chat-turn.grim-is-thought > .grim-turn-no, ms-chat-turn.y2k-is-thought > .grim-turn-no, ms-chat-turn.pico-thought-only > .grim-turn-no { display: none !important; }
+      ${CFG.showTurnNo ? `
+      ms-chat-turn:not(.pico-user):not(.grim-is-thought):not(.y2k-is-thought) .actions-container:not(ms-code-block *) { padding-right: 98px !important; }
+      html[data-grim-layout="mobile"] ms-chat-turn:not(.pico-user):not(.grim-is-thought):not(.y2k-is-thought) .actions-container:not(ms-code-block *) { padding-right: 0 !important; right: 98px !important; }
+      ` : ''}
       ${buildY2kCodeAndBqCSS(P, svg, blurCSS)}
       ms-prompt-box, .prompt-box, section.prompt-input, ms-chat-dock { padding: 0 6px 6px 6px !important; box-sizing: border-box !important; background: transparent !important; border: none !important; outline: none !important; box-shadow: none !important; }
       ms-prompt-input:has(.prompt-box-container), .prompt-input-wrapper:has(.prompt-box-container) { background: transparent !important; border: none !important; outline: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
@@ -3749,6 +3980,7 @@
   }
 
   function buildGrimMasterCSS(P) {
+    const grimTk = getSkinStyleTokens('grimoire', P);
     const svg = getPixelSVGs(P);
     const bg = getEffectiveBg(P, svg);
     const op = clamp(typeof CFG.opacity === 'number' ? CFG.opacity : 0.58, 0, 1);
@@ -3850,11 +4082,15 @@
       .grim-turn-no-num { position: relative !important; z-index: 1 !important; font-family: var(--font-display) !important; font-size: 17px !important; font-weight: 800 !important; letter-spacing: 0.4px !important; display: block !important; color: ${ribText} !important; -webkit-text-fill-color: ${ribText} !important; text-shadow: ${ribTextShadow} !important; }
       .grim-turn-no-sub { position: relative !important; z-index: 1 !important; font-family: var(--font-code) !important; font-size: 7.5px !important; font-weight: 800 !important; letter-spacing: 1px !important; opacity: 0.88 !important; margin-top: 3px !important; display: block !important; text-transform: uppercase !important; color: ${ribText} !important; -webkit-text-fill-color: ${ribText} !important; }
       html[data-grim-zen="1"] .grim-turn-no, ms-chat-turn.pico-user > .grim-turn-no, ms-chat-turn.grim-is-thought > .grim-turn-no, ms-chat-turn.pico-thought-only > .grim-turn-no { display: none !important; }
-      ms-chat-turn blockquote, ms-cmark-node blockquote { margin: 12px 0 !important; padding: 12px 14px !important; background: var(--grim-md-bg) !important; border: 1.5px solid ${rgba(P.mdBorder, 0.78)} !important; border-radius: 10px !important; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25) !important; color: ${P.text} !important; }
+      ${CFG.showTurnNo ? `
+      ms-chat-turn:not(.pico-user):not(.grim-is-thought):not(.y2k-is-thought) .actions-container:not(ms-code-block *) { padding-right: 54px !important; }
+      html[data-grim-layout="mobile"] ms-chat-turn:not(.pico-user):not(.grim-is-thought):not(.y2k-is-thought) .actions-container:not(ms-code-block *) { padding-right: 0 !important; right: 56px !important; }
+      ` : ''}
+      ms-chat-turn blockquote, ms-cmark-node blockquote { margin: 12px 0 !important; padding: 12px 14px !important; background: var(--grim-md-bg) !important; border: ${grimTk.bqBorder} !important; border-radius: ${grimTk.bqRad} !important; box-shadow: ${grimTk.bqShadow} !important; color: ${P.text} !important; }
       ms-chat-turn blockquote::before, ms-chat-turn blockquote::after { content: none !important; display: none !important; }
       ms-code-block, .code-block:not(ms-code-block .code-block) {
         display: block !important; margin: 12px 0 !important; background: var(--grim-md-bg) !important; background-color: var(--grim-md-bg) !important;
-        ${blurCSS} border: 1.5px solid var(--grim-md-bd) !important; border-radius: 12px !important; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28) !important;
+        ${blurCSS} border: ${grimTk.codeBorder} !important; border-radius: ${grimTk.codeRad} !important; box-shadow: ${grimTk.codeShadow} !important;
         overflow: hidden !important; --mat-expansion-container-background-color: transparent !important; --mat-expansion-header-hover-state-layer-color: transparent !important;
       }
       ms-code-block .code-block, ms-code-block mat-expansion-panel, ms-code-block mat-expansion-panel-header, ms-code-block .mat-expansion-panel-body,
@@ -3871,8 +4107,8 @@
         position: relative !important; display: block !important; width: 100% !important; max-width: min(860px, 100%) !important;
         margin: ${CFG.castPos === 'prompt' ? '18px' : '6px'} auto 4px auto !important; padding: ${CFG.castPos === 'prompt' ? '28px' : '10px'} 14px 10px 14px !important; box-sizing: border-box !important;
         background: ${vnBoxBg} !important; background-color: ${vnBoxBg} !important; ${blurCSS}
-        border: 1.5px solid ${rgba(P.acc, 0.72)} !important; outline: 1px solid ${rgba(P.pri, 0.38)} !important; outline-offset: -5px !important;
-        border-radius: 12px !important; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22) !important; overflow: visible !important;
+        border: ${grimTk.promptBorder} !important; outline: 1px solid ${rgba(P.pri, 0.38)} !important; outline-offset: -5px !important;
+        border-radius: ${grimTk.promptRad} !important; box-shadow: ${grimTk.promptShadow} !important; overflow: visible !important;
       }
       .prompt-box-container::before, .prompt-box-container::after, .prompt-input-wrapper::before, .prompt-input-wrapper::after, ms-prompt-input::before, ms-prompt-input::after { content: none !important; display: none !important; }
       .prompt-box-container > div:not(.grim-vn-cast), .prompt-input-wrapper > div:not(.grim-vn-cast), .prompt-box-container form, .prompt-box-container textarea { background: transparent !important; background-color: transparent !important; }
@@ -3964,10 +4200,11 @@
   }
 
   function buildDreamcoreMasterCSS(P) {
+    const dcTk = getSkinStyleTokens('dreamcore', P);
     const B = P.br;
     const svg = getDreamcoreSVGs(P);
     const bg = getDreamcoreEffectiveBg(P);
-    const op = clamp(typeof CFG.dreamcore.opacity === 'number' ? CFG.dreamcore.opacity : 0.86, 0.2, 1);
+    const op = dcTk.op;
     const isMobView = (window.innerWidth || 0) <= 768;
     const blurPx = isMobView ? 8 : 12, sideBlurPx = isMobView ? 12 : 16;
     const blurCSS = op > 0.04 && op < 0.96 ? `backdrop-filter: blur(${blurPx}px) saturate(125%) !important; -webkit-backdrop-filter: blur(${blurPx}px) saturate(125%) !important;` : '';
@@ -4018,9 +4255,9 @@
           background-color: ${cardBg} !important;
           background-image: repeating-linear-gradient(to bottom, ${rgba(P.alert, 0.72)} 0 5px, transparent 5px 11px), ${hazardStripe} !important;
           background-size: 3px 100%, 100% 4px !important; background-position: 8px 0, 0 100% !important; background-repeat: no-repeat, no-repeat !important;
-          border: 1.5px solid ${P.pri} !important; border-radius: 1px !important;
-          box-shadow: ${asym ? `5px 5px 0 ${P.pri}, -1px -1px 0 ${rgba(P.alert, 0.45)}` : '0 6px 24px rgba(0,0,0,0.45)'} !important;
-          padding: 46px 18px ${padBot} 24px !important;
+          border: ${dcTk.aiBorder} !important; border-radius: ${dcTk.turnRad} !important;
+          box-shadow: ${dcTk.aiShadow} !important;
+          padding: 36px 16px ${padBot} 22px !important;
         }
         ms-chat-turn:not(.pico-user)::before {
           content: attr(data-anom-head) !important; position: absolute !important; top: 0 !important; left: 0 !important; right: 0 !important; height: 28px !important;
@@ -4036,8 +4273,8 @@
           transform: ${asym ? 'skewX(-8deg) rotate(1deg)' : 'none'} !important; box-shadow: 2px 2px 0 rgba(0,0,0,0.45) !important; animation: ${glitchAnim} !important;
         }
         ms-chat-turn.pico-user {
-          background-color: ${userBg} !important; border: 1.5px solid ${rgba(P.sec, 0.72)} !important; border-right: 4px solid ${P.alert} !important;
-          border-radius: 1px !important; box-shadow: ${asym ? `-4px 4px 0 ${P.alert}` : '0 4px 18px rgba(0,0,0,0.35)'} !important; padding: 38px 18px ${padBot} 18px !important;
+          background-color: ${dcTk.userBg} !important; border: ${dcTk.userBorder} !important; border-right: 4px solid ${P.alert} !important;
+          border-radius: ${dcTk.userRad} !important; box-shadow: ${dcTk.userShadow} !important; padding: 30px 16px ${padBot} 16px !important;
         }
         ms-chat-turn.pico-user::before {
           content: attr(data-anom-head) !important; position: absolute !important; top: 0 !important; left: 0 !important; right: 0 !important; height: 24px !important;
@@ -4067,11 +4304,11 @@
       branchSpecific = `
         ms-chat-turn:not(.pico-user) {
           background-color: ${cardBg} !important;
-          background-image: linear-gradient(to bottom, transparent 28px, ${menuStripBg} 28px 48px, ${rgba(bdr, 0.55)} 48px 49px, transparent 49px) !important;
-          border: 2px solid ${bdr} !important; border-radius: 0 !important;
+          background-image: linear-gradient(to bottom, transparent 28px, ${menuStripBg} 28px 44px, ${rgba(bdr, 0.55)} 44px 45px, transparent 45px) !important;
+          border: ${dcTk.aiBorder} !important; border-radius: ${dcTk.turnRad} !important;
           outline: ${asym ? `1px dashed ${rgba(P.pri, 0.55)}` : 'none'} !important; outline-offset: ${asym ? '4px' : '0'} !important;
-          box-shadow: ${asym ? `6px 6px 0 ${P.dark ? P.pri : bdr}, -2px -2px 0 ${rgba(P.alert, 0.45)}` : `4px 4px 0 ${rgba(bdr, 0.4)}`} !important;
-          padding: 60px 18px ${padBot} 18px !important;
+          box-shadow: ${dcTk.aiShadow} !important;
+          padding: 50px 16px ${padBot} 16px !important;
         }
         ms-chat-turn:not(.pico-user)::before {
           content: attr(data-anom-head) !important; position: absolute !important; top: 0 !important; left: 0 !important; right: 0 !important; height: 28px !important;
@@ -4087,8 +4324,8 @@
           transform: ${asym ? 'rotate(-1.2deg)' : 'none'} !important; animation: ${glitchAnim} !important;
         }
         ms-chat-turn.pico-user {
-          background-color: ${userBg} !important; border: 2px solid ${bdr} !important; border-left: 6px solid ${P.pri} !important; border-radius: 0 !important;
-          padding: 36px 18px ${padBot} 18px !important; box-shadow: ${asym ? `-4px 4px 0 ${P.pri}` : 'none'} !important;
+          background-color: ${dcTk.userBg} !important; border: ${dcTk.userBorder} !important; border-left: 6px solid ${P.pri} !important; border-radius: ${dcTk.userRad} !important;
+          padding: 30px 16px ${padBot} 16px !important; box-shadow: ${dcTk.userShadow} !important;
         }
         ms-chat-turn.pico-user::before {
           content: attr(data-anom-head) !important; position: absolute !important; top: 0 !important; left: 0 !important; right: 0 !important; height: 24px !important;
@@ -4123,10 +4360,10 @@
       const chromaSh = gLvl === 'off' ? '0 8px 24px rgba(15,35,80,0.18)' : '-2.5px 0 0 rgba(255,46,91,0.34), 2.5px 0 0 rgba(0,215,255,0.42), 0 8px 26px rgba(15,35,80,0.22)';
       branchSpecific = `
         ms-chat-turn:not(.pico-user) {
-          background-color: ${cardBg} !important; border: 1.5px solid ${rgba(P.pri, 0.72)} !important;
+          background-color: ${dcTk.turnBg} !important; border: ${dcTk.aiBorder} !important;
           ${asym ? `border-left-width: 3.5px !important; border-bottom-width: 2.5px !important;` : ''}
-          border-radius: ${asym ? '2px 16px 4px 14px' : '8px'} !important; box-shadow: ${chromaSh} !important;
-          padding: 42px 20px ${padBot} 20px !important; transform: none !important;
+          border-radius: ${dcTk.turnRad} !important; box-shadow: ${dcTk.aiShadow} !important;
+          padding: 32px 18px ${padBot} 18px !important; transform: none !important;
         }
         ms-chat-turn:not(.pico-user)::before {
           content: attr(data-anom-head) !important; position: absolute !important; top: 8px !important; left: 14px !important; right: ${CFG.showTurnNo ? '122px' : '56px'} !important;
@@ -4141,10 +4378,10 @@
           box-shadow: 0 0 14px ${rgba(P.alert, 0.65)} !important; transform: ${asym ? 'rotate(10deg)' : 'none'} !important; animation: ${glitchAnim} !important;
         }
         ms-chat-turn.pico-user {
-          background-color: ${userBg} !important; border: 1.5px dashed ${rgba(P.pri, 0.65)} !important;
+          background-color: ${dcTk.userBg} !important; border: ${dcTk.userBorder} !important;
           ${asym ? `border-right: 3.5px solid ${rgba(P.pri, 0.8)} !important;` : ''}
-          border-radius: ${asym ? '14px 2px 14px 4px' : '8px'} !important; box-shadow: ${chromaSh} !important;
-          padding: 36px 18px ${padBot} 18px !important; transform: none !important;
+          border-radius: ${dcTk.userRad} !important; box-shadow: ${dcTk.userShadow} !important;
+          padding: 30px 16px ${padBot} 16px !important; transform: none !important;
         }
         ms-chat-turn.pico-user::before {
           content: attr(data-anom-head) !important; position: absolute !important; top: 8px !important; left: 14px !important; right: 64px !important;
@@ -4220,10 +4457,7 @@
         font-family: var(--font-code) !important; font-size: 9.5px !important; font-weight: 700 !important; line-height: 1.35 !important;
         color: ${P.muted} !important; letter-spacing: 0.3px !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; pointer-events: none !important;
       }
-      ms-chat-turn.y2k-is-thought { margin-top: 5px !important; margin-bottom: 5px !important; padding: 28px 12px 10px 12px !important; transform: none !important; }
-      ms-chat-turn.y2k-is-thought .pico-turn-av, ms-chat-turn.y2k-is-thought .anom-foot-host::after { display: none !important; }
-      ms-chat-turn.y2k-is-thought::before { content: "💭 THOUGHT_BUFFER // NOT LOGGED" !important; }
-      ms-chat-turn.y2k-is-thought::after { content: "" !important; display: none !important; }
+
       .pico-turn-av {
         display: ${CFG.dreamcore.showTurnAvatar ? 'block' : 'none'} !important;
         position: absolute !important; left: 50% !important; top: -22px !important; transform: translateX(-50%) !important; z-index: 7 !important;
@@ -4280,6 +4514,17 @@
       .y2k-demo-bubble { position: relative !important; margin-top: 12px !important; padding: 28px 10px 10px 10px !important; background: ${cardBg} !important; ${blurCSS} border: 2px solid ${P.border} !important; border-radius: ${rad} !important; color: ${P.text} !important; font-size: 11.5px !important; }
       .y2k-demo-bar { position: absolute !important; top: 0 !important; left: 0 !important; right: 0 !important; height: 22px !important; background: ${P.pri} !important; color: ${P.headerText} !important; padding: 0 8px !important; display: flex !important; align-items: center !important; justify-content: space-between !important; font-family: var(--font-code) !important; font-size: 9.5px !important; font-weight: 900 !important; }
       ${branchSpecific}
+      ms-chat-turn.y2k-is-thought:not(.pico-user),
+      ms-chat-turn.grim-is-thought:not(.pico-user) {
+        margin-top: 5px !important; margin-bottom: 5px !important; padding: 34px 14px 10px 14px !important;
+        background-image: none !important; transform: none !important;
+      }
+      ms-chat-turn.y2k-is-thought .pico-turn-av, ms-chat-turn.grim-is-thought .pico-turn-av,
+      ms-chat-turn.y2k-is-thought .anom-foot-host::after, ms-chat-turn.grim-is-thought .anom-foot-host::after { display: none !important; }
+      ms-chat-turn.y2k-is-thought:not(.pico-user)::before,
+      ms-chat-turn.grim-is-thought:not(.pico-user)::before { content: "💭 THOUGHT_BUFFER // NOT LOGGED" !important; }
+      ms-chat-turn.y2k-is-thought:not(.pico-user)::after,
+      ms-chat-turn.grim-is-thought:not(.pico-user)::after { content: "" !important; display: none !important; }
     `;
     return { css: buildSharedBaseCSS(P, T) + extraCss, bookPage, bookPageCard, bookLine, panelSolidBg };
   }
@@ -4491,17 +4736,85 @@
         display: none !important; height: 0 !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important;
       }
 
-      /* === v1.3.0: GIẢM KHOẢNG CÁCH THỪA GIỮA CÁC Ô CHAT (USER / THINKING / AI) === */
-      ms-autoscroll-container .chat-turn-container,
-      ms-chat-turn .chat-turn-container,
-      ms-chat-turn .turn-wrapper,
-      ms-chat-turn .turn-container {
-        margin-top: 0 !important; margin-bottom: 0 !important; padding-top: 2px !important; padding-bottom: 2px !important;
+      /* === v1.4.6: XÓA TRIỆT ĐỂ KHOẢNG TRỐNG THỪA ĐẦU/CUỐI KHUNG CHAT & SPACER TRÊN CẢ 4 SKIN === */
+      ms-chat-turn {
+        height: auto !important;
+        min-height: 0 !important;
+        flex: 0 0 auto !important;
       }
-      ms-chat-turn .turn-content > p:last-child,
-      ms-chat-turn ms-cmark-node > p:last-child { margin-bottom: 0 !important; }
+      ms-autoscroll-container .chat-turn-container,
+      ms-chat-turn > div:not([data-pico]):not(.actions-container):not(.grim-turn-foot):not(.grim-turn-no):not(.pico-turn-av):not(.grim-turn-speaker),
+      ms-chat-turn .chat-turn-container,
+      ms-chat-turn .chat-turn-container > div:not([data-pico]):not(.actions-container):not(.turn-footer):not(.grim-turn-foot):not(.grim-turn-speaker):not(blockquote):not(ms-code-block):not(pre),
+      ms-chat-turn .turn-wrapper,
+      ms-chat-turn .turn-container,
+      ms-chat-turn .turn-content,
+      ms-chat-turn .user-prompt-container,
+      ms-chat-turn .model-prompt-container,
+      ms-chat-turn .virtual-scroll-container,
+      ms-chat-turn ms-prompt-chunk,
+      ms-chat-turn ms-text-chunk,
+      ms-chat-turn ms-cmark-node:not(p ms-cmark-node):not(li ms-cmark-node):not(blockquote ms-cmark-node),
+      ms-chat-turn .user-chunk,
+      ms-chat-turn .model-chunk,
+      ms-chat-turn .chunk-container,
+      ms-chat-turn .very-large-text-container {
+        position: relative !important;
+        height: auto !important;
+        min-height: 0 !important;
+        flex-grow: 0 !important;
+        flex-basis: auto !important;
+        margin-top: 0 !important; margin-bottom: 0 !important;
+        padding-top: 0 !important; padding-bottom: 0 !important;
+        gap: 0 !important; row-gap: 0 !important;
+        border-top: none !important; border-bottom: none !important;
+      }
+      ms-chat-turn > hr, ms-chat-turn > mat-divider,
+      ms-chat-turn .chat-turn-container > hr, ms-chat-turn .chat-turn-container > mat-divider,
+      ms-chat-turn .turn-separator, ms-chat-turn .turn-divider, ms-chat-turn .separator-line {
+        display: none !important; height: 0 !important; margin: 0 !important; padding: 0 !important; border: none !important;
+      }
+      ms-chat-turn .author-label,
+      ms-chat-turn .turn-information,
+      ms-chat-turn .role-container,
+      ms-chat-turn .turn-header {
+        margin: 0 0 4px 0 !important; padding: 0 !important;
+        min-height: 0 !important; border: none !important; background: transparent !important;
+      }
+      ms-chat-turn .turn-content > *:first-child,
+      ms-chat-turn ms-text-chunk:first-child,
+      ms-chat-turn ms-cmark-node:first-child,
+      ms-chat-turn ms-cmark-node > p:first-child {
+        margin-top: 0 !important; padding-top: 0 !important;
+      }
+      ms-chat-turn .turn-content > *:last-child,
+      ms-chat-turn ms-cmark-node > *:last-child:not(blockquote):not(ms-code-block):not(pre),
+      ms-chat-turn .turn-content p:last-child,
+      ms-chat-turn ms-cmark-node p:last-child {
+        margin-bottom: 0 !important;
+      }
+      ms-chat-turn [data-grim-empty-tail="1"],
+      ms-chat-turn [class*="spacer" i]:not([data-pico]),
+      ms-chat-turn ms-prompt-chunk:empty,
+      ms-chat-turn ms-text-chunk:empty,
+      ms-chat-turn ms-cmark-node:empty,
+      ms-chat-turn .turn-content > p:empty,
+      ms-chat-turn ms-cmark-node > p:empty,
+      ms-chat-turn .turn-content > p:last-child:has(> br:only-child),
+      ms-chat-turn ms-cmark-node > p:last-child:has(> br:only-child),
+      ms-chat-turn .turn-content > div:empty:not([data-pico]),
+      ms-chat-turn .chat-turn-container > div:empty:not([data-pico]) {
+        display: none !important;
+        height: 0 !important; min-height: 0 !important;
+        margin: 0 !important; padding: 0 !important; border: none !important;
+      }
+      ms-chat-turn .turn-footer {
+        margin-top: 2px !important; margin-bottom: 0 !important;
+        padding-top: 0 !important; padding-bottom: 0 !important; min-height: 0 !important;
+      }
+      ms-chat-turn .turn-footer:empty { display: none !important; }
       ms-thought-chunk, ms-thinking-chunk, ms-collapsible-thought-chunk {
-        margin-top: 2px !important; margin-bottom: 4px !important;
+        margin-top: 2px !important; margin-bottom: 2px !important;
       }
 
       /* === v1.3.0: NÚT TRÒN XUỐNG DƯỚI CÙNG (KHI LƯỚT LÊN TRÊN — HÌNH 3) === */
@@ -4779,7 +5092,7 @@
         background: transparent !important; background-color: transparent !important; background-image: none !important;
         border: none !important; box-shadow: none !important;
         backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
-        padding: 0 8px calc(6px + env(safe-area-inset-bottom, 0px)) 8px !important;
+        padding: 0 8px calc(6px + var(--grim-safe-bottom, 0px)) 8px !important;
         margin: 0 !important; box-sizing: border-box !important;
         pointer-events: none !important; overflow: visible !important;
       }
@@ -4980,32 +5293,52 @@
         font-family: var(--font-code) !important; font-size: 11px !important; font-weight: 800 !important;
         max-width: calc(100vw - 24px) !important;
       }
-      /* Lưới chọn màu khung & thành phần đồng bộ 2 cột (Mobile + PC đều 2 cột gọn gàng) */
-      .grim-comp-list { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 6px !important; }
+      /* Lưới chọn màu khung & thành phần: tự chuyển 1 cột theo chiều rộng thực tế vùng chứa + vùng chạm chuẩn mobile */
+      .grim-comp-wrap { container-type: inline-size !important; width: 100% !important; min-width: 0 !important; }
+      .grim-comp-list { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 7px !important; }
+      @container (max-width: 390px) {
+        .grim-comp-list { grid-template-columns: 1fr !important; }
+      }
+      @supports not (container-type: inline-size) {
+        @media (max-width: 440px) {
+          .grim-comp-list { grid-template-columns: 1fr !important; }
+        }
+      }
       .grim-comp-row {
-        display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 5px !important;
-        min-height: 40px !important; padding: 5px 7px !important; border-radius: 8px !important; box-sizing: border-box !important;
+        display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 6px !important;
+        min-height: 48px !important; padding: 4px 6px 4px 9px !important; border-radius: 9px !important; box-sizing: border-box !important;
         background: ${bookPage} !important; border: 1.4px solid ${bookLine} !important; color: ${P.text} !important; min-width: 0 !important;
       }
       .grim-comp-row.is-custom { border-color: ${P.acc} !important; }
       .grim-comp-main {
-        flex: 1 1 auto !important; min-width: 0 !important; display: flex !important; align-items: center !important; gap: 7px !important;
-        background: transparent !important; border: none !important; padding: 0 !important; color: inherit !important;
-        text-align: left !important; cursor: pointer !important; min-height: 30px !important;
+        flex: 1 1 auto !important; min-width: 0 !important; display: flex !important; align-items: center !important; gap: 9px !important;
+        background: transparent !important; border: none !important; padding: 2px 0 !important; color: inherit !important;
+        text-align: left !important; cursor: pointer !important; min-height: 40px !important; touch-action: manipulation !important;
       }
+      .grim-comp-main:active { opacity: 0.78 !important; }
+      .grim-comp-main:focus-visible, .grim-comp-rst:focus-visible { outline: 2px solid ${P.acc} !important; outline-offset: 1px !important; }
       .grim-comp-sw {
-        width: 24px !important; height: 24px !important; flex: 0 0 24px !important; border-radius: 6px !important;
-        border: 1.5px solid rgba(255,255,255,0.45) !important; box-shadow: 0 1px 4px rgba(0,0,0,0.28) !important;
+        width: 28px !important; height: 28px !important; flex: 0 0 28px !important; border-radius: 7px !important;
+        border: 1.6px solid rgba(255,255,255,0.45) !important; box-shadow: 0 1px 4px rgba(0,0,0,0.28) !important;
       }
-      .grim-comp-info { min-width: 0 !important; flex: 1 !important; display: flex !important; flex-direction: column !important; gap: 1px !important; line-height: 1.22 !important; }
-      .grim-comp-name { font-size: 10.2px !important; font-weight: 800 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
-      .grim-comp-hex { font-family: var(--font-code) !important; font-size: 9px !important; font-weight: 700 !important; opacity: 0.78 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+      html[data-grim-layout="mobile"] .grim-comp-sw,
+      html[data-grim-ctrl="large"] .grim-comp-sw { width: 30px !important; height: 30px !important; flex: 0 0 30px !important; }
+      .grim-comp-info { min-width: 0 !important; flex: 1 !important; display: flex !important; flex-direction: column !important; gap: 2px !important; line-height: 1.24 !important; }
+      .grim-comp-name { font-size: 11.5px !important; font-weight: 800 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+      .grim-comp-hex { font-family: var(--font-code) !important; font-size: 10px !important; font-weight: 700 !important; opacity: 0.82 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+      html[data-grim-layout="mobile"] .grim-comp-name,
+      html[data-grim-ctrl="large"] .grim-comp-name { font-size: 12px !important; }
+      html[data-grim-layout="mobile"] .grim-comp-hex,
+      html[data-grim-ctrl="large"] .grim-comp-hex { font-size: 10.5px !important; }
       .grim-comp-rst {
-        width: 22px !important; height: 22px !important; flex: 0 0 22px !important; padding: 0 !important; border-radius: 6px !important;
+        width: 40px !important; height: 40px !important; min-width: 40px !important; min-height: 40px !important; flex: 0 0 40px !important;
+        padding: 0 !important; border-radius: 8px !important; touch-action: manipulation !important;
         border: 1.2px solid ${bookLine} !important; background: ${bookPageCard} !important; color: ${P.text} !important;
-        font-size: 11px !important; font-weight: 800 !important; cursor: pointer !important;
+        font-size: 13px !important; font-weight: 800 !important; cursor: pointer !important;
         display: inline-flex !important; align-items: center !important; justify-content: center !important;
       }
+      .grim-comp-rst:active { transform: scale(0.95) !important; }
+      html[data-grim-layout="mobile"] .grim-cp-sw { height: 34px !important; }
       .grim-cp-tabs {
         display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 5px !important; margin-bottom: 2px !important;
       }
@@ -5186,15 +5519,24 @@
       }
       .grim-del-pv-item.is-th { opacity: 0.72 !important; border-style: dashed !important; }
 
-      /* 4. Dùng 100dvh/100svh + safe-area cho Modal & Bottom Sheet */
+      /* 4. Dùng dvh có fallback vh + biến --grim-safe-bottom đồng bộ cho Modal, Hub & Popup */
       .grim-book-shell {
-        width: min(560px, calc(100vw - 16px)) !important;
-        max-height: min(90vh, calc(100dvh - 20px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))) !important;
+        width: min(560px, calc(100vw - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))) !important;
+        max-height: 90vh !important;
+        max-height: min(90vh, calc(100dvh - 20px - var(--grim-safe-top, 0px) - var(--grim-safe-bottom, 0px))) !important;
       }
       html[data-grim-layout="pc"] .grim-book-shell { width: min(680px, 92vw) !important; }
-      html[data-grim-layout="pc"] .grim-page-body { max-height: min(68vh, 68dvh) !important; }
-      html[data-grim-layout="mobile"] .grim-book-shell { width: calc(100vw - 12px) !important; }
-      html[data-grim-layout="mobile"] .grim-page-body { max-height: calc(100dvh - 180px - env(safe-area-inset-bottom, 0px)) !important; }
+      html[data-grim-layout="pc"] .grim-page-body { max-height: 68vh !important; max-height: min(68vh, 68dvh) !important; }
+      html[data-grim-layout="mobile"] .grim-book-shell { width: calc(100vw - 12px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) !important; }
+      html[data-grim-layout="mobile"] .grim-page-body {
+        max-height: calc(100vh - 180px) !important;
+        max-height: calc(100dvh - 180px - var(--grim-safe-top, 0px) - var(--grim-safe-bottom, 0px)) !important;
+      }
+      .pico-qa-panel {
+        max-height: min(60vh, 450px) !important;
+        max-height: min(60dvh, 450px) !important;
+      }
+      #grim-toast { bottom: calc(88px + var(--grim-safe-bottom, 0px)) !important; }
 
       /* Thanh 6 tab ngang: PC dàn đều 6 cột hiện trọn (không cần cuộn), Mobile cuộn ngang + nút ‹ › */
       .grim-top-tabs-wrap {
@@ -5309,22 +5651,13 @@
         if (cc.heading) rules.push(`ms-chat-turn h1, ms-chat-turn h2, ms-chat-turn h3, ms-chat-turn h4, [data-pico-pc="topbar"] h1, .grim-top-name { color: ${cc.heading} !important; }`);
         if (cc.icon) rules.push(`[data-pico-pc="topbar"] mat-icon, .prompt-box-container mat-icon, ms-chat-turn .actions-container mat-icon, #grim-top-launch, #grim-prompt-compact-btn { color: ${cc.icon} !important; }`);
         if (cc.shadowCol && CFG.skin !== 'grimoire') {
-          let turnSh = '', boxSh = '';
-          if (CFG.skin === 'cat' && CFG.cat.shadowed) {
-            const isSim = CFG.cat.theme === 'simple';
-            const isPx = CFG.cat.artStyle === 'pixel';
-            turnSh = isSim ? `0 4px 16px ${rgba(cc.shadowCol, 0.42)}` : (isPx ? `3px 4px 0px ${cc.shadowCol}, 0 6px 14px ${rgba(cc.shadowCol, 0.35)}` : `0 8px 24px ${rgba(cc.shadowCol, 0.42)}`);
-            boxSh = isSim ? `0 3px 14px ${rgba(cc.shadowCol, 0.38)}` : (isPx ? `3px 3px 0px ${cc.shadowCol}` : `0 6px 18px ${rgba(cc.shadowCol, 0.38)}`);
-          } else if (CFG.skin === 'y2k' && CFG.y2k.shadowed) {
-            turnSh = `inset 1.5px 1.5px 0px rgba(255,255,255,0.38), 4px 4px 0px ${cc.shadowCol}`;
-            boxSh = `3px 3px 0px ${cc.shadowCol}`;
-          } else if (CFG.skin === 'dreamcore') {
-            turnSh = CFG.dreamcore.asymmetric ? `5px 5px 0px ${cc.shadowCol}` : `0 6px 22px ${rgba(cc.shadowCol, 0.45)}`;
-            boxSh = CFG.dreamcore.asymmetric ? `3px 3px 0px ${cc.shadowCol}` : `0 4px 16px ${rgba(cc.shadowCol, 0.42)}`;
-          }
-          if (turnSh) {
-            rules.push(`ms-chat-turn:not(.pico-thought-only), ms-chat-turn.pico-user, .prompt-box-container, ms-prompt-input:not(:has(.prompt-box-container)), .prompt-input-wrapper:not(:has(.prompt-box-container)) { box-shadow: ${turnSh} !important; }`);
-            rules.push(`ms-chat-turn blockquote, ms-cmark-node blockquote, ms-code-block, .code-block:not(ms-code-block .code-block) { box-shadow: ${boxSh} !important; }`);
+          const shTk = getSkinStyleTokens(CFG.skin, P);
+          if (shTk.aiShadow && shTk.aiShadow !== 'none') {
+            rules.push(`ms-chat-turn:not(.pico-thought-only) { box-shadow: ${shTk.aiShadow} !important; }`);
+            rules.push(`ms-chat-turn.pico-user { box-shadow: ${shTk.userShadow} !important; }`);
+            rules.push(`.prompt-box-container, ms-prompt-input:not(:has(.prompt-box-container)), .prompt-input-wrapper:not(:has(.prompt-box-container)) { box-shadow: ${shTk.promptShadow || shTk.aiShadow} !important; }`);
+            rules.push(`ms-chat-turn blockquote, ms-cmark-node blockquote { box-shadow: ${shTk.bqShadow} !important; }`);
+            rules.push(`ms-code-block, .code-block:not(ms-code-block .code-block) { box-shadow: ${shTk.codeShadow} !important; }`);
           }
         }
         return rules.join('\n      ');
@@ -5948,6 +6281,7 @@
       CFG.introOn = false;
       CFG.fxEnabled = false;
       CFG.fxMode = 'reduced';
+      CFG.fxModeUserSet = true;
       CFG.bgBlur = 0;
       CFG.idleSleep = true;
       CFG.turboRender = true;
@@ -5956,6 +6290,7 @@
       CFG.fxEnabled = true;
       if (!Array.isArray(CFG.fxList) || !CFG.fxList.length) CFG.fxList = getSkinDefaultFx(CFG.skin);
       CFG.fxMode = 'auto';
+      CFG.fxModeUserSet = false;
     }
     saveCfg();
     refreshAll();
@@ -6122,7 +6457,7 @@
   }
 
   function showLoadingIntro(forceShow) {
-    if ((!CFG.introOn && !forceShow) || document.getElementById('grim-intro')) return;
+    if (((!CFG.introOn || isReducedMotionActive()) && !forceShow) || document.getElementById('grim-intro')) return;
     const sk = getSkin();
     if (sk.showIntro) { sk.showIntro(); return; }
     const P = computePalette();
@@ -7657,6 +7992,7 @@
     if (info.isUser) flattenUserBubble(last);
     wrapQuotesInContainer(last, P);
     traverseAndStyleElements(last, P, true);
+    collapseTurnTrailingGaps(last);
     styledTurnSet.add(last);
     markTurnContentStyled(last);
     pendingFinishStyle = false;
@@ -8041,10 +8377,12 @@
               background: transparent !important; background-color: transparent !important;
               border: none !important; box-shadow: none !important; border-radius: 0 !important;
               max-width: 100% !important; width: 100% !important;
+              height: auto !important; min-height: 0 !important;
               margin-left: 0 !important; margin-right: 0 !important;
-              padding-left: 0 !important; padding-right: 0 !important;
+              padding-left: 0 !important; padding-right: 0 !important; padding-bottom: 0 !important;
               text-align: left !important; box-sizing: border-box !important;
             }
+            p:last-child, div:last-child { margin-bottom: 0 !important; padding-bottom: 0 !important; }
           `;
           root.appendChild(st);
         }
@@ -8053,7 +8391,7 @@
       for (let i = 0; i < els.length; i++) {
         const el = els[i];
         if (el.shadowRoot) clean(el.shadowRoot);
-        if (el.closest('[data-pico], .grim-turn-speaker, .actions, .actions-container, .turn-footer, ms-chat-turn-options, button, pre, ms-code-block')) continue;
+        if (el.closest('[data-pico], .grim-turn-speaker, .actions, .actions-container, .turn-footer, ms-chat-turn-options, button, pre, ms-code-block, blockquote')) continue;
         const cs = window.getComputedStyle(el);
         if (cs.backgroundColor && cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent') {
           el.style.setProperty('background', 'transparent', 'important');
@@ -8064,15 +8402,82 @@
         }
         el.style.setProperty('max-width', '100%', 'important');
         el.style.setProperty('width', '100%', 'important');
+        el.style.setProperty('height', 'auto', 'important');
+        el.style.setProperty('min-height', '0', 'important');
         el.style.setProperty('margin-left', '0', 'important');
         el.style.setProperty('margin-right', '0', 'important');
         el.style.setProperty('padding-left', '0', 'important');
         el.style.setProperty('padding-right', '0', 'important');
+        el.style.setProperty('padding-bottom', '0', 'important');
         el.style.setProperty('text-align', 'left', 'important');
         el.style.setProperty('box-sizing', 'border-box', 'important');
       }
     };
     clean(turn);
+  }
+
+  // === v1.4.6: THU GỌN AN TOÀN CÁC PHẦN TỬ ĐUÔI RỖNG (SPACER / <p><br></p> / KHỐI TRỐNG) CUỐI LƯỢT ===
+  function collapseTurnTrailingGaps(turn) {
+    if (!turn || !turn.isConnected) return;
+    // Khôi phục trước để không ẩn nhầm nếu nội dung đang stream hoặc Angular cập nhật DOM
+    turn.querySelectorAll('[data-grim-empty-tail="1"]').forEach(el => el.removeAttribute('data-grim-empty-tail'));
+    if (turn.classList.contains('grim-turn-editing') || turn.querySelector('textarea:not([data-pico]), ms-chunk-editor')) return;
+
+    const SKIP_SELF_SEL = '[data-pico], .actions-container, .grim-turn-head, .grim-turn-foot, .grim-turn-no, .pico-turn-av, .grim-turn-speaker, .grim-swipe-bar';
+    const KEEP_MEDIA_SEL = 'img, video, audio, canvas, svg, iframe, ms-code-block, pre, blockquote, table, hr, input, textarea, select, [data-pico], .grim-swipe-bar';
+    const isVisuallyEmpty = el => {
+      if (!el || el.nodeType !== 1) return false;
+      if (el.matches(SKIP_SELF_SEL) || el.matches(KEEP_MEDIA_SEL)) return false;
+      if (el.matches('.turn-footer') && el.querySelector('.grim-swipe-bar')) return false;
+      if (el.querySelector(KEEP_MEDIA_SEL)) return false;
+      const txt = (el.textContent || '').replace(/[\s\u00A0\u200B-\u200D\uFEFF]/g, '');
+      return txt.length === 0;
+    };
+    const collapseTrailingBrs = el => {
+      let cur = el ? el.lastChild : null;
+      while (cur) {
+        if (cur.nodeType === 3) {
+          if ((cur.nodeValue || '').replace(/[\s\u00A0\u200B-\u200D\uFEFF]/g, '').length > 0) break;
+          cur = cur.previousSibling;
+          continue;
+        }
+        if (cur.nodeType === 1 && cur.tagName === 'BR') {
+          cur.setAttribute('data-grim-empty-tail', '1');
+          cur = cur.previousSibling;
+          continue;
+        }
+        break;
+      }
+    };
+    const trimContainerTail = host => {
+      if (!host || !host.isConnected) return;
+      let cur = host.lastElementChild;
+      while (cur) {
+        if (cur.matches(SKIP_SELF_SEL)) {
+          cur = cur.previousElementSibling;
+          continue;
+        }
+        if (isVisuallyEmpty(cur)) {
+          cur.setAttribute('data-grim-empty-tail', '1');
+          cur = cur.previousElementSibling;
+          continue;
+        }
+        collapseTrailingBrs(cur);
+        break;
+      }
+    };
+
+    const hosts = [turn];
+    const chatCont = turn.querySelector('.chat-turn-container') || turn.querySelector('.turn-container');
+    if (chatCont) hosts.push(chatCont);
+    const turnBody = turn.querySelector('.turn-content') || turn.querySelector('.user-prompt-container') || turn.querySelector('.model-prompt-container');
+    if (turnBody) hosts.push(turnBody);
+    const chunks = (turnBody || chatCont || turn).querySelectorAll('ms-prompt-chunk, ms-text-chunk, ms-cmark-node, .user-chunk, .model-chunk');
+    if (chunks.length) {
+      const lastChunk = chunks[chunks.length - 1];
+      if (lastChunk && !lastChunk.closest(THOUGHT_ALL_SEL) && !lastChunk.closest('ms-code-block, pre')) hosts.push(lastChunk);
+    }
+    for (let i = hosts.length - 1; i >= 0; i--) trimContainerTail(hosts[i]);
   }
 
   function setStyleImpIfDiff(el, prop, val) {
@@ -8287,7 +8692,7 @@
     '[class*="system-instruction" i]', '[data-grim-sys-panel]',
     'ms-right-side-panel', 'ms-run-settings', '.right-side-panel',
     'nav', 'mat-sidenav', '.mat-drawer', 'ms-navbar', 'ms-nav-sidebar',
-    '.cdk-overlay-container', 'mat-dialog-container', '.mat-mdc-dialog-container', '[role="dialog"]',
+    '.cdk-overlay-container', '.cdk-overlay-pane', 'mat-dialog-container', '.mat-mdc-dialog-container', 'mat-bottom-sheet-container', '[role="dialog"]',
     '[data-pico-pc="leftnav"]', '[data-pico-pc="rightpanel"]'
   ].join(', ');
 
@@ -8349,11 +8754,21 @@
     if (!de || GRIM_PAUSED || CFG.zenMode) return;
     const topEl = document.querySelector('[data-pico-pc="topbar"]') || findTopbarScope();
     const sc = document.querySelector('ms-autoscroll-container') || document.querySelector('section.chunk-editor-main, ms-chat-session-view');
-    if (sc && sc !== _chatBoundsEl && typeof ResizeObserver === 'function') {
+    if (_chatBoundsEl && !_chatBoundsEl.isConnected) {
+      try { if (_chatBoundsRo) _chatBoundsRo.disconnect(); } catch (e) {}
+      _chatBoundsRo = null;
+      _chatBoundsEl = null;
+    }
+    if (sc && sc.isConnected && sc !== _chatBoundsEl && typeof ResizeObserver === 'function') {
       try {
         if (_chatBoundsRo) _chatBoundsRo.disconnect();
         _chatBoundsEl = sc;
         _chatBoundsRo = new ResizeObserver(() => {
+          if (!_chatBoundsEl || !_chatBoundsEl.isConnected) {
+            try { if (_chatBoundsRo) _chatBoundsRo.disconnect(); } catch (e) {}
+            _chatBoundsRo = null; _chatBoundsEl = null;
+            return;
+          }
           GrimSched.schedule('topMetricsRo', syncTopbarMetrics, { delay: 40 });
         });
         _chatBoundsRo.observe(sc);
@@ -8706,28 +9121,42 @@
     }
   }
 
+  let _compactTaEl = null;
+  function detachCompactTaObserver() {
+    if (_compactTaRo) {
+      try { _compactTaRo.disconnect(); } catch (e) {}
+      _compactTaRo = null;
+    }
+    _compactTaEl = null;
+  }
+
   function bindCompactTextareaAutosize(ta, promptRoot, lca) {
-    if (!ta || ta._grimAutoBound) return;
-    ta._grimAutoBound = true;
-    const run = () => {
-      if (IS_IOS) {
-        const fs = parseFloat(window.getComputedStyle(ta).fontSize) || 0;
-        if (fs > 0 && fs < 16) ta.style.setProperty('font-size', '16px', 'important');
-      }
-      autosizeCompactTextarea(ta, false);
-    };
-    ta.addEventListener('input', run, { passive: true });
-    ta.addEventListener('change', run, { passive: true });
-    ta.addEventListener('paste', () => setTimeout(run, 16), { passive: true });
-    ta.addEventListener('cut', () => setTimeout(run, 16), { passive: true });
-    ta.addEventListener('focus', run, { passive: true });
-    // Chỉ lắng nghe khi CHIỀU RỘNG thay đổi (xoay màn hình / mở đóng sidebar), bỏ qua thay đổi chiều cao để không bao giờ lặp vô tận!
+    if (!ta) return;
+    if (!ta._grimAutoBound) {
+      ta._grimAutoBound = true;
+      const run = () => {
+        if (IS_IOS) {
+          const fs = parseFloat(window.getComputedStyle(ta).fontSize) || 0;
+          if (fs > 0 && fs < 16) ta.style.setProperty('font-size', '16px', 'important');
+        }
+        autosizeCompactTextarea(ta, false);
+      };
+      ta.addEventListener('input', run, { passive: true });
+      ta.addEventListener('change', run, { passive: true });
+      ta.addEventListener('paste', () => setTimeout(run, 16), { passive: true });
+      ta.addEventListener('cut', () => setTimeout(run, 16), { passive: true });
+      ta.addEventListener('focus', run, { passive: true });
+    }
+    // Kết nối đúng 1 ResizeObserver cho textarea hiện hành; tự gỡ khi node bị thay mới
+    if (_compactTaEl === ta && _compactTaRo && ta.isConnected) return;
     try {
-      if (typeof ResizeObserver === 'function') {
-        if (_compactTaRo) _compactTaRo.disconnect();
+      if (typeof ResizeObserver === 'function' && ta.isConnected) {
+        detachCompactTaObserver();
+        _compactTaEl = ta;
         let lastObsW = Math.round(ta.clientWidth || 0);
         _compactTaRo = new ResizeObserver(() => {
-          if (!CFG.compactPrompt || !ta.isConnected || _compactTaBusy) return;
+          if (!ta.isConnected) { detachCompactTaObserver(); return; }
+          if (!CFG.compactPrompt || _compactTaBusy) return;
           const nw = Math.round(ta.clientWidth || 0);
           if (nw > 0 && Math.abs(nw - lastObsW) >= 4) {
             lastObsW = nw;
@@ -8742,6 +9171,7 @@
   function syncPromptCompactControls() {
     const promptRoot = document.querySelector('.prompt-box-container') || document.querySelector('ms-prompt-input, .prompt-input-wrapper, ms-prompt-box');
     if (!CFG.compactPrompt || GRIM_PAUSED || CFG.zenMode) {
+      detachCompactTaObserver();
       document.querySelectorAll('[data-grim-prompt-host="1"]').forEach(el => el.removeAttribute('data-grim-prompt-host'));
       document.querySelectorAll('[data-grim-prompt-parent="1"]').forEach(el => el.removeAttribute('data-grim-prompt-parent'));
     } else if (promptRoot && promptRoot.isConnected) {
@@ -9251,6 +9681,7 @@
         wrapBudget--;
         wrapQuotesInContainer(t, P);
         traverseAndStyleElements(t, P, true);
+        collapseTurnTrailingGaps(t);
         styledTurnSet.add(t);
         markTurnContentStyled(t);
         if (isLast) pendingFinishStyle = false;
@@ -10824,8 +11255,9 @@
 
   let _pipIdleTick = 0;
   function startPiPLoop() {
-    if (pipTimer) return;
+    if (pipTimer || GRIM_PAUSED) return;
     pipTimer = setInterval(() => {
+      if (GRIM_PAUSED) { stopPiPLoop(); return; }
       if (!document.hidden && (Date.now() - lastScrollTs) < 650) return;
       checkGenTransition();
       const fgIdle = !document.hidden && !_wasRunning && pipDoneAlertUntil <= Date.now();
@@ -10917,12 +11349,16 @@
             pipGenStart = 0;
             stopBgKeepAlive(1000, true);
           }
-          if (CFG.pipAutoCloseOnReturn !== false && !document.hidden && pipLeftChat) {
+          if (!document.hidden && !pipLeftChat) {
+            // Người dùng chủ động đóng PiP ngay trên tab chat -> tôn trọng thao tác, không nhắc mở lại
+            setPipUserWanted(false);
+            hidePipRecoverPill();
+          } else if (CFG.pipAutoCloseOnReturn !== false && !document.hidden && pipLeftChat) {
             pipLeftChat = false;
             setPipUserWanted(false);
             hidePipRecoverPill();
-          } else if (CFG.pipAutoCloseOnReturn === false && !document.hidden && pipUserWanted && !isEdgePiPActive()) {
-            // Chỉ hiện nút Khôi phục PiP khi người dùng chọn chế độ "Luôn bật PiP khi quay lại"
+          } else if (CFG.pipAutoCloseOnReturn === false && !document.hidden && pipLeftChat && pipUserWanted && !isEdgePiPActive()) {
+            // Chỉ hiện nút Khôi phục PiP khi người dùng chọn "Luôn bật PiP" nhưng trình duyệt/OS tự đóng lúc về tab
             setTimeout(() => { if (!isPiPActive() && !isEdgePiPActive() && pipUserWanted) showPipRecoverPill(); }, 350);
           }
         }
@@ -11647,12 +12083,23 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     return String(num);
   }
 
+  let _topOrderMo = null;
+  let _topOrderEl = null;
+  function detachTopOrderObserver() {
+    if (_topOrderMo) {
+      try { _topOrderMo.disconnect(); } catch (e) {}
+      _topOrderMo = null;
+    }
+    _topOrderEl = null;
+  }
+
   function syncCompactTopbarTokenPill() {
     const old = document.getElementById('grim-top-tok-pill');
     const oldTBtn = document.getElementById('grim-top-title-btn');
     const showTitle = getEffectiveCompactTopbarTitleVisible();
     document.documentElement.setAttribute('data-grim-top-title', showTitle ? '1' : '0');
     if (!CFG.compactTopbar || GRIM_PAUSED || CFG.zenMode) {
+      detachTopOrderObserver();
       if (old) old.remove();
       if (oldTBtn) oldTBtn.remove();
       document.querySelectorAll('[data-grim-topbar-host="1"]').forEach(el => el.removeAttribute('data-grim-topbar-host'));
@@ -11691,16 +12138,20 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     } else if (pill.textContent !== tokStr) {
       pill.textContent = tokStr;
     }
-    // Quan sát thanh trên để giữ đúng thứ tự [≡] -> [token] -> [👁] ngay khi Angular chèn lại nút menu lúc đóng sidebar
-    if (!top._grimTopMo && typeof MutationObserver === 'function') {
-      top._grimTopMo = new MutationObserver(() => {
+    // Quan sát thanh trên để giữ đúng thứ tự [≡] -> [token] -> [👁] (tự ngắt observer cũ nếu Angular tạo lại DOM)
+    if (_topOrderEl && !_topOrderEl.isConnected) detachTopOrderObserver();
+    if (_topOrderEl !== top && typeof MutationObserver === 'function') {
+      detachTopOrderObserver();
+      _topOrderEl = top;
+      _topOrderMo = new MutationObserver(() => {
+        if (!_topOrderEl || !_topOrderEl.isConnected) { detachTopOrderObserver(); return; }
         if (!CFG.compactTopbar || top._grimTopSyncing) return;
         GrimSched.schedule('topOrderSync', () => {
           syncCompactTopbarTokenPill();
           syncTopbarMetrics();
         }, { delay: 16, urgent: true });
       });
-      top._grimTopMo.observe(top, { childList: true, subtree: true });
+      _topOrderMo.observe(top, { childList: true, subtree: true });
     }
     top._grimTopSyncing = true;
     try {
@@ -12321,19 +12772,63 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     );
   }
 
-  // ==================== 16. HIỆU ỨNG PIXEL 30 FPS ====================
+  // ==================== 16. HIỆU ỨNG PIXEL (DPR + REDUCED MOTION + MOBILE PERF) ====================
+  function isPrefersReducedMotion() {
+    try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
+  }
+  function isReducedMotionActive() {
+    if (CFG.fxMode === 'reduced') return true;
+    if (CFG.fxMode === 'full') return false;
+    return isPrefersReducedMotion();
+  }
+
   function initPixelEffects() {
     const cv = h('canvas', { id: 'grim-fx-canvas' });
     document.documentElement.append(cv);
     const ctx = cv.getContext('2d', { alpha: true });
-    let W = window.innerWidth, H = window.innerHeight;
+    let W = 0, H = 0, curDpr = 1;
+    const getCanvasDims = () => {
+      const rect = cv.isConnected ? cv.getBoundingClientRect() : null;
+      const cw = Math.round((rect && rect.width > 0 ? rect.width : 0) || cv.clientWidth || document.documentElement.clientWidth || window.innerWidth || 360);
+      const ch = Math.round((rect && rect.height > 0 ? rect.height : 0) || cv.clientHeight || document.documentElement.clientHeight || window.innerHeight || 640);
+      const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 1), 2);
+      return { cw: Math.max(1, cw), ch: Math.max(1, ch), dpr };
+    };
     const resize = () => {
-      W = window.innerWidth; H = window.innerHeight;
-      cv.width = W; cv.height = H;
+      const { cw, ch, dpr } = getCanvasDims();
+      const bw = Math.round(cw * dpr), bh = Math.round(ch * dpr);
+      if (cw === W && ch === H && dpr === curDpr && cv.width === bw && cv.height === bh) return;
+      W = cw; H = ch; curDpr = dpr;
+      // Tách rõ kích thước hiển thị CSS (100% khung cố định) khỏi backing store theo DPR
+      cv.width = bw;
+      cv.height = bh;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.imageSmoothingEnabled = false;
     };
     resize();
-    window.addEventListener('resize', resize, { passive: true });
+    let _fxResizeRaf = 0;
+    const schedFxResize = () => {
+      if (_fxResizeRaf) cancelAnimationFrame(_fxResizeRaf);
+      let frames = 0, stable = 0, prevW = -1, prevH = -1;
+      const startTs = performance.now();
+      const step = () => {
+        _fxResizeRaf = 0;
+        frames++;
+        const { cw, ch } = getCanvasDims();
+        if (Math.abs(cw - prevW) <= 1 && Math.abs(ch - prevH) <= 1) stable++;
+        else { stable = 0; prevW = cw; prevH = ch; }
+        if (stable >= 2 || frames >= 10 || (performance.now() - startTs) >= 280) {
+          resize();
+          return;
+        }
+        _fxResizeRaf = requestAnimationFrame(step);
+      };
+      _fxResizeRaf = requestAnimationFrame(step);
+    };
+    window.addEventListener('resize', schedFxResize, { passive: true });
+    window.addEventListener('orientationchange', schedFxResize, { passive: true });
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', schedFxResize, { passive: true });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) schedFxResize(); }, { passive: true });
     const R = Math.random;
 
     const DEFS = {
@@ -12550,9 +13045,11 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     const pools = {};
     let lastFrameTime = 0;
     let fxRafId = 0;
-    const FPS_INTERVAL = 1000 / 30;
-
-    const shouldRunFx = () => !GRIM_PAUSED && !document.hidden && !!CFG.fxEnabled && Array.isArray(CFG.fxList) && CFG.fxList.length > 0;
+    const shouldRunFx = () => {
+      if (GRIM_PAUSED || document.hidden || !CFG.fxEnabled || !Array.isArray(CFG.fxList) || !CFG.fxList.length) return false;
+      if (isReducedMotionActive()) return false;
+      return true;
+    };
 
     function stopFx() {
       if (fxRafId) {
@@ -12571,20 +13068,24 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
         return;
       }
       if (!cv.isConnected) document.documentElement.append(cv);
-      if (W !== window.innerWidth || H !== window.innerHeight || W < 10 || H < 10) resize();
+      const dims = getCanvasDims();
+      if (W !== dims.cw || H !== dims.ch || curDpr !== dims.dpr || W < 10 || H < 10) resize();
       fxRafId = requestAnimationFrame(loop);
       if (Date.now() - lastScrollTs < 420) return;
-      if (now - lastFrameTime < FPS_INTERVAL) return;
+      const isReduced = getEffectiveFxMode() === 'reduced';
+      const fpsInterval = isReduced ? (1000 / 20) : (1000 / 30);
+      if (now - lastFrameTime < fpsInterval) return;
       lastFrameTime = now;
 
       ctx.globalAlpha = 1;
       ctx.clearRect(0, 0, W, H);
       const P = getPalette();
-      const modeScale = getEffectiveFxMode() === 'reduced' ? 0.65 : 1;
+      const modeScale = isReduced ? 0.55 : 1;
+      const maxPerFx = isReduced ? 18 : 28;
       for (const k of CFG.fxList) {
         const d = DEFS[k];
         if (!d) continue;
-        const count = Math.max(3, Math.min(28, Math.round(d.n * CFG.fxDensity * modeScale)));
+        const count = Math.max(2, Math.min(maxPerFx, Math.round(d.n * CFG.fxDensity * modeScale)));
         const pl = pools[k] || (pools[k] = []);
         while (pl.length < count) pl.push(d.make(true));
         if (pl.length > count) pl.length = count;
@@ -12600,7 +13101,8 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       if (shouldRunFx()) {
         if (!cv.isConnected) document.documentElement.append(cv);
         cv.style.setProperty('display', 'block', 'important');
-        if (W !== window.innerWidth || H !== window.innerHeight || W < 10 || H < 10) resize();
+        const dims = getCanvasDims();
+        if (W !== dims.cw || H !== dims.ch || curDpr !== dims.dpr || W < 10 || H < 10) resize();
         if (!fxRafId) {
           lastFrameTime = 0;
           fxRafId = requestAnimationFrame(loop);
@@ -12614,7 +13116,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     document.addEventListener('visibilitychange', syncFxLoop);
     try {
       const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-      if (mq && mq.addEventListener) mq.addEventListener('change', syncFxLoop);
+      if (mq && mq.addEventListener) mq.addEventListener('change', () => { syncResponsiveState(); syncFxLoop(); });
     } catch (e) {}
     syncFxLoop();
   }
@@ -12638,10 +13140,8 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     return (w < 760 || (coarse && w < 900)) ? 'mobile' : 'pc';
   }
   function getEffectiveFxMode() {
-    let prefRed = false;
-    try { prefRed = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
-    if (prefRed || CFG.fxMode === 'reduced') return 'reduced';
     if (CFG.fxMode === 'full') return 'full';
+    if (isReducedMotionActive()) return 'reduced';
     return getEffectiveLayout() === 'mobile' ? 'reduced' : 'full';
   }
   function syncResponsiveState() {
@@ -12655,7 +13155,8 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     de.setAttribute('data-grim-bp', bp);
     de.setAttribute('data-grim-density', CFG.density || 'standard');
     de.setAttribute('data-grim-ctrl', CFG.ctrlSize || 'standard');
-    de.setAttribute('data-grim-fxmode', fxm);
+    de.setAttribute('data-grim-fxmode', CFG.fxMode === 'full' ? 'full' : fxm);
+    de.setAttribute('data-grim-rm', isReducedMotionActive() ? '1' : '0');
     de.setAttribute('data-grim-dlg', CFG.dialogueHighlight || 'always');
     de.setAttribute('data-grim-turnact', CFG.showTurnActions === false ? '0' : '1');
     de.setAttribute('data-grim-turnpos', CFG.turnActPos || 'tap');
@@ -12668,12 +13169,17 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
   }
 
   let _baseInnerH = window.innerHeight || 800;
+  let _baseVvH = (window.visualViewport && window.visualViewport.height) ? Math.round(window.visualViewport.height) : _baseInnerH;
   let _wasKbOpen = false;
   function isVirtualKbShrunk() {
     if (document.documentElement.getAttribute('data-grim-kb') === '1') return true;
     const vv = window.visualViewport;
-    const curH = Math.min(window.innerHeight || 9999, vv ? vv.height : (window.innerHeight || 9999));
-    return getEffectiveLayout() === 'mobile' && (_baseInnerH - curH) > 120;
+    if (vv) {
+      if ((vv.scale || 1) > 1.03) return false;
+      const minDelta = Math.max(100, Math.round(_baseVvH * 0.16));
+      return (getEffectiveLayout() === 'mobile' || IS_IOS) && (_baseVvH - vv.height) > minDelta;
+    }
+    return getEffectiveLayout() === 'mobile' && (_baseInnerH - (window.innerHeight || 9999)) > 130;
   }
   function clampFloatingPositions() {
     // Tuyệt đối không dịch chuyển / ghi đè tọa độ nút nổi & Shortcut khi bàn phím ảo đang mở trên điện thoại
@@ -12703,6 +13209,81 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
 
   function initSmartKeyboardGuard() {
     let _vvRaf = 0;
+    let _kbSettleRaf = 0;
+    let _preKbWinY = 0;
+    let _userScrolledDuringKb = false;
+    let _touchTrackId = null;
+    let _touchStartX = 0;
+    let _touchStartY = 0;
+    let _touchMulti = false;
+    let _touchIgnored = false;
+
+    const cancelKbSettle = () => {
+      if (_kbSettleRaf) {
+        cancelAnimationFrame(_kbSettleRaf);
+        _kbSettleRaf = 0;
+      }
+    };
+    const resetTouchTrack = () => {
+      _touchTrackId = null;
+      _touchMulti = false;
+      _touchIgnored = false;
+    };
+    const isRangeOrSlider = target => !!(target && target.closest && target.closest('input[type="range"], .grim-cp-hue, .grim-cp-tone, #grim-scrubber'));
+
+    // Phân biệt thao tác cuộn dọc chủ động của người dùng (bỏ qua đa điểm chạm / zoom, touchcancel, vuốt ngang)
+    document.addEventListener('touchstart', e => {
+      cancelKbSettle();
+      if (!e.touches || e.touches.length !== 1) {
+        _touchMulti = true;
+        _touchTrackId = null;
+        return;
+      }
+      const t = e.touches[0];
+      _touchMulti = false;
+      _touchTrackId = t.identifier;
+      _touchStartX = t.clientX;
+      _touchStartY = t.clientY;
+      _touchIgnored = isRangeOrSlider(e.target);
+    }, { passive: true, capture: true });
+
+    document.addEventListener('touchmove', e => {
+      if (!_wasKbOpen || _userScrolledDuringKb || _touchMulti || _touchIgnored || _touchTrackId === null) return;
+      if (!e.touches || e.touches.length !== 1) {
+        _touchMulti = true;
+        _touchTrackId = null;
+        return;
+      }
+      const t = e.touches[0];
+      if (t.identifier !== _touchTrackId) return;
+      const dx = Math.abs(t.clientX - _touchStartX);
+      const dy = Math.abs(t.clientY - _touchStartY);
+      // Chỉ ghi nhận cuộn dọc chủ động rõ ràng (loại trừ vuốt ngang hoặc rung nhẹ ngón tay)
+      if (dy >= 14 && dy > dx * 1.25) {
+        _userScrolledDuringKb = true;
+      }
+    }, { passive: true, capture: true });
+
+    document.addEventListener('touchend', e => {
+      if (!e.touches || e.touches.length === 0) resetTouchTrack();
+    }, { passive: true, capture: true });
+    document.addEventListener('touchcancel', resetTouchTrack, { passive: true, capture: true });
+
+    window.addEventListener('wheel', e => {
+      if (!_wasKbOpen) return;
+      const dx = Math.abs(e.deltaX || 0), dy = Math.abs(e.deltaY || 0);
+      if (dy >= 8 && dy > dx) _userScrolledDuringKb = true;
+    }, { passive: true });
+
+    document.addEventListener('keydown', e => {
+      if (!_wasKbOpen) return;
+      const tg = e.target;
+      const inEditable = !!(tg && (tg.tagName === 'TEXTAREA' || tg.tagName === 'INPUT' || tg.isContentEditable));
+      if (!inEditable && (e.key === 'PageDown' || e.key === 'PageUp' || e.key === 'Home' || e.key === 'End')) {
+        _userScrolledDuringKb = true;
+      }
+    }, true);
+
     const ensureNoIosZoom = el => {
       if (!IS_IOS || !el || el.nodeType !== 1) return;
       if (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' || el.isContentEditable) {
@@ -12712,6 +13293,43 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
         } catch (e) {}
       }
     };
+
+    const scheduleIosViewportSettle = () => {
+      cancelKbSettle();
+      let stableFrames = 0;
+      let frames = 0;
+      let prevH = -1;
+      let prevTop = -1;
+      const startTs = performance.now();
+      const step = () => {
+        _kbSettleRaf = 0;
+        frames++;
+        const vvNow = window.visualViewport;
+        const hNow = vvNow ? Math.round(vvNow.height) : (window.innerHeight || 800);
+        const topNow = vvNow ? Math.round(vvNow.offsetTop || 0) : 0;
+        const zoomedNow = vvNow ? ((vvNow.scale || 1) > 1.03) : false;
+        if (Math.abs(hNow - prevH) <= 1 && Math.abs(topNow - prevTop) <= 1) stableFrames++;
+        else { stableFrames = 0; prevH = hNow; prevTop = topNow; }
+
+        if (stableFrames >= 2 || frames >= 12 || (performance.now() - startTs) >= 280) {
+          const kbStillClosed = document.documentElement.getAttribute('data-grim-kb') === '0';
+          if (kbStillClosed && !zoomedNow && topNow <= 2) {
+            _baseVvH = hNow;
+            _baseInnerH = Math.max(window.innerHeight || hNow, hNow);
+          }
+          // Chỉ sửa lỗi Safari kẹt viewport khi thực sự đóng bàn phím, người dùng KHÔNG tự cuộn và trước đó đang ở đầu trang
+          if (IS_IOS && kbStillClosed && !_userScrolledDuringKb && _preKbWinY === 0 && !zoomedNow && window.scrollY > 0 && topNow > 2) {
+            try { window.scrollTo(0, 0); } catch (e) {}
+          }
+          syncTopbarMetrics();
+          clampFloatingPositions();
+          return;
+        }
+        _kbSettleRaf = requestAnimationFrame(step);
+      };
+      _kbSettleRaf = requestAnimationFrame(step);
+    };
+
     const updateKb = () => {
       _vvRaf = 0;
       const vv = window.visualViewport;
@@ -12719,16 +13337,39 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       const curH = vv ? vv.height : winH;
       const vvTop = vv ? (vv.offsetTop || 0) : 0;
       const vvScale = vv ? (vv.scale || 1) : 1;
+      const isZoomed = vvScale > 1.03;
       const vvBottom = Math.max(0, Math.round(winH - (curH + vvTop)));
       const ae = document.activeElement;
       const isTextFocused = !!(ae && (ae.tagName === 'TEXTAREA' || ae.tagName === 'INPUT' || ae.isContentEditable));
       const inModal = !!(ae && ae.closest && ae.closest('#grim-modal-backdrop, .grim-submodal-backdrop, #grim-search-bar'));
-      if (!isTextFocused && curH > _baseInnerH) _baseInnerH = curH;
-      const shrunk = (_baseInnerH - curH) > 110 || vvBottom > 110;
-      const kbOpen = getEffectiveLayout() === 'mobile' && (shrunk || (isTextFocused && curH < 520));
+
+      // Cập nhật baseline theo chiều cao thực tế khi bàn phím đóng & không zoom (hỗ trợ xoay ngang iPhone & iPad Split View)
+      if (!isTextFocused && !isZoomed && vvBottom <= 20 && vvTop <= 4) {
+        _baseVvH = Math.round(curH);
+        _baseInnerH = winH;
+      } else if (!isTextFocused && !isZoomed && curH > _baseVvH) {
+        _baseVvH = Math.round(curH);
+      }
+
+      let kbOpen = false;
+      const isTouchLayout = getEffectiveLayout() === 'mobile' || IS_IOS;
+      if (vv) {
+        const minDelta = Math.max(100, Math.round(_baseVvH * 0.16));
+        const shrunk = !isZoomed && ((_baseVvH - curH) > minDelta || vvBottom > 110);
+        kbOpen = isTouchLayout && shrunk && (isTextFocused || _wasKbOpen);
+      } else {
+        // Nhánh fallback tách riêng khi trình duyệt không hỗ trợ VisualViewport
+        kbOpen = getEffectiveLayout() === 'mobile' && isTextFocused && (_baseInnerH - winH) > 130;
+      }
+
+      if (!_wasKbOpen && kbOpen) {
+        cancelKbSettle();
+        _userScrolledDuringKb = false;
+      }
+
       const de = document.documentElement;
       de.setAttribute('data-grim-kb', kbOpen ? '1' : '0');
-      de.setAttribute('data-grim-zoomed', vvScale > 1.02 ? '1' : '0');
+      de.setAttribute('data-grim-zoomed', isZoomed ? '1' : '0');
       de.style.setProperty('--grim-vvh', Math.round(curH) + 'px');
       de.style.setProperty('--grim-vv-top', Math.round(vvTop) + 'px');
       de.style.setProperty('--grim-vv-bottom', (kbOpen ? vvBottom : 0) + 'px');
@@ -12736,14 +13377,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
         try { ae.scrollIntoView({ block: 'nearest', behavior: 'auto' }); } catch (e) {}
       }
       if (_wasKbOpen && !kbOpen) {
-        // Chỉ trả cuộn 1 lần nhẹ sau khi bàn phím ĐÃ ĐÓNG (không xung đột với Safari khi bàn phím đang mở)
-        setTimeout(() => {
-          if (IS_IOS && window.scrollY > 0 && document.documentElement.getAttribute('data-grim-kb') === '0') {
-            try { window.scrollTo(0, 0); } catch (e) {}
-          }
-          syncTopbarMetrics();
-          clampFloatingPositions();
-        }, 120);
+        scheduleIosViewportSettle();
       }
       _wasKbOpen = kbOpen;
     };
@@ -12753,15 +13387,29 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       window.visualViewport.addEventListener('scroll', schedKb, { passive: true });
     }
     document.addEventListener('focusin', e => {
+      if (!_wasKbOpen) {
+        _preKbWinY = window.scrollY || 0;
+        _userScrolledDuringKb = false;
+      }
       ensureNoIosZoom(e.target);
       setTimeout(schedKb, 70);
     }, true);
     document.addEventListener('focusout', () => setTimeout(schedKb, 180), true);
     window.addEventListener('orientationchange', () => {
+      cancelKbSettle();
+      resetTouchTrack();
       setTimeout(() => {
-        _baseInnerH = window.innerHeight || 800;
+        if (!_wasKbOpen) {
+          const vvNow = window.visualViewport;
+          _baseInnerH = window.innerHeight || 800;
+          _baseVvH = (vvNow && (vvNow.scale || 1) <= 1.03) ? Math.round(vvNow.height) : _baseInnerH;
+        }
         syncResponsiveState();
         syncTopbarMetrics();
+        if (CFG.compactPrompt) {
+          const ta = findActiveInput();
+          if (ta) autosizeCompactTextarea(ta, true);
+        }
         schedKb();
         clampFloatingPositions();
       }, 280);
@@ -13290,10 +13938,12 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
             h('button', { className: 'grim-btn', type: 'button', style: 'padding:2px 7px;font-size:10px;', textContent: '↺ Reset', on: { click: () => { saveLookSnapshot('Reset màu Dreamcore'); CFG.dreamcore.customBg = ''; CFG.dreamcore.customPri = ''; CFG.dreamcore.customAlert = ''; saveCurrentModeColorOverride(); saveCfg(); refreshAll(); renderPage(); } } })
           )
         ),
-        h('div', { className: 'grim-comp-list' },
-          mkDcColBox('Màu nền', CFG.dreamcore.customBg, CFG.dreamcore.customBg || P.bgMain, v => { CFG.dreamcore.customBg = v; }, () => { CFG.dreamcore.customBg = ''; }),
-          mkDcColBox('Màu chính', CFG.dreamcore.customPri, CFG.dreamcore.customPri || P.pri, v => { CFG.dreamcore.customPri = v; }, () => { CFG.dreamcore.customPri = ''; }),
-          mkDcColBox('Cảnh báo', CFG.dreamcore.customAlert, CFG.dreamcore.customAlert || P.alert, v => { CFG.dreamcore.customAlert = v; }, () => { CFG.dreamcore.customAlert = ''; })
+        h('div', { className: 'grim-comp-wrap' },
+          h('div', { className: 'grim-comp-list' },
+            mkDcColBox('Màu nền', CFG.dreamcore.customBg, CFG.dreamcore.customBg || P.bgMain, v => { CFG.dreamcore.customBg = v; }, () => { CFG.dreamcore.customBg = ''; }),
+            mkDcColBox('Màu chính', CFG.dreamcore.customPri, CFG.dreamcore.customPri || P.pri, v => { CFG.dreamcore.customPri = v; }, () => { CFG.dreamcore.customPri = ''; }),
+            mkDcColBox('Cảnh báo', CFG.dreamcore.customAlert, CFG.dreamcore.customAlert || P.alert, v => { CFG.dreamcore.customAlert = v; }, () => { CFG.dreamcore.customAlert = ''; })
+          )
         ),
         buildFrameColorsSection ? buildFrameColorsSection(P, bookPage, bookLine, ['shadowCol', 'userBg', 'aiBg', 'topbarBg', 'promptBg', 'runBg', 'bqBg', 'codeBg', 'icon'], 'Màu từng khung, Viền & Đổ bóng:') : null
       );
@@ -13567,7 +14217,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
             }
           })
         ),
-        h('div', { className: 'grim-comp-list' },
+        h('div', { className: 'grim-comp-wrap' }, h('div', { className: 'grim-comp-list' },
           ...defs.map(def => {
             const customVal = (CFG.compColors && CFG.compColors[def.key]) || (def.syncKey && CFG[def.syncKey]) || '';
             const customBd = (def.borderKey && CFG.compColors && CFG.compColors[def.borderKey]) || '';
@@ -13589,7 +14239,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
               }
             });
           })
-        )
+        ))
       );
     }
 
@@ -13996,7 +14646,20 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
           )
         )
       );
-      cpModal.addEventListener('pointerdown', e => { if (e.target === cpModal) { cpModal.remove(); renderPage(); } });
+      let _cpDownId = null, _cpDownX = 0, _cpDownY = 0;
+      cpModal.addEventListener('pointerdown', e => {
+        if (e.target === cpModal && e.isPrimary !== false) {
+          _cpDownId = e.pointerId; _cpDownX = e.clientX; _cpDownY = e.clientY;
+        } else {
+          _cpDownId = null;
+        }
+      });
+      cpModal.addEventListener('pointercancel', () => { _cpDownId = null; });
+      cpModal.addEventListener('pointerup', e => {
+        const ok = _cpDownId !== null && e.pointerId === _cpDownId && e.target === cpModal && Math.hypot(e.clientX - _cpDownX, e.clientY - _cpDownY) < 10;
+        _cpDownId = null;
+        if (ok) { cpModal.remove(); renderPage(); }
+      });
       document.body.append(cpModal);
     }
 
@@ -14146,51 +14809,40 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
         rpBqHd.style.display = 'none';
         rpCodeHd.style.color = effText;
 
+        const tk = getSkinStyleTokens(skId, np);
+        rpUser.style.backgroundImage = 'none';
+        rpModel.style.backgroundImage = 'none';
+        rpUser.style.background = tk.userBg;
+        rpUser.style.border = tk.userBorder;
+        rpUser.style.borderRadius = tk.userRad;
+        rpUser.style.boxShadow = tk.userShadow;
+        rpModel.style.background = tk.turnBg;
+        rpModel.style.border = tk.aiBorder;
+        rpModel.style.borderRadius = tk.turnRad;
+        rpModel.style.boxShadow = tk.aiShadow;
+        rpBq.style.background = tk.bqBg;
+        rpBq.style.border = tk.bqBorder;
+        rpBq.style.borderRadius = tk.bqRad;
+        rpBq.style.boxShadow = tk.bqShadow;
+        rpCode.style.background = tk.codeBg;
+        rpCode.style.border = tk.codeBorder;
+        rpCode.style.borderRadius = tk.codeRad;
+        rpCode.style.boxShadow = tk.codeShadow;
+        rpPrompt.style.background = tk.promptBg;
+        rpPrompt.style.border = tk.promptBorder;
+        rpPrompt.style.borderRadius = tk.promptRad;
+        rpPrompt.style.boxShadow = tk.promptShadow || 'none';
+        rpCode.style.color = effText;
+
         if (skId === 'grimoire') {
-          const op = clamp(CFG.opacity ?? 0.58, 0, 1);
-          rpUser.style.background = cc.userBg ? rgba(cc.userBg, Math.max(0.2, op)) : 'transparent';
-          rpUser.style.border = 'none';
-          rpUser.style.boxShadow = 'none';
-          rpUser.style.borderRadius = '0px';
-          rpModel.style.background = cc.aiBg ? rgba(cc.aiBg, Math.max(0.2, op)) : 'transparent';
-          rpModel.style.border = 'none';
-          rpModel.style.boxShadow = 'none';
-          rpModel.style.borderRadius = '0px';
           rpUserMeta.style.display = CFG.showTurnSpeakers ? 'flex' : 'none';
           rpModelMeta.style.display = CFG.showTurnSpeakers ? 'flex' : 'none';
-          rpBq.style.background = rgba(cc.bqBg || np.bgCard, clamp(op, 0.14, 0.94));
-          rpBq.style.border = `1.5px solid ${cc.bqBd || rgba(effBorder, 0.8)}`;
-          rpBq.style.borderRadius = '10px';
-          rpBq.style.boxShadow = '0 4px 14px rgba(0,0,0,0.22)';
-          rpCode.style.background = rgba(cc.codeBg || np.bgCard, clamp(op, 0.14, 0.94));
-          rpCode.style.border = `1.5px solid ${cc.codeBd || effBorder}`;
-          rpCode.style.borderRadius = '12px';
-          rpCode.style.boxShadow = '0 4px 16px rgba(0,0,0,0.24)';
           rpCodeHd.style.background = 'transparent';
           rpCodeHd.style.borderBottom = `1px dashed ${cc.codeBd || rgba(effBorder, 0.45)}`;
           rpCodeHd.querySelector('.grim-rp-code-ttl').textContent = '< > Markdown';
-          rpPrompt.style.background = rgba(cc.promptBg || np.bgCard, clamp(op * 0.88, 0.25, 0.95));
-          rpPrompt.style.border = `1.5px solid ${cc.promptBd || rgba(cc.border || np.acc, 0.72)}`;
-          rpPrompt.style.borderRadius = CFG.compactPrompt ? '999px' : '11px';
         } else if (skId === 'cat') {
-          const op = clamp(+CFG.cat.opacity || 0.92, 0.15, 1);
-          const cop = clamp(+CFG.cat.codeOpacity || 0.90, 0.15, 1);
-          const isSimple = CFG.cat.theme === 'simple';
-          const isPx = CFG.cat.artStyle === 'pixel';
-          const hasBdr = isSimple ? !!CFG.cat.simpleBordered : !!CFG.cat.bordered;
-          const bqHasBdr = CFG.cat.bqStyle === 'simple' ? !!CFG.cat.simpleBordered : !!CFG.cat.bordered;
-          const cdHasBdr = CFG.cat.codeStyle === 'simple' ? !!CFG.cat.simpleBordered : !!CFG.cat.bordered;
-          const rad = isSimple ? '14px' : (isPx ? '5px' : '16px');
-          const shCol = cc.shadowCol || (np.dark ? '#000000' : np.pri);
-          const sh = CFG.cat.shadowed ? (isSimple ? `0 3px 12px ${cc.shadowCol ? rgba(cc.shadowCol, 0.42) : 'rgba(0,0,0,0.16)'}` : (isPx ? `2.5px 3px 0 ${cc.shadowCol || (np.dark ? '#000' : rgba(np.pri, 0.38))}` : `0 5px 14px ${rgba(shCol, cc.shadowCol ? 0.42 : 0.24)}`)) : 'none';
-          rpUser.style.background = rgba(cc.userBg || np.bgUser, op);
-          rpUser.style.border = hasBdr ? `1.8px solid ${cc.userBd || cc.border || np.sec}` : 'none';
-          rpUser.style.borderRadius = rad;
-          rpUser.style.boxShadow = sh;
-          rpModel.style.background = rgba(cc.aiBg || np.bgCard, op);
-          rpModel.style.border = hasBdr ? `1.8px solid ${cc.aiBd || cc.border || np.pri}` : 'none';
-          rpModel.style.borderRadius = rad;
-          rpModel.style.boxShadow = sh;
+          const isSimple = tk.isSimple;
+          const isPx = tk.isPx;
           rpUserMeta.style.display = isSimple ? 'flex' : 'none';
           rpModelMeta.style.display = isSimple ? 'flex' : 'none';
           if (!isSimple && np.th) {
@@ -14214,43 +14866,32 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
             rpBqHd.style.background = `linear-gradient(90deg, ${np.pri}, ${np.sec})`;
             rpBqHd.style.color = np.headerText;
           }
-          rpBq.style.background = rgba(cc.bqBg || mixHex(np.bgUser, np.bgCard, 0.35), cop);
-          rpBq.style.border = bqHasBdr ? `1.6px solid ${cc.bqBd || effBorder}` : 'none';
-          rpBq.style.borderRadius = CFG.cat.bqStyle === 'simple' ? '12px' : (isPx ? '4px' : '14px');
-          rpBq.style.boxShadow = sh;
-          rpCode.style.background = rgba(cc.codeBg || mixHex(np.bgCard, np.bgUser, 0.45), cop);
-          rpCode.style.border = cdHasBdr ? `1.6px solid ${cc.codeBd || effBorder}` : 'none';
-          rpCode.style.borderRadius = CFG.cat.codeStyle === 'simple' ? '12px' : (isPx ? '4px' : '14px');
-          rpCode.style.boxShadow = sh;
           rpCodeHd.style.background = CFG.cat.codeStyle === 'simple' ? 'transparent' : `linear-gradient(90deg, ${rgba(np.pri, 0.42)}, ${rgba(np.sec, 0.42)})`;
           rpCodeHd.style.borderBottom = `1px dashed ${cc.codeBd || rgba(effBorder, 0.55)}`;
           rpCodeHd.querySelector('.grim-rp-code-ttl').textContent = CAT_CODE_HDRS[CFG.cat.codeStyle] || '< > Code';
-          rpPrompt.style.background = rgba(cc.promptBg || np.bgCard, clamp(op, 0.4, 0.96));
-          rpPrompt.style.border = hasBdr ? `1.6px solid ${cc.promptBd || effBorder}` : 'none';
-          rpPrompt.style.borderRadius = CFG.compactPrompt ? '999px' : (isSimple ? '18px' : rad);
         } else if (skId === 'y2k') {
-          const op = clamp(+CFG.y2k.opacity || 0.85, 0.1, 1);
-          const rad = CFG.y2k.rounded ? '11px' : '3px';
-          const sh = CFG.y2k.shadowed ? `3px 3px 0 ${cc.shadowCol || (np.dark ? '#000' : rgba('#0F172A', 0.25))}` : 'none';
-          rpUser.style.background = rgba(cc.userBg || np.bgUser, op);
-          rpUser.style.border = CFG.y2k.bordered ? `2px solid ${cc.userBd || cc.border || np.sec}` : 'none';
-          rpUser.style.borderRadius = rad;
-          rpUser.style.boxShadow = sh;
-          rpModel.style.background = rgba(cc.aiBg || np.bgCard, op);
-          rpModel.style.border = CFG.y2k.bordered ? `2px solid ${cc.aiBd || cc.border || np.pri}` : 'none';
-          rpModel.style.borderRadius = rad;
-          rpModel.style.boxShadow = sh;
           rpUserMeta.style.display = 'none';
           rpModelMeta.style.display = 'none';
-          const badgeR = CFG.y2k.frameMode === 'flip_phone' ? 'Yıll 🔋' : (CFG.y2k.frameMode === 'winamp' ? '44kHz ▶' : '[─][□][✕]');
+          const ySvg = getY2kPixelSVGs(np);
+          const yPatMap = { solid: ['none', 'auto'], lined: [ySvg.chatLined, '100% 24px'], grid: [ySvg.chatGrid, '18px 18px'], dots: [ySvg.chatDots, '14px 14px'] };
+          const [yBgImg, yBgSz] = yPatMap[CFG.y2k.chatBgStyle] || yPatMap.solid;
+          if (yBgImg !== 'none') {
+            rpUser.style.backgroundImage = yBgImg; rpUser.style.backgroundSize = yBgSz;
+            rpModel.style.backgroundImage = yBgImg; rpModel.style.backgroundSize = yBgSz;
+          }
+          if (CFG.y2k.frameMode === 'widget') {
+            rpUser.style.borderLeft = `5px solid ${np.acc}`;
+            rpModel.style.borderLeft = `5px solid ${np.acc}`;
+          }
+          const badgeR = CFG.y2k.frameMode === 'flip_phone' ? 'Yıll 🔋' : (CFG.y2k.frameMode === 'winamp' ? '44kHz ▶' : (CFG.y2k.frameMode === 'widget' ? '✦ LIVE' : (CFG.y2k.frameMode === 'console' ? 'STAGE_01 ♥' : (CFG.y2k.frameMode === 'picochat' ? 'ROOM_A ☂' : '[─][□][✕]'))));
           rpUserBar.style.display = 'block';
           rpUserBar.textContent = `💻 ${curN.u || 'USER_01'}   ${badgeR}`;
-          rpUserBar.style.background = np.sec;
-          rpUserBar.style.color = getLum(np.sec) > 0.45 ? '#0F172A' : '#FFFFFF';
+          rpUserBar.style.background = CFG.y2k.frameMode === 'widget' ? rgba(np.sec, 0.25) : np.sec;
+          rpUserBar.style.color = CFG.y2k.frameMode === 'widget' ? effText : (getLum(np.sec) > 0.45 ? '#0F172A' : '#FFFFFF');
           rpModelBar.style.display = 'block';
           rpModelBar.textContent = `🖥️ ${curN.a || 'SYSTEM.EXE'}   ${badgeR}`;
-          rpModelBar.style.background = np.pri;
-          rpModelBar.style.color = np.headerText;
+          rpModelBar.style.background = CFG.y2k.frameMode === 'widget' ? rgba(np.pri, 0.25) : np.pri;
+          rpModelBar.style.color = CFG.y2k.frameMode === 'widget' ? np.boldCol : np.headerText;
           rpModelFoot.style.display = 'block';
           rpModelFoot.textContent = (np.th && np.th.foot) || 'READY // 100%';
           const yBqTag = Y2K_BQ_HDRS[CFG.y2k.boxStyle] || '';
@@ -14260,79 +14901,64 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
             rpBqHd.style.background = np.pri;
             rpBqHd.style.color = np.headerText;
           }
-          rpBq.style.background = rgba(cc.bqBg || np.bgPanel, op);
-          rpBq.style.border = CFG.y2k.bordered ? `2px solid ${cc.bqBd || effBorder}` : 'none';
-          rpBq.style.borderRadius = rad;
-          rpBq.style.boxShadow = sh;
-          rpCode.style.background = rgba(cc.codeBg || np.bgPanel, op);
-          rpCode.style.border = CFG.y2k.bordered ? `2px solid ${cc.codeBd || effBorder}` : 'none';
-          rpCode.style.borderRadius = rad;
-          rpCode.style.boxShadow = sh;
-          rpCodeHd.style.background = np.pri;
-          rpCodeHd.style.color = np.headerText;
+          if (CFG.y2k.boxStyle === 'widget') {
+            rpBq.style.borderLeft = `5px solid ${np.acc}`;
+            rpCode.style.borderLeft = `5px solid ${np.acc}`;
+          }
+          rpCodeHd.style.background = CFG.y2k.boxStyle === 'widget' ? rgba(np.pri, 0.22) : np.pri;
+          rpCodeHd.style.color = CFG.y2k.boxStyle === 'widget' ? np.boldCol : np.headerText;
           rpCodeHd.style.borderBottom = `2px solid ${cc.codeBd || effBorder}`;
           rpCodeHd.querySelector('.grim-rp-code-ttl').textContent = Y2K_CODE_HDRS[CFG.y2k.boxStyle] || '📁 CODE_VIEW.DAT';
-          rpPrompt.style.background = rgba(cc.promptBg || np.bgCard, op);
-          rpPrompt.style.border = CFG.y2k.bordered ? `2px solid ${cc.promptBd || effBorder}` : 'none';
-          rpPrompt.style.borderRadius = CFG.compactPrompt ? '999px' : rad;
         } else {
-          const br = np.br || DREAMCORE_BRANCHES.lab;
-          const op = clamp(+CFG.dreamcore.opacity || 0.86, 0.2, 1);
-          const rad = br.id === 'angel' ? '8px' : '2px';
-          const sh = CFG.dreamcore.asymmetric ? `3.5px 3.5px 0 ${cc.shadowCol || np.pri}` : `0 4px 14px ${cc.shadowCol ? rgba(cc.shadowCol, 0.45) : 'rgba(0,0,0,0.35)'}`;
+          const br = tk.br || np.br || DREAMCORE_BRANCHES.lab;
           if (CFG.dreamcore.tickerBar && !CFG.compactTopbar) {
             rpTicker.style.display = 'block';
             rpTicker.textContent = br.ticker;
             rpTicker.style.background = br.id === 'angel' ? rgba(np.bgPanel, 0.9) : np.pri;
             rpTicker.style.color = br.id === 'angel' ? np.pri : np.headerText;
           }
-          rpUser.style.background = rgba(cc.userBg || np.bgUser, op);
-          rpUser.style.border = `1.5px solid ${cc.userBd || cc.border || np.alert}`;
-          rpUser.style.borderRadius = rad;
-          rpUser.style.boxShadow = sh;
-          rpModel.style.background = rgba(cc.aiBg || np.bgCard, op);
-          rpModel.style.border = `${br.id === 'lab' ? '2px' : '1.5px'} solid ${cc.aiBd || effBorder}`;
-          rpModel.style.borderRadius = rad;
-          rpModel.style.boxShadow = sh;
+          if (br.id === 'apoc') {
+            rpUser.style.borderRight = `4px solid ${np.alert}`;
+            rpBq.style.borderLeft = `4px solid ${np.alert}`;
+          } else if (br.id === 'lab') {
+            rpUser.style.borderLeft = `6px solid ${np.pri}`;
+          } else if (br.id === 'angel' && tk.asym) {
+            rpModel.style.borderLeftWidth = '3.5px';
+            rpUser.style.borderRight = `3.5px solid ${rgba(np.pri, 0.8)}`;
+          }
           rpUserMeta.style.display = 'none';
           rpModelMeta.style.display = 'none';
           rpUserBar.style.display = 'block';
           rpUserBar.textContent = br.userVariants[0].head;
-          rpUserBar.style.background = rgba(np.pri, 0.22);
-          rpUserBar.style.color = effHead;
+          rpUserBar.style.background = br.id === 'angel' ? 'transparent' : rgba(np.pri, 0.22);
+          rpUserBar.style.color = br.id === 'angel' ? np.pri : effHead;
           rpModelBar.style.display = 'block';
           rpModelBar.textContent = `${br.aiVariants[0].head}  [${br.aiVariants[0].tag}]`;
-          rpModelBar.style.background = np.pri;
-          rpModelBar.style.color = np.headerText;
+          rpModelBar.style.background = br.id === 'angel' ? 'transparent' : np.pri;
+          rpModelBar.style.color = br.id === 'angel' ? np.pri : np.headerText;
           if (CFG.dreamcore.turnFooter) {
             rpModelFoot.style.display = 'block';
             rpModelFoot.textContent = br.aiVariants[0].foot;
           }
           rpBqHd.style.display = 'inline-block';
           rpBqHd.textContent = br.bqHead;
-          rpBqHd.style.background = np.alert;
-          rpBqHd.style.color = '#FFFFFF';
-          rpBq.style.background = rgba(cc.bqBg || np.bgPanel, 0.9);
-          rpBq.style.border = `1.5px dashed ${cc.bqBd || np.alert}`;
-          rpBq.style.borderRadius = '2px';
-          rpBq.style.boxShadow = sh;
-          rpCode.style.background = rgba(cc.codeBg || np.bgPanel, 0.92);
-          rpCode.style.border = `1.5px solid ${cc.codeBd || effBorder}`;
-          rpCode.style.borderRadius = rad;
-          rpCode.style.boxShadow = sh;
-          rpCodeHd.style.background = np.pri;
-          rpCodeHd.style.color = np.headerText;
-          rpCodeHd.style.borderBottom = `1.5px solid ${cc.codeBd || effBorder}`;
+          rpBqHd.style.background = br.id === 'angel' ? 'transparent' : np.alert;
+          rpBqHd.style.color = br.id === 'angel' ? np.alert : '#FFFFFF';
+          if (br.id === 'angel') {
+            rpCode.style.color = '#E2F1FF';
+            rpCodeHd.style.background = `linear-gradient(90deg, ${np.pri}, ${rgba(np.alert, 0.7)})`;
+            rpCodeHd.style.color = '#FFFFFF';
+          } else {
+            rpCodeHd.style.background = np.pri;
+            rpCodeHd.style.color = np.headerText;
+          }
+          rpCodeHd.style.borderBottom = `${br.id === 'lab' ? '2px' : '1.5px'} solid ${cc.codeBd || effBorder}`;
           rpCodeHd.querySelector('.grim-rp-code-ttl').textContent = br.codeHead;
-          rpPrompt.style.background = rgba(cc.promptBg || np.bgCard, op);
-          rpPrompt.style.border = `1.5px solid ${cc.promptBd || effBorder}`;
-          rpPrompt.style.borderRadius = CFG.compactPrompt ? '999px' : rad;
         }
         rpUser.style.color = effText;
         rpModel.style.color = effText;
         rpPrompt.style.color = effText;
         rpBq.style.color = effText;
-        rpCode.style.color = effText;
       };
       return { wrap, syncPreview, setPreviewTab };
     };
@@ -14516,7 +15142,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
               on: { change: e => { saveLookSnapshot('Đổi bảng màu Pastel'); CFG.cat.palette = e.target.value; saveCurrentModeColorOverride(); saveCfg(); refreshAll(); renderPage(); } }
             }, ...Object.entries(CAT_PALETTES).map(([k, v]) => h('option', { value: k, selected: CFG.cat.palette === k, textContent: v.label })))
           ),
-          h('div', { className: 'grim-comp-list' },
+          h('div', { className: 'grim-comp-wrap' }, h('div', { className: 'grim-comp-list' },
             colorRoles.map(([k, desc]) => {
               const mapKey = { p: 'a1', a: 'a2', c: 'panel', s: 'panel2', b: 'bg' }[k];
               const curVal = (CFG.cat.palette === 'custom' ? CFG.cat.custom[k] : (P.c[mapKey] || CFG.cat.custom[k])) || '#7CC8EA';
@@ -14563,7 +15189,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
                 )
               });
             })
-          ),
+          )),
           buildFrameColorsSection(P, bookPage, bookLine, ['shadowCol', 'topbarBg', 'promptBg', 'runBg', 'bqBg', 'codeBg', 'icon'], 'Màu từng khung, Viền & Đổ bóng:')
         );
 
@@ -14845,7 +15471,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
             h('span', {}, '🎨 TỰ PHỐI 5 MÀU GIAO DIỆN Y2K'),
             h('button', { className: 'grim-btn on', style: 'padding:2px 8px;font-size:10px;', type: 'button', textContent: '🎲 Random 5 màu', on: { click: rand5Colors } })
           ),
-          h('div', { className: 'grim-comp-list' },
+          h('div', { className: 'grim-comp-wrap' }, h('div', { className: 'grim-comp-list' },
             colorRoles.map(([k, desc]) => {
               const curVal = (CFG.y2k.theme === 'custom' ? CFG.y2k.custom[k] : (Y2K_THEMES.find(t => t.id === CFG.y2k.theme)?.colors?.[k] || CFG.y2k.custom[k])) || '#5B8DEF';
               const baseCols = Y2K_THEMES.find(t => t.id === CFG.y2k.theme)?.colors || DEFAULT_CFG.y2k.custom;
@@ -14891,7 +15517,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
                 )
               });
             })
-          ),
+          )),
           buildFrameColorsSection(P, P.bgCard, P.border, ['shadowCol', 'topbarBg', 'promptBg', 'runBg', 'bqBg', 'codeBg', 'icon'], 'Màu từng khung, Viền & Đổ bóng:')
         );
 
@@ -15827,7 +16453,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
               h('span', { style: 'font-size:10px;font-weight:800;opacity:0.86;' }, '🐾 CỬA SỔ MÈO PiP (GIỮ PHIÊN CHẠY NỀN):'),
               h('button', { className: 'grim-btn' + ((isPiPActive() || isEdgePiPActive()) ? ' on' : ''), type: 'button', style: 'padding:2px 8px;font-size:10px;', textContent: (isPiPActive() || isEdgePiPActive()) ? 'Đang MỞ' : 'Mở PiP', on: { click: () => { togglePiP(); setTimeout(renderPage, 250); } } })
             ),
-            h('div', { style: 'font-size:9.8px;opacity:0.8;line-height:1.38;margin-bottom:5px;' }, '💡 Bấm nút PiP ở góc trái để mở cửa sổ nổi trên mọi app — vuốt nhẹ sang mép trái/phải để kẹp thành thanh ẩn khi chuyển sang Messenger hay app khác.'),
+            h('div', { style: 'font-size:9.8px;opacity:0.8;line-height:1.38;margin-bottom:5px;' }, '💡 Bấm nút PiP ở góc trái để mở cửa sổ nổi — mặc định tự tắt khi quay lại chat (có thể chọn "Luôn bật PiP" bên dưới). Hành vi thực tế phụ thuộc quyền Hình trong hình của Safari/Chrome.'),
             h('div', { style: 'display:grid;grid-template-columns:repeat(2,1fr);gap:5px;margin-bottom:5px;' },
               ...[['slim', '▬ Mảnh ngang (2:1)'], ['standard', '▭ Chuẩn ngang (16:9)']].map(([szId, szLbl]) => h('button', {
                 className: 'grim-btn' + ((CFG.pipSize === 'standard' ? 'standard' : 'slim') === szId ? ' on' : ''), type: 'button', style: 'padding:4px 4px;font-size:10px;', textContent: szLbl,
@@ -15875,14 +16501,38 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
           )
         );
 
+        const fxModeOpts = [
+          ['auto', 'Tự động (OS)'],
+          ['reduced', 'Giảm chuyển động'],
+          ['full', 'Luôn chạy (ghi đè OS)']
+        ];
         const fxCard = h('div', { className: 'grim-card' },
           h('div', { className: 'grim-card-title' },
             h('span', {}, '✨ HIỆU ỨNG PIXEL NHẸ (30 FPS)'),
             h('button', {
               className: 'grim-btn' + (CFG.fxEnabled ? ' on' : ''), style: 'padding:2px 8px;font-size:10px;', type: 'button',
               textContent: CFG.fxEnabled ? 'Đang BẬT' : 'Đang TẮT',
-              on: { click: () => { CFG.fxEnabled = !CFG.fxEnabled; if (CFG.fxEnabled) { if (!CFG.fxList.length) CFG.fxList = getSkinDefaultFx(CFG.skin); if (CFG.fxMode === 'reduced') CFG.fxMode = 'full'; } saveCfg(); refreshAll(); renderPage(); } }
+              on: { click: () => { CFG.fxEnabled = !CFG.fxEnabled; if (CFG.fxEnabled && !CFG.fxList.length) CFG.fxList = getSkinDefaultFx(CFG.skin); saveCfg(); refreshAll(); renderPage(); } }
             })
+          ),
+          h('div', { style: 'font-size:10px;font-weight:800;opacity:0.86;margin-bottom:4px;' },
+            isPrefersReducedMotion()
+              ? 'Chế độ chuyển động (Hệ điều hành đang bật Giảm chuyển động):'
+              : 'Chế độ chuyển động (Reduced Motion):'
+          ),
+          h('div', { style: 'display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:7px;' },
+            ...fxModeOpts.map(([mId, mLbl]) => h('button', {
+              className: 'grim-btn' + ((CFG.fxMode || 'auto') === mId ? ' on' : ''), type: 'button', style: 'padding:5px 3px;font-size:9.8px;',
+              textContent: mLbl,
+              on: {
+                click: () => {
+                  CFG.fxMode = mId;
+                  CFG.fxModeUserSet = true;
+                  saveCfg(); refreshAll(); renderPage();
+                  showToast(mId === 'auto' ? '✓ Hiệu ứng tự động theo cài đặt hệ điều hành.' : (mId === 'reduced' ? '✓ Đã bật chế độ Giảm chuyển động.' : '✓ Đã bật Luôn chạy hiệu ứng (ghi đè OS).'));
+                }
+              }
+            }))
           ),
           h('button', {
             className: 'grim-btn' + (isLowEndMode() ? ' on' : ''), type: 'button', style: 'width:100%;margin-bottom:7px;font-size:10.5px;',
@@ -15898,7 +16548,6 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
                     const idx = CFG.fxList.indexOf(k);
                     if (idx >= 0) CFG.fxList.splice(idx, 1); else CFG.fxList.push(k);
                     CFG.fxEnabled = true;
-                    if (CFG.fxMode === 'reduced') CFG.fxMode = 'full';
                     saveCfg(); refreshAll(); renderPage();
                   }
                 }
@@ -15939,7 +16588,20 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     );
 
     backdrop.append(shell);
-    backdrop.addEventListener('pointerdown', e => { if (e.target === backdrop) backdrop.classList.remove('open'); });
+    let _mbDownId = null, _mbDownX = 0, _mbDownY = 0;
+    backdrop.addEventListener('pointerdown', e => {
+      if (e.target === backdrop && e.isPrimary !== false) {
+        _mbDownId = e.pointerId; _mbDownX = e.clientX; _mbDownY = e.clientY;
+      } else {
+        _mbDownId = null;
+      }
+    });
+    backdrop.addEventListener('pointercancel', () => { _mbDownId = null; });
+    backdrop.addEventListener('pointerup', e => {
+      const ok = _mbDownId !== null && e.pointerId === _mbDownId && e.target === backdrop && Math.hypot(e.clientX - _mbDownX, e.clientY - _mbDownY) < 10;
+      _mbDownId = null;
+      if (ok) backdrop.classList.remove('open');
+    });
     let _lastUiSndTs = 0;
     document.addEventListener('pointerdown', e => {
       if (!CFG.soundOn || GRIM_PAUSED) return;
@@ -16409,11 +17071,52 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
         scanPage(urgent);
       }, { urgent, delay });
     };
-    const bumpDomGen = () => { grimDomGen++; triggerCoalescedScan(false, 80); };
+    const bumpDomGen = () => {
+      grimDomGen++;
+      // Giữ nhịp quét nhanh (50ms) khi AI đang streaming; chỉ giãn nhẹ khi hội thoại rất dài ở trạng thái tĩnh
+      const streaming = isModelGenerating();
+      const delay = streaming ? 50 : (document.querySelectorAll('ms-chat-turn').length > 45 ? 140 : 80);
+      triggerCoalescedScan(false, delay);
+    };
+
+    // Quản lý tạm dừng / tiếp tục đồng bộ: khi Pause dừng tài nguyên (không tự tắt cửa sổ PiP OS); khi Resume quét lại toàn bộ DOM
+    window.__grimSetPaused = paused => {
+      const next = !!paused;
+      if (GRIM_PAUSED === next) return;
+      GRIM_PAUSED = next;
+      syncResponsiveState();
+      if (GRIM_PAUSED) {
+        stopPiPLoop();
+        stopBgKeepAlive(0, true);
+        if (window.__grimSyncFxLoop) window.__grimSyncFxLoop();
+        updateHubTileStates();
+        if (typeof syncPipSideDock === 'function') syncPipSideDock();
+      } else {
+        refreshAll();
+        if (isPiPActive()) startPiPLoop();
+        if (typeof syncPipSideDock === 'function') syncPipSideDock();
+        syncTopbarMetrics();
+        scanPage(true);
+      }
+    };
 
     try {
-      const isOwnNode = n => n && n.nodeType === 1 && (n.getAttribute('data-pico') === '1' || n.getAttribute('data-kao') === '1' || (n.id && (n.id.startsWith('grim-') || n.id.startsWith('kao-'))));
+      const isOwnNode = n => {
+        if (!n || n.nodeType !== 1) return false;
+        if (n.getAttribute('data-pico') === '1' || n.getAttribute('data-kao') === '1' || n.getAttribute('data-sph') === '1') return true;
+        const id = n.id;
+        if (id && (id.startsWith('grim-') || id.startsWith('kao-') || id.startsWith('anom-'))) return true;
+        const cl = n.classList;
+        return !!(cl && (cl.contains('pico-quote') || cl.contains('pico-inline-code') || cl.contains('grim-swipe-bar') || cl.contains('grim-nat-reload') || cl.contains('grim-nat-mi') || cl.contains('grim-nat-sep')));
+      };
+      const allNodesOwn = list => {
+        for (let j = 0; j < list.length; j++) {
+          if (!isOwnNode(list[j])) return false;
+        }
+        return true;
+      };
       const mo = new MutationObserver(recs => {
+        if (GRIM_PAUSED) return;
         for (let i = 0; i < recs.length; i++) {
           const rec = recs[i];
           const t = rec.target;
@@ -16424,8 +17127,9 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
             continue;
           }
           if (rec.type === 'childList') {
-            const changed = [...rec.addedNodes, ...rec.removedNodes];
-            if (changed.length && changed.every(isOwnNode)) continue;
+            const hasAdded = rec.addedNodes.length > 0;
+            const hasRemoved = rec.removedNodes.length > 0;
+            if ((hasAdded || hasRemoved) && allNodesOwn(rec.addedNodes) && allNodesOwn(rec.removedNodes)) continue;
           }
           bumpDomGen();
           break;
