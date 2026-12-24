@@ -2,10 +2,10 @@
 // @name         🎨 Cat Painting (Trang Trí & Đọc Truyện · 4-in-1)
 // @author       @Mèo-xù
 // @namespace    https://github.com/CielHaka/theme
-// @version      1.4.7
+// @version      1.4.9
 // @updateURL    https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
 // @downloadURL  https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
-// @description  Cat Painting v1.4.7 — Bản Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 10 theme + Simple chọn viền/không viền · Y2K Old Tech · Dreamcore), Xem trước trực quan dạng giao diện thật, Thu gọn thanh trên dạng nổi, Giảm khoảng cách khung chat, Nút Giữ phiên (PiP) thu gọn góc trái, Nút tròn xuống tin cuối, Đổi phản hồi cũ <1/3> cùng hàng Good/Bad, Ẩn câu quảng cáo Google AI, Thu gọn ô nhập 1 dòng, Hộp thư cập nhật, Đọc Truyện, Gọn luồng, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
+// @description  Cat Painting v1.4.9 — Bản Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 10 theme + Simple chọn viền/không viền · Y2K Old Tech · Dreamcore), Xem trước trực quan dạng giao diện thật, Thu gọn thanh trên dạng nổi, Giảm khoảng cách khung chat, Nút Giữ phiên (PiP) thu gọn góc trái, Nút tròn xuống tin cuối, Đổi phản hồi cũ <1/3> cùng hàng Good/Bad, Ẩn câu quảng cáo Google AI, Thu gọn ô nhập 1 dòng, Hộp thư cập nhật, Đọc Truyện, Gọn luồng, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
 // @match        https://aistudio.google.com/*
 // @run-at       document-idle
 // @noframes
@@ -30,7 +30,7 @@
   const LS_CFG = 'grimoireVN_cfg_v20';
   const LS_AV = 'picoY2K_av_v20';
   const LS_BG = 'grimoireVN_bg_v10';
-  const APP_VER = '1.4.7';
+  const APP_VER = '1.4.9';
   const GRIM_AUTHOR = '@Mèo-xù';
   const THEME_ID = 'cat_painting';
   const GH_BASE = 'https://raw.githubusercontent.com/CielHaka/theme/main/';
@@ -1082,6 +1082,7 @@
   }
 
   let GRIM_PAUSED = false;
+  let _lastKnownTurnCount = 0;
   function safeRun(modName, fn) {
     if (GRIM_PAUSED) return;
     try { return fn(); } catch (e) {}
@@ -1688,6 +1689,33 @@
       const bW = isSimple ? '1.6px' : (thId === 'manga' ? '2.5px' : '2px');
       const aiBdCol = cc.aiBd || cc.border || (isSimple ? rgba(a1, 0.88) : (thId === 'manga' ? P.text : a1));
       const userBdCol = cc.userBd || cc.border || (isSimple ? rgba(a2, 0.88) : (thId === 'cyberpunk' ? '#ff2a85' : (thId === 'manga' ? a1 : a2)));
+      const prBdCol = cc.promptBd || cc.border || (isSimple ? rgba(a1, 0.85) : ((thId === 'cyberpunk' || thId === 'dreamy') ? a2 : a1));
+
+      const bqSt = CFG.cat.bqStyle || 'y2k';
+      const cdSt = CFG.cat.codeStyle || 'y2k';
+      const bqBdCol = cc.bqBd || cc.border || (bqSt === 'simple' ? rgba(a1, 0.78) : (bqSt === 'cyberpunk' ? '#ff0055' : (bqSt === 'manga' ? P.text : a1)));
+      const bqBorder = !bqBOn ? 'none'
+        : (bqSt === 'vampire' ? `3px double ${bqBdCol}`
+          : (bqSt === 'dreamy' || bqSt === 'manga' ? `2px solid ${bqBdCol}` : `1.5px solid ${bqBdCol}`));
+      const cdBdCol = cc.codeBd || cc.border || (cdSt === 'simple' ? rgba(a1, 0.85) : ((cdSt === 'dreamy' || cdSt === 'cyberpunk') ? a2 : (cdSt === 'vampire' || cdSt === 'lolita' ? a1 : rgba(a1, 0.78))));
+      const codeBorder = !cdBOn ? 'none'
+        : (cdSt === 'vampire' ? `2px solid ${cdBdCol}`
+          : (cdSt === 'dreamy' ? `1.8px dashed ${cdBdCol}`
+            : (cdSt === 'cyberpunk' || cdSt === 'lolita' ? `1.8px solid ${cdBdCol}`
+              : (cdSt === 'simple' ? `1.5px solid ${cdBdCol}` : `1.6px solid ${cdBdCol}`))));
+
+      const bqShadow = !shOn ? 'none'
+        : (cc.shadowCol ? boxShadow
+          : (bqSt === 'simple' ? '0 3px 12px rgba(0, 0, 0, 0.14)'
+            : (bqSt === 'manga' ? `4px 4px 0px ${a1}` : boxShadow)));
+      const codeShadow = !shOn ? 'none'
+        : (cc.shadowCol ? boxShadow
+          : (cdSt === 'simple' ? '0 3px 14px rgba(0, 0, 0, 0.16)' : boxShadow));
+      const promptShadow = !shOn ? 'none'
+        : (cc.shadowCol ? aiShadow
+          : (isSimple ? (dark ? '0 4px 18px rgba(0, 0, 0, 0.26)' : '0 2px 14px rgba(15, 23, 42, 0.09)')
+            : (thId === 'manga' ? `4px 4px 0px ${P.text}` : aiShadow)));
+
       return {
         op, cop, isSimple, isPx, bOn, bqBOn, cdBOn,
         turnRad, userRad, bqRad, codeRad, promptRad,
@@ -1695,14 +1723,12 @@
         userBg: rgba(cc.userBg || P.bgUser, Math.max(0.15, op - 0.02)),
         bqBg: rgba(cc.bqBg || mixHex(P.bgUser, P.bgCard, 0.35), cop),
         codeBg: rgba(cc.codeBg || mixHex(P.bgCard, P.bgUser, 0.45), cop),
-        promptBg: rgba(cc.promptBg || P.bgCard, Math.max(0.2, op - 0.04)),
+        promptBg: rgba(cc.promptBg || P.bgCard, isSimple ? Math.max(0.2, op - 0.04) : (cc.promptBg ? 0.92 : 1)),
         aiBorder: bOn ? `${bW} solid ${aiBdCol}` : 'none',
         userBorder: bOn ? `${bW} solid ${userBdCol}` : 'none',
-        bqBorder: bqBOn ? `1.6px solid ${cc.bqBd || cc.border || a1}` : 'none',
-        codeBorder: cdBOn ? `1.6px solid ${cc.codeBd || cc.border || a1}` : 'none',
-        promptBorder: bOn ? `${bW} solid ${cc.promptBd || cc.border || a1}` : 'none',
-        aiShadow, userShadow, bqShadow: boxShadow, codeShadow: boxShadow,
-        promptShadow: isSimple ? (shOn ? (dark ? '0 4px 18px rgba(0, 0, 0, 0.26)' : '0 2px 14px rgba(15, 23, 42, 0.09)') : 'none') : aiShadow
+        bqBorder, codeBorder,
+        promptBorder: bOn ? `${bW} solid ${prBdCol}` : 'none',
+        aiShadow, userShadow, bqShadow, codeShadow, promptShadow
       };
     }
     if (sk === 'y2k') {
@@ -1829,7 +1855,7 @@
         --mat-expansion-container-background-color: transparent !important;
         --mat-expansion-header-hover-state-layer-color: transparent !important;
         --mdc-filled-text-field-container-color: transparent !important;
-        box-shadow: ${boxSh} !important;
+        box-shadow: ${tk.codeShadow} !important;
         ${blurCSS}
       }
       ms-code-block .code-block,
@@ -1862,8 +1888,8 @@
       bqCSS = `
         ms-chat-turn blockquote, ms-cmark-node blockquote {
           position: relative !important; background-color: ${bqBgBase} !important; background-image: none !important; ${blurCSS}
-          border: ${sBOn ? `1.5px solid ${rgba(a1, 0.78)}` : 'none'} !important; border-radius: 12px !important;
-          box-shadow: ${shOn ? '0 3px 12px rgba(0, 0, 0, 0.14)' : 'none'} !important; padding: 10px 13px !important; margin: 10px 0 !important; color: ${P.text} !important;
+          border: ${tk.bqBorder} !important; border-radius: ${bqRad} !important;
+          box-shadow: ${boxSh} !important; padding: 10px 13px !important; margin: 10px 0 !important; color: ${P.text} !important;
         }
         ms-chat-turn blockquote::before, ms-chat-turn blockquote::after { content: none !important; display: none !important; }
       `;
@@ -1872,7 +1898,7 @@
         ms-chat-turn blockquote, ms-cmark-node blockquote {
           position: relative !important; background-color: ${bqBgBase} !important; ${blurCSS}
           background-image: ${ast.y2kDaizyLines} !important; background-repeat: repeat !important; background-size: 180px 84px !important;
-          border: ${bOn ? `1.5px solid ${a1}` : 'none'} !important; border-radius: ${bqRad} !important;
+          border: ${tk.bqBorder} !important; border-radius: ${bqRad} !important;
           box-shadow: ${boxSh} !important; padding: 26px 12px 16px 12px !important; margin: 14px 0 !important; color: ${P.text} !important;
         }
         ms-chat-turn blockquote::before {
@@ -1889,7 +1915,7 @@
         ms-chat-turn blockquote, ms-cmark-node blockquote {
           position: relative !important; background-color: ${bqBgBase} !important; ${blurCSS}
           background-image: ${ast.lolitaSpiralL}, ${ast.lolitaLines} !important; background-repeat: repeat-y, repeat !important; background-position: left top, left top !important; background-size: 24px 32px, 64px 32px !important;
-          border: ${bOn ? `1.5px solid ${a1}` : 'none'} !important; border-radius: ${bqRad} !important;
+          border: ${tk.bqBorder} !important; border-radius: ${bqRad} !important;
           box-shadow: ${boxSh} !important; padding: 26px 12px 18px 30px !important; margin: 16px 2px !important; color: ${P.text} !important;
         }
         ms-chat-turn blockquote::before {
@@ -1903,7 +1929,7 @@
         ms-chat-turn blockquote, ms-cmark-node blockquote {
           position: relative !important; background-color: ${bqBgBase} !important; ${blurCSS}
           background-image: ${ast.dreamySpiralL}, ${ast.lolitaLines} !important; background-repeat: repeat-y, repeat !important; background-position: left top, left top !important; background-size: 28px 32px, 64px 32px !important;
-          border: ${bOn ? `2px solid ${a1}` : 'none'} !important; border-radius: ${isPx ? '5px' : '18px'} !important;
+          border: ${tk.bqBorder} !important; border-radius: ${bqRad} !important;
           box-shadow: ${boxSh} !important; padding: 28px 14px 18px 34px !important; margin: 16px 2px !important; color: ${P.text} !important;
         }
         ms-chat-turn blockquote::before {
@@ -1917,7 +1943,7 @@
         ms-chat-turn blockquote, ms-cmark-node blockquote {
           position: relative !important; background-color: ${bqBgBase} !important; ${blurCSS}
           background-image: ${ast.oceanQuoteLines} !important; background-repeat: repeat !important; background-size: 180px 84px !important;
-          border: ${bOn ? `1.5px solid ${a1}` : 'none'} !important; border-left: 5px solid ${a2} !important; border-radius: ${bqRad} !important;
+          border: ${tk.bqBorder} !important; border-left: 5px solid ${a2} !important; border-radius: ${bqRad} !important;
           box-shadow: ${boxSh} !important; padding: 26px 14px 14px 14px !important; margin: 14px 0 !important; color: ${P.text} !important;
         }
         ms-chat-turn blockquote::before {
@@ -1931,7 +1957,7 @@
         ms-chat-turn blockquote, ms-cmark-node blockquote {
           position: relative !important; background-color: ${bqBgBase} !important; ${blurCSS}
           background-image: ${ast.vampireScroll} !important; background-repeat: repeat !important; background-size: 180px 90px !important;
-          border: ${bOn ? `3px double ${a1}` : 'none'} !important; border-radius: ${bqRad} !important;
+          border: ${tk.bqBorder} !important; border-radius: ${bqRad} !important;
           box-shadow: ${boxSh} !important; padding: 32px 14px 24px 14px !important; margin: 16px 2px !important; color: ${P.text} !important;
         }
         ms-chat-turn blockquote::before {
@@ -1945,7 +1971,7 @@
         ms-chat-turn blockquote, ms-cmark-node blockquote {
           position: relative !important; background-color: ${bqBgBase} !important; ${blurCSS}
           background-image: ${ast.cotrangQianWen} !important; background-repeat: repeat !important; background-size: 180px 100px !important;
-          border: ${bOn ? `1.5px solid ${a1}` : 'none'} !important; border-left: 6px solid #b82921 !important; border-radius: ${bqRad} !important;
+          border: ${tk.bqBorder} !important; border-left: 6px solid #b82921 !important; border-radius: ${bqRad} !important;
           box-shadow: ${boxSh} !important; padding: 28px 14px 14px 14px !important; margin: 14px 2px !important; color: ${P.text} !important;
         }
         ms-chat-turn blockquote::before {
@@ -1959,7 +1985,7 @@
         ms-chat-turn blockquote, ms-cmark-node blockquote {
           position: relative !important; background-color: ${bqBgBase} !important; ${blurCSS}
           background-image: ${ast.cyberAlert} !important; background-repeat: repeat !important; background-size: 180px 80px !important;
-          border: ${bOn ? `1.5px solid #ff0055` : 'none'} !important; border-left: 5px solid #ff0055 !important; border-radius: ${bqRad} !important;
+          border: ${tk.bqBorder} !important; border-left: 5px solid #ff0055 !important; border-radius: ${bqRad} !important;
           box-shadow: ${boxSh} !important; padding: 26px 12px 12px 12px !important; margin: 12px 0 !important; color: ${P.text} !important;
         }
         ms-chat-turn blockquote::before {
@@ -1972,8 +1998,8 @@
       bqCSS = `
         ms-chat-turn blockquote, ms-cmark-node blockquote {
           position: relative !important; background-color: ${bqBgBase} !important; ${blurCSS}
-          border: ${bOn ? `2px solid ${P.text}` : 'none'} !important; border-radius: ${isPx ? '2px' : '10px'} !important;
-          padding: 24px 14px 14px 14px !important; margin: 14px 4px !important; box-shadow: ${shOn ? `4px 4px 0px ${a1}` : 'none'} !important; color: ${P.text} !important;
+          border: ${tk.bqBorder} !important; border-radius: ${bqRad} !important;
+          padding: 24px 14px 14px 14px !important; margin: 14px 4px !important; box-shadow: ${boxSh} !important; color: ${P.text} !important;
         }
         ms-chat-turn blockquote::before {
           content: "💥 PERSONA SCENE // 🪡" !important; position: absolute !important; top: -11px !important; left: 14px !important;
@@ -2000,8 +2026,8 @@
       codeCSS = `
         ms-code-block, .code-block:not(ms-code-block .code-block) {
           display: block !important; background-color: ${codeBgBase} !important; background-image: none !important;
-          border: ${sBOn ? `1.5px solid ${rgba(a1, 0.85)}` : 'none'} !important; border-radius: 12px !important; margin: 10px 0 !important;
-          box-shadow: ${shOn ? '0 3px 14px rgba(0, 0, 0, 0.16)' : 'none'} !important; overflow: hidden !important;
+          border: ${tk.codeBorder} !important; border-radius: ${codeRad} !important; margin: 10px 0 !important;
+          box-shadow: ${tk.codeShadow} !important; overflow: hidden !important;
         }
         ms-code-block .code-block-header, .code-block-header {
           background: transparent !important; border-bottom: 1px dashed ${sBOn ? rgba(a1, 0.42) : (dark ? 'rgba(255,255,255,0.12)' : 'rgba(15,23,42,0.10)')} !important; padding: 5px 12px !important;
@@ -2011,7 +2037,7 @@
       codeCSS = `
         ms-code-block, .code-block:not(ms-code-block .code-block) {
           display: block !important; background-color: ${codeBgBase} !important; background-image: ${ast.vampireTarot} !important;
-          border: ${bOn ? `2px solid ${a1}` : 'none'} !important; border-radius: ${codeRad} !important; margin: 14px 0 !important; overflow: hidden !important;
+          border: ${tk.codeBorder} !important; border-radius: ${codeRad} !important; margin: 14px 0 !important; overflow: hidden !important;
         }
         ms-code-block .code-block-header, .code-block-header {
           background: linear-gradient(90deg, ${rgba(a2, 0.75)} 0%, ${rgba(a1, 0.45)} 100%) !important; border-bottom: 1.5px solid ${a1} !important; padding: 4px 10px !important;
@@ -2021,7 +2047,7 @@
       codeCSS = `
         ms-code-block, .code-block:not(ms-code-block .code-block) {
           display: block !important; background-color: ${codeBgBase} !important;
-          border: ${bOn ? `1.8px dashed ${a2}` : 'none'} !important; border-radius: ${codeRad} !important; margin: 14px 0 !important; overflow: hidden !important;
+          border: ${tk.codeBorder} !important; border-radius: ${codeRad} !important; margin: 14px 0 !important; overflow: hidden !important;
         }
         ms-code-block .code-block-header, .code-block-header {
           background: linear-gradient(90deg, ${rgba(a1, 0.48)} 0%, ${rgba(a2, 0.48)} 100%) !important; border-bottom: 1.5px dashed ${a1} !important; padding: 4px 12px !important;
@@ -2033,7 +2059,7 @@
           display: block !important; background-color: ${codeBgBase} !important;
           border-top: ${bOn ? `2px solid ${a1}` : 'none'} !important; border-bottom: ${bOn ? `2px solid ${a1}` : 'none'} !important;
           border-left: ${bOn ? `6px solid ${a2}` : 'none'} !important; border-right: ${bOn ? `6px solid ${a2}` : 'none'} !important;
-          border-radius: ${isPx ? '3px' : '8px'} !important; margin: 14px 0 !important; overflow: hidden !important;
+          border-radius: ${codeRad} !important; margin: 14px 0 !important; overflow: hidden !important;
         }
         ms-code-block .code-block-header, .code-block-header {
           background: linear-gradient(90deg, ${rgba(a2, 0.65)} 0%, ${rgba(a1, 0.45)} 100%) !important; border-bottom: 1.5px solid ${a1} !important; padding: 4px 10px !important;
@@ -2044,7 +2070,7 @@
         ms-code-block, .code-block:not(ms-code-block .code-block) {
           display: block !important; background-color: ${codeBgBase} !important; background-image: ${ast.cyberGlobe} !important;
           background-repeat: no-repeat !important; background-position: right bottom !important;
-          border: ${bOn ? `1.8px solid ${a2}` : 'none'} !important; border-radius: ${codeRad} !important; margin: 14px 0 !important; overflow: hidden !important;
+          border: ${tk.codeBorder} !important; border-radius: ${codeRad} !important; margin: 14px 0 !important; overflow: hidden !important;
         }
         ms-code-block .code-block-header, .code-block-header {
           background: linear-gradient(90deg, ${rgba(a2, 0.55)} 0%, ${rgba(a1, 0.45)} 100%) !important; border-bottom: 1.5px solid ${a2} !important; padding: 4px 10px !important;
@@ -2054,7 +2080,7 @@
       codeCSS = `
         ms-code-block, .code-block:not(ms-code-block .code-block) {
           display: block !important; background-color: ${codeBgBase} !important;
-          border: ${bOn ? `1.8px solid ${a1}` : 'none'} !important; border-radius: ${codeRad} !important; margin: 14px 0 !important; overflow: hidden !important;
+          border: ${tk.codeBorder} !important; border-radius: ${codeRad} !important; margin: 14px 0 !important; overflow: hidden !important;
         }
         ms-code-block .code-block-header, .code-block-header {
           background: linear-gradient(90deg, ${rgba(a1, 0.55)} 0%, ${rgba(a2, 0.45)} 100%) !important; border-bottom: 1.5px solid ${a1} !important; padding: 4px 10px !important;
@@ -2064,7 +2090,7 @@
       codeCSS = `
         ms-code-block, .code-block:not(ms-code-block .code-block) {
           display: block !important; background-color: ${codeBgBase} !important;
-          border: ${bOn ? `1.6px solid ${rgba(a1, 0.78)}` : 'none'} !important; border-radius: ${codeRad} !important; margin: 14px 0 !important; overflow: hidden !important;
+          border: ${tk.codeBorder} !important; border-radius: ${codeRad} !important; margin: 14px 0 !important; overflow: hidden !important;
         }
         ms-code-block .code-block-header, .code-block-header {
           background: linear-gradient(90deg, ${rgba(a1, 0.35)} 0%, ${rgba(a2, 0.35)} 100%) !important; border-bottom: 1px dashed ${rgba(a1, 0.65)} !important; padding: 4px 12px !important;
@@ -2136,13 +2162,12 @@
         .cat-prompt-ear-l, .cat-prompt-ear-r { display: none !important; }
       `;
     } else if (CFG.cat.theme === 'cotrang') {
-      const rad = isPx ? '3px' : '10px';
       turnCardsCSS = `
         ms-chat-turn:not(.pico-user) {
-          background-color: ${rgba(c.panel, op)} !important; ${blurCSS}
-          border: ${bOn ? `2px solid ${a1}` : 'none'} !important;
+          background-color: ${tk.turnBg} !important; ${blurCSS}
+          border: ${tk.aiBorder} !important;
           outline: ${bOn ? `2px solid ${dark ? '#9e1f18' : a2}` : 'none'} !important;
-          border-radius: ${rad} !important; padding: 26px 14px 24px 14px !important; box-shadow: ${shM} !important;
+          border-radius: ${tk.turnRad} !important; padding: 26px 14px 24px 14px !important; box-shadow: ${shM} !important;
         }
         ms-chat-turn:not(.pico-user)::after {
           content: "${mTagTxt}" !important; position: absolute !important; top: -8px !important; left: 16px !important;
@@ -2151,9 +2176,9 @@
           padding: 2px 14px !important; color: #fffbeb !important; font-size: 10.5px !important; font-weight: 700 !important;
         }
         ms-chat-turn.pico-user {
-          background-color: ${rgba(c.panel2, opUser)} !important; ${blurCSS}
-          border: ${bOn ? `2px solid ${a2}` : 'none'} !important;
-          border-radius: ${rad} !important; padding: 24px 14px 22px 14px !important; box-shadow: ${shU} !important;
+          background-color: ${tk.userBg} !important; ${blurCSS}
+          border: ${tk.userBorder} !important;
+          border-radius: ${tk.userRad} !important; padding: 24px 14px 22px 14px !important; box-shadow: ${shU} !important;
         }
         ms-chat-turn.pico-user::after {
           content: "${uTagTxt}" !important; position: absolute !important; top: -8px !important; right: 16px !important;
@@ -2164,20 +2189,19 @@
       `;
       promptCSS = `
         .prompt-box-container, ms-prompt-input:not(:has(.prompt-box-container)), .prompt-input-wrapper:not(:has(.prompt-box-container)) {
-          position: relative !important; box-sizing: border-box !important; background-color: ${c.panel} !important; background-image: ${ast.cotrangBook} !important;
+          position: relative !important; box-sizing: border-box !important; background-color: ${tk.promptBg} !important; background-image: ${ast.cotrangBook} !important;
           background-size: 100% 100% !important; background-repeat: no-repeat !important;
-          border: ${bOn ? `2px solid ${a1}` : 'none'} !important; outline: ${bOn ? `1.5px solid ${a2}` : 'none'} !important;
-          border-radius: 4px 10px 10px 4px !important; padding: 10px 14px 8px 40px !important; box-shadow: ${shM} !important; margin-top: 26px !important; overflow: visible !important;
+          border: ${tk.promptBorder} !important; outline: ${bOn ? `1.5px solid ${a2}` : 'none'} !important;
+          border-radius: ${tk.promptRad} !important; padding: 10px 14px 8px 40px !important; box-shadow: ${tk.promptShadow} !important; margin-top: 26px !important; overflow: visible !important;
         }
         .cat-prompt-ear-l { content: "" !important; position: absolute !important; top: -30px !important; left: 20px !important; width: 54px !important; height: 34px !important; background-image: ${ast.cotrangLanternL} !important; display: block !important; opacity: 1 !important; visibility: visible !important; right: auto !important; bottom: auto !important; background-color: transparent !important; background-repeat: no-repeat !important; background-position: center bottom !important; background-size: contain !important; border: none !important; outline: none !important; box-shadow: none !important; transform: none !important; clip-path: none !important; pointer-events: none !important; z-index: 12 !important; }
         .cat-prompt-ear-r { content: "" !important; position: absolute !important; top: -30px !important; right: 14px !important; width: 54px !important; height: 34px !important; background-image: ${ast.cotrangJadeR} !important; display: block !important; opacity: 1 !important; visibility: visible !important; left: auto !important; bottom: auto !important; background-color: transparent !important; background-repeat: no-repeat !important; background-position: center bottom !important; background-size: contain !important; border: none !important; outline: none !important; box-shadow: none !important; transform: none !important; clip-path: none !important; pointer-events: none !important; z-index: 12 !important; }
       `;
     } else if (CFG.cat.theme === 'ocean') {
-      const rad = isPx ? '5px' : '20px';
       turnCardsCSS = `
         ms-chat-turn:not(.pico-user) {
-          background-color: ${rgba(c.panel, op)} !important; ${blurCSS}
-          border: ${bOn ? `2px solid ${a1}` : 'none'} !important; border-radius: ${rad} !important; padding: 26px 14px 24px 14px !important; box-shadow: ${shM} !important;
+          background-color: ${tk.turnBg} !important; ${blurCSS}
+          border: ${tk.aiBorder} !important; border-radius: ${tk.turnRad} !important; padding: 26px 14px 24px 14px !important; box-shadow: ${shM} !important;
         }
         ms-chat-turn:not(.pico-user)::after {
           content: "${mTagTxt}" !important; position: absolute !important; top: -8px !important; left: 16px !important;
@@ -2186,8 +2210,8 @@
           padding: 2px 14px !important; color: ${dark ? '#fef08a' : '#1e3a8a'} !important; font-size: 10px !important; font-weight: 700 !important;
         }
         ms-chat-turn.pico-user {
-          background-color: ${rgba(c.panel2, opUser)} !important; ${blurCSS}
-          border: ${bOn ? `2px solid ${a2}` : 'none'} !important; border-radius: ${rad} !important; padding: 24px 14px 22px 14px !important; box-shadow: ${shU} !important;
+          background-color: ${tk.userBg} !important; ${blurCSS}
+          border: ${tk.userBorder} !important; border-radius: ${tk.userRad} !important; padding: 24px 14px 22px 14px !important; box-shadow: ${shU} !important;
         }
         ms-chat-turn.pico-user::after {
           content: "${uTagTxt}" !important; position: absolute !important; top: -8px !important; right: 16px !important;
@@ -2198,21 +2222,20 @@
       `;
       promptCSS = `
         .prompt-box-container, ms-prompt-input:not(:has(.prompt-box-container)), .prompt-input-wrapper:not(:has(.prompt-box-container)) {
-          position: relative !important; box-sizing: border-box !important; background-color: ${c.panel} !important; background-image: ${ast.oceanAquarium} !important;
+          position: relative !important; box-sizing: border-box !important; background-color: ${tk.promptBg} !important; background-image: ${ast.oceanAquarium} !important;
           background-size: 100% 100% !important; background-repeat: no-repeat !important;
-          border: ${bOn ? `2px solid ${a1}` : 'none'} !important; outline: ${bOn ? `1.5px solid ${a2}` : 'none'} !important;
-          border-radius: ${rad} !important; padding: 12px 12px 8px 12px !important; box-shadow: ${shM} !important; margin-top: 28px !important; overflow: visible !important;
+          border: ${tk.promptBorder} !important; outline: ${bOn ? `1.5px solid ${a2}` : 'none'} !important;
+          border-radius: ${tk.promptRad} !important; padding: 12px 12px 8px 12px !important; box-shadow: ${tk.promptShadow} !important; margin-top: 28px !important; overflow: visible !important;
         }
         .cat-prompt-ear-l { content: "" !important; position: absolute !important; top: -32px !important; left: 14px !important; width: 52px !important; height: 36px !important; background-image: ${ast.oceanJellyL} !important; display: block !important; opacity: 1 !important; visibility: visible !important; right: auto !important; bottom: auto !important; background-color: transparent !important; background-repeat: no-repeat !important; background-position: center bottom !important; background-size: contain !important; border: none !important; outline: none !important; box-shadow: none !important; transform: none !important; clip-path: none !important; pointer-events: none !important; z-index: 12 !important; }
         .cat-prompt-ear-r { content: "" !important; position: absolute !important; top: -32px !important; right: 14px !important; width: 58px !important; height: 36px !important; background-image: ${ast.oceanWhaleR} !important; display: block !important; opacity: 1 !important; visibility: visible !important; left: auto !important; bottom: auto !important; background-color: transparent !important; background-repeat: no-repeat !important; background-position: center bottom !important; background-size: contain !important; border: none !important; outline: none !important; box-shadow: none !important; transform: none !important; clip-path: none !important; pointer-events: none !important; z-index: 12 !important; }
       `;
     } else if (CFG.cat.theme === 'vampire') {
-      const rad = isPx ? '3px' : '12px';
       turnCardsCSS = `
         ms-chat-turn:not(.pico-user) {
-          background-color: ${rgba(c.panel, op)} !important; ${blurCSS}
+          background-color: ${tk.turnBg} !important; ${blurCSS}
           background-image: ${ast.vampireVine}, ${ast.vampireVine} !important; background-repeat: repeat-y, repeat-y !important; background-position: left top, right top !important; background-size: 14px 48px, 14px 48px !important;
-          border: ${bOn ? `2px solid ${a1}` : 'none'} !important; border-radius: ${rad} !important; padding: 40px 22px 24px 22px !important; box-shadow: ${shM} !important;
+          border: ${tk.aiBorder} !important; border-radius: ${tk.turnRad} !important; padding: 40px 22px 24px 22px !important; box-shadow: ${shM} !important;
         }
         ms-chat-turn:not(.pico-user)::after {
           content: "${mTagTxt}" !important; position: absolute !important; top: 0 !important; left: 14px !important; right: 14px !important; height: 24px !important;
@@ -2221,9 +2244,9 @@
           color: #fef08a !important; font-size: 10.5px !important; font-weight: 700 !important;
         }
         ms-chat-turn.pico-user {
-          background-color: ${rgba(c.panel2, opUser)} !important; ${blurCSS}
+          background-color: ${tk.userBg} !important; ${blurCSS}
           background-image: ${ast.vampireVine} !important; background-repeat: repeat-y !important; background-position: right top !important; background-size: 14px 48px !important;
-          border: ${bOn ? `2px solid ${a2}` : 'none'} !important; border-radius: ${rad} !important; padding: 36px 22px 22px 16px !important; box-shadow: ${shU} !important;
+          border: ${tk.userBorder} !important; border-radius: ${tk.userRad} !important; padding: 36px 22px 22px 16px !important; box-shadow: ${shU} !important;
         }
         ms-chat-turn.pico-user::after {
           content: "${uTagTxt}" !important; position: absolute !important; top: 0 !important; left: 0 !important; right: 14px !important; height: 22px !important;
@@ -2234,20 +2257,19 @@
       `;
       promptCSS = `
         .prompt-box-container, ms-prompt-input:not(:has(.prompt-box-container)), .prompt-input-wrapper:not(:has(.prompt-box-container)) {
-          position: relative !important; box-sizing: border-box !important; background-color: ${c.panel} !important;
-          border: ${bOn ? `2px solid ${a1}` : 'none'} !important; outline: ${bOn ? `1.5px solid ${a2}` : 'none'} !important;
-          border-radius: ${rad} !important; padding: 8px 12px !important; box-shadow: ${shM} !important; margin-top: 26px !important; overflow: visible !important;
+          position: relative !important; box-sizing: border-box !important; background-color: ${tk.promptBg} !important;
+          border: ${tk.promptBorder} !important; outline: ${bOn ? `1.5px solid ${a2}` : 'none'} !important;
+          border-radius: ${tk.promptRad} !important; padding: 8px 12px !important; box-shadow: ${tk.promptShadow} !important; margin-top: 26px !important; overflow: visible !important;
         }
         .cat-prompt-ear-l { content: "" !important; position: absolute !important; top: -28px !important; left: 14px !important; width: 48px !important; height: 30px !important; background-image: ${ast.vampireCandleL} !important; image-rendering: pixelated !important; display: block !important; opacity: 1 !important; visibility: visible !important; right: auto !important; bottom: auto !important; background-color: transparent !important; background-repeat: no-repeat !important; background-position: center bottom !important; background-size: contain !important; border: none !important; outline: none !important; box-shadow: none !important; transform: none !important; clip-path: none !important; pointer-events: none !important; z-index: 12 !important; }
         .cat-prompt-ear-r { content: "" !important; position: absolute !important; top: -28px !important; right: 14px !important; width: 48px !important; height: 30px !important; background-image: ${ast.vampireRavenR} !important; image-rendering: pixelated !important; display: block !important; opacity: 1 !important; visibility: visible !important; left: auto !important; bottom: auto !important; background-color: transparent !important; background-repeat: no-repeat !important; background-position: center bottom !important; background-size: contain !important; border: none !important; outline: none !important; box-shadow: none !important; transform: none !important; clip-path: none !important; pointer-events: none !important; z-index: 12 !important; }
       `;
     } else if (CFG.cat.theme === 'cyberpunk') {
-      const rad = isPx ? '4px' : '14px';
       turnCardsCSS = `
         ms-chat-turn:not(.pico-user) {
-          background-color: ${rgba(c.panel, op)} !important; ${blurCSS}
-          border: ${bOn ? `2px solid ${a1}` : 'none'} !important; border-left: ${bOn ? `4px solid ${a2}` : 'none'} !important;
-          border-radius: ${isPx ? '3px' : '4px 14px 4px 14px'} !important; padding: 32px 14px 24px 14px !important; box-shadow: ${shM} !important;
+          background-color: ${tk.turnBg} !important; ${blurCSS}
+          border: ${tk.aiBorder} !important; border-left: ${bOn ? `4px solid ${a2}` : 'none'} !important;
+          border-radius: ${tk.turnRad} !important; padding: 32px 14px 24px 14px !important; box-shadow: ${shM} !important;
         }
         ms-chat-turn:not(.pico-user)::after {
           content: "${mTagTxt}" !important; position: absolute !important; top: 0 !important; left: 0 !important; right: 0 !important; height: 24px !important;
@@ -2256,9 +2278,9 @@
           border-bottom: 1.5px solid ${a2} !important; color: #ffffff !important; font-size: 10.5px !important; font-weight: 700 !important; white-space: nowrap !important; overflow: hidden !important;
         }
         ms-chat-turn.pico-user {
-          background-color: ${rgba(c.panel2, opUser)} !important; ${blurCSS}
-          border: ${bOn ? `2px solid #ff2a85` : 'none'} !important; border-right: ${bOn ? `4px solid ${a1}` : 'none'} !important;
-          border-radius: ${isPx ? '3px' : '14px 4px 14px 4px'} !important; padding: 30px 14px 22px 14px !important; box-shadow: ${shU} !important;
+          background-color: ${tk.userBg} !important; ${blurCSS}
+          border: ${tk.userBorder} !important; border-right: ${bOn ? `4px solid ${a1}` : 'none'} !important;
+          border-radius: ${tk.userRad} !important; padding: 30px 14px 22px 14px !important; box-shadow: ${shU} !important;
         }
         ms-chat-turn.pico-user::after {
           content: "${uTagTxt}" !important; position: absolute !important; top: 0 !important; left: 0 !important; right: 0 !important; height: 22px !important;
@@ -2269,20 +2291,19 @@
       `;
       promptCSS = `
         .prompt-box-container, ms-prompt-input:not(:has(.prompt-box-container)), .prompt-input-wrapper:not(:has(.prompt-box-container)) {
-          position: relative !important; box-sizing: border-box !important; background-color: ${c.panel} !important;
-          border: ${bOn ? `2px solid ${a2}` : 'none'} !important; outline: ${bOn ? `1.5px solid ${a1}` : 'none'} !important;
-          border-radius: ${rad} !important; padding: 24px 12px 8px 12px !important; box-shadow: ${shM} !important; margin-top: 26px !important; overflow: visible !important;
+          position: relative !important; box-sizing: border-box !important; background-color: ${tk.promptBg} !important;
+          border: ${tk.promptBorder} !important; outline: ${bOn ? `1.5px solid ${a1}` : 'none'} !important;
+          border-radius: ${tk.promptRad} !important; padding: 24px 12px 8px 12px !important; box-shadow: ${tk.promptShadow} !important; margin-top: 26px !important; overflow: visible !important;
         }
         .cat-prompt-ear-l { position: absolute !important; top: 5px !important; left: 10px !important; display: block !important; opacity: 1 !important; visibility: visible !important; right: auto !important; bottom: auto !important; font-family: var(--font-code) !important; font-size: 10px !important; font-weight: 700 !important; color: ${dark ? '#00f0ff' : a1} !important; pointer-events: none !important; z-index: 12 !important; }
         .cat-prompt-ear-l::before { content: "⌨ root@cyber_y2k:~# DATA_INPUT //" !important; }
         .cat-prompt-ear-r { content: "" !important; position: absolute !important; top: -26px !important; right: 10px !important; width: 76px !important; height: 28px !important; background-image: ${ast.cyberHudR} !important; display: block !important; opacity: 1 !important; visibility: visible !important; left: auto !important; bottom: auto !important; background-color: transparent !important; background-repeat: no-repeat !important; background-position: center bottom !important; background-size: contain !important; border: none !important; outline: none !important; box-shadow: none !important; transform: none !important; clip-path: none !important; pointer-events: none !important; z-index: 12 !important; }
       `;
     } else if (CFG.cat.theme === 'y2k' || CFG.cat.theme === 'pico') {
-      const rad = isPx ? '4px' : '14px';
       turnCardsCSS = CFG.cat.theme === 'y2k' ? `
         ms-chat-turn:not(.pico-user) {
-          background-color: ${rgba(c.panel, op)} !important; ${blurCSS}
-          border: ${bOn ? `2px solid ${a1}` : 'none'} !important; border-radius: ${rad} !important; padding: 32px 14px 24px 14px !important; box-shadow: ${shM} !important;
+          background-color: ${tk.turnBg} !important; ${blurCSS}
+          border: ${tk.aiBorder} !important; border-radius: ${tk.turnRad} !important; padding: 32px 14px 24px 14px !important; box-shadow: ${shM} !important;
         }
         ms-chat-turn:not(.pico-user)::after {
           content: "${mTagTxt}" !important; position: absolute !important; top: 0 !important; left: 0 !important; right: 0 !important; height: 24px !important;
@@ -2291,8 +2312,8 @@
           color: ${P.headerText} !important; font-size: 10.5px !important; font-weight: 800 !important; white-space: nowrap !important; overflow: hidden !important;
         }
         ms-chat-turn.pico-user {
-          background-color: ${rgba(c.panel2, opUser)} !important; ${blurCSS}
-          border: ${bOn ? `2px solid ${a2}` : 'none'} !important; border-radius: ${rad} !important; padding: 30px 14px 22px 14px !important; box-shadow: ${shU} !important;
+          background-color: ${tk.userBg} !important; ${blurCSS}
+          border: ${tk.userBorder} !important; border-radius: ${tk.userRad} !important; padding: 30px 14px 22px 14px !important; box-shadow: ${shU} !important;
         }
         ms-chat-turn.pico-user::after {
           content: "${uTagTxt}" !important; position: absolute !important; top: 0 !important; left: 0 !important; right: 0 !important; height: 22px !important;
@@ -2302,8 +2323,8 @@
         }
       ` : `
         ms-chat-turn:not(.pico-user) {
-          background-color: ${rgba(c.panel, op)} !important; ${blurCSS}
-          border: ${bOn ? `2px solid ${a1}` : 'none'} !important; border-radius: ${rad} !important; padding: 24px 14px 22px 14px !important; box-shadow: ${shM} !important;
+          background-color: ${tk.turnBg} !important; ${blurCSS}
+          border: ${tk.aiBorder} !important; border-radius: ${tk.turnRad} !important; padding: 24px 14px 22px 14px !important; box-shadow: ${shM} !important;
         }
         ms-chat-turn:not(.pico-user)::after {
           content: "${mTagTxt}" !important; position: absolute !important; top: -8px !important; left: 14px !important;
@@ -2311,8 +2332,8 @@
           padding: 1px 12px !important; color: ${P.text} !important; font-size: 10.5px !important; font-weight: 700 !important;
         }
         ms-chat-turn.pico-user {
-          background-color: ${rgba(c.panel2, opUser)} !important; ${blurCSS}
-          border: ${bOn ? `2px solid ${a2}` : 'none'} !important; border-radius: ${rad} !important; padding: 30px 16px 20px 16px !important; box-shadow: ${shU} !important;
+          background-color: ${tk.userBg} !important; ${blurCSS}
+          border: ${tk.userBorder} !important; border-radius: ${tk.userRad} !important; padding: 30px 16px 20px 16px !important; box-shadow: ${shU} !important;
         }
         ms-chat-turn.pico-user::after {
           content: "${uTagTxt}" !important; position: absolute !important; top: -8px !important; right: 14px !important;
@@ -2322,19 +2343,18 @@
       `;
       promptCSS = `
         .prompt-box-container, ms-prompt-input:not(:has(.prompt-box-container)), .prompt-input-wrapper:not(:has(.prompt-box-container)) {
-          position: relative !important; box-sizing: border-box !important; background-color: ${c.panel} !important;
-          border: ${bOn ? `2px solid ${a1}` : 'none'} !important; border-radius: ${rad} !important;
-          padding: 8px 12px !important; box-shadow: ${shM} !important; margin-top: 24px !important; overflow: visible !important;
+          position: relative !important; box-sizing: border-box !important; background-color: ${tk.promptBg} !important;
+          border: ${tk.promptBorder} !important; border-radius: ${tk.promptRad} !important;
+          padding: 8px 12px !important; box-shadow: ${tk.promptShadow} !important; margin-top: 24px !important; overflow: visible !important;
         }
         .cat-prompt-ear-l { content: "" !important; position: absolute !important; top: -26px !important; left: 16px !important; width: 40px !important; height: 28px !important; background-image: ${ast.y2kEarL} !important; image-rendering: pixelated !important; display: block !important; opacity: 1 !important; visibility: visible !important; right: auto !important; bottom: auto !important; background-color: transparent !important; background-repeat: no-repeat !important; background-position: center bottom !important; background-size: contain !important; border: none !important; outline: none !important; box-shadow: none !important; transform: none !important; clip-path: none !important; pointer-events: none !important; z-index: 12 !important; }
         .cat-prompt-ear-r { content: "" !important; position: absolute !important; top: -26px !important; right: 16px !important; width: 40px !important; height: 28px !important; background-image: ${ast.y2kEarR} !important; image-rendering: pixelated !important; display: block !important; opacity: 1 !important; visibility: visible !important; left: auto !important; bottom: auto !important; background-color: transparent !important; background-repeat: no-repeat !important; background-position: center bottom !important; background-size: contain !important; border: none !important; outline: none !important; box-shadow: none !important; transform: none !important; clip-path: none !important; pointer-events: none !important; z-index: 12 !important; }
       `;
     } else if (CFG.cat.theme === 'lolita') {
-      const rad = isPx ? '5px' : '16px';
       turnCardsCSS = `
         ms-chat-turn:not(.pico-user) {
-          background-color: ${rgba(c.panel, op)} !important; ${blurCSS}
-          border: ${bOn ? `2px solid ${a1}` : 'none'} !important; border-radius: ${rad} !important; padding: 26px 14px 24px 14px !important; box-shadow: ${shM} !important;
+          background-color: ${tk.turnBg} !important; ${blurCSS}
+          border: ${tk.aiBorder} !important; border-radius: ${tk.turnRad} !important; padding: 26px 14px 24px 14px !important; box-shadow: ${shM} !important;
         }
         ms-chat-turn:not(.pico-user)::after {
           content: "${mTagTxt}" !important; position: absolute !important; top: -8px !important; left: 16px !important;
@@ -2342,8 +2362,8 @@
           border-radius: ${isPx ? '4px' : '12px'} !important; padding: 2px 12px !important; color: #3b0724 !important; font-size: 10px !important; font-weight: 700 !important;
         }
         ms-chat-turn.pico-user {
-          background-color: ${rgba(c.panel2, opUser)} !important; ${blurCSS}
-          border: ${bOn ? `2px solid ${a2}` : 'none'} !important; border-radius: ${rad} !important; padding: 24px 14px 22px 14px !important; box-shadow: ${shU} !important;
+          background-color: ${tk.userBg} !important; ${blurCSS}
+          border: ${tk.userBorder} !important; border-radius: ${tk.userRad} !important; padding: 24px 14px 22px 14px !important; box-shadow: ${shU} !important;
         }
         ms-chat-turn.pico-user::after {
           content: "${uTagTxt}" !important; position: absolute !important; top: -8px !important; right: 16px !important;
@@ -2353,19 +2373,18 @@
       `;
       promptCSS = `
         .prompt-box-container, ms-prompt-input:not(:has(.prompt-box-container)), .prompt-input-wrapper:not(:has(.prompt-box-container)) {
-          position: relative !important; box-sizing: border-box !important; background-color: ${c.panel} !important;
-          border: ${bOn ? `2px solid ${a1}` : 'none'} !important; border-radius: ${rad} !important;
-          padding: 8px 12px !important; box-shadow: ${shM} !important; margin-top: 26px !important; overflow: visible !important;
+          position: relative !important; box-sizing: border-box !important; background-color: ${tk.promptBg} !important;
+          border: ${tk.promptBorder} !important; border-radius: ${tk.promptRad} !important;
+          padding: 8px 12px !important; box-shadow: ${tk.promptShadow} !important; margin-top: 26px !important; overflow: visible !important;
         }
         .cat-prompt-ear-l { content: "" !important; position: absolute !important; top: -28px !important; left: 14px !important; width: 56px !important; height: 30px !important; background-image: ${ast.lolitaBunnyL} !important; image-rendering: pixelated !important; display: block !important; opacity: 1 !important; visibility: visible !important; right: auto !important; bottom: auto !important; background-color: transparent !important; background-repeat: no-repeat !important; background-position: center bottom !important; background-size: contain !important; border: none !important; outline: none !important; box-shadow: none !important; transform: none !important; clip-path: none !important; pointer-events: none !important; z-index: 12 !important; }
         .cat-prompt-ear-r { content: "" !important; position: absolute !important; top: -28px !important; right: 14px !important; width: 56px !important; height: 30px !important; background-image: ${ast.lolitaBowR} !important; image-rendering: pixelated !important; display: block !important; opacity: 1 !important; visibility: visible !important; left: auto !important; bottom: auto !important; background-color: transparent !important; background-repeat: no-repeat !important; background-position: center bottom !important; background-size: contain !important; border: none !important; outline: none !important; box-shadow: none !important; transform: none !important; clip-path: none !important; pointer-events: none !important; z-index: 12 !important; }
       `;
     } else if (CFG.cat.theme === 'manga') {
-      const rad = isPx ? '2px' : '10px';
       turnCardsCSS = `
         ms-chat-turn:not(.pico-user) {
-          background-color: ${rgba(c.panel, op)} !important; ${blurCSS}
-          border: ${bOn ? `2.5px solid ${P.text}` : 'none'} !important; border-radius: ${rad} !important; padding: 26px 14px 24px 14px !important; box-shadow: ${shOn ? `4px 4px 0px ${a1}` : 'none'} !important;
+          background-color: ${tk.turnBg} !important; ${blurCSS}
+          border: ${tk.aiBorder} !important; border-radius: ${tk.turnRad} !important; padding: 26px 14px 24px 14px !important; box-shadow: ${tk.aiShadow} !important;
         }
         ms-chat-turn:not(.pico-user)::after {
           content: "${mTagTxt}" !important; position: absolute !important; top: -8px !important; left: 16px !important;
@@ -2373,8 +2392,8 @@
           font-size: 10.5px !important; font-weight: 900 !important; padding: 2px 14px !important; transform: skewX(-14deg) rotate(-1.5deg) !important; box-shadow: 3px 3px 0px ${a1} !important;
         }
         ms-chat-turn.pico-user {
-          background-color: ${rgba(c.panel2, opUser)} !important; ${blurCSS}
-          border: ${bOn ? `2.5px solid ${a1}` : 'none'} !important; border-radius: ${rad} !important; padding: 24px 14px 22px 14px !important; box-shadow: ${shOn ? `4px 4px 0px ${P.text}` : 'none'} !important;
+          background-color: ${tk.userBg} !important; ${blurCSS}
+          border: ${tk.userBorder} !important; border-radius: ${tk.userRad} !important; padding: 24px 14px 22px 14px !important; box-shadow: ${tk.userShadow} !important;
         }
         ms-chat-turn.pico-user::after {
           content: "${uTagTxt}" !important; position: absolute !important; top: -8px !important; right: 16px !important;
@@ -2384,17 +2403,16 @@
       `;
       promptCSS = `
         .prompt-box-container, ms-prompt-input:not(:has(.prompt-box-container)), .prompt-input-wrapper:not(:has(.prompt-box-container)) {
-          position: relative !important; box-sizing: border-box !important; background-color: ${c.panel} !important;
-          border: ${bOn ? `2.5px solid ${a1}` : 'none'} !important; border-radius: ${rad} !important;
-          padding: 8px 12px !important; box-shadow: ${shOn ? `4px 4px 0px ${P.text}` : 'none'} !important; margin-top: 12px !important; overflow: visible !important;
+          position: relative !important; box-sizing: border-box !important; background-color: ${tk.promptBg} !important;
+          border: ${tk.promptBorder} !important; border-radius: ${tk.promptRad} !important;
+          padding: 8px 12px !important; box-shadow: ${tk.promptShadow} !important; margin-top: 12px !important; overflow: visible !important;
         }
       `;
     } else {
-      const rad = isPx ? '6px' : '24px';
       turnCardsCSS = `
         ms-chat-turn:not(.pico-user) {
-          background-color: ${rgba(c.panel, op)} !important; ${blurCSS}
-          border: ${bOn ? `2px solid ${a1}` : 'none'} !important; border-radius: ${rad} !important; padding: 26px 14px 24px 14px !important; box-shadow: ${shM} !important;
+          background-color: ${tk.turnBg} !important; ${blurCSS}
+          border: ${tk.aiBorder} !important; border-radius: ${tk.turnRad} !important; padding: 26px 14px 24px 14px !important; box-shadow: ${shM} !important;
         }
         ms-chat-turn:not(.pico-user)::after {
           content: "${mTagTxt}" !important; position: absolute !important; top: -8px !important; left: 18px !important;
@@ -2403,8 +2421,8 @@
           padding: 2px 14px !important; color: #500724 !important; font-size: 10px !important; font-weight: 700 !important;
         }
         ms-chat-turn.pico-user {
-          background-color: ${rgba(c.panel2, opUser)} !important; ${blurCSS}
-          border: ${bOn ? `2px solid ${a2}` : 'none'} !important; border-radius: ${rad} !important; padding: 24px 14px 22px 14px !important; box-shadow: ${shU} !important;
+          background-color: ${tk.userBg} !important; ${blurCSS}
+          border: ${tk.userBorder} !important; border-radius: ${tk.userRad} !important; padding: 24px 14px 22px 14px !important; box-shadow: ${shU} !important;
         }
         ms-chat-turn.pico-user::after {
           content: "${uTagTxt}" !important; position: absolute !important; top: -8px !important; right: 18px !important;
@@ -2415,10 +2433,10 @@
       `;
       promptCSS = `
         .prompt-box-container, ms-prompt-input:not(:has(.prompt-box-container)), .prompt-input-wrapper:not(:has(.prompt-box-container)) {
-          position: relative !important; box-sizing: border-box !important; background-color: ${c.panel} !important;
+          position: relative !important; box-sizing: border-box !important; background-color: ${tk.promptBg} !important;
           background-image: ${ast.dreamyLace}, ${ast.dreamyPlaid} !important; background-repeat: repeat-x, repeat !important; background-position: top center, center !important; background-size: 32px 18px, 36px 36px !important;
-          border: ${bOn ? `2px solid ${a2}` : 'none'} !important; border-radius: ${isPx ? '6px' : '20px'} !important;
-          padding: 16px 12px 8px 12px !important; box-shadow: ${shM} !important; margin-top: 30px !important; overflow: visible !important;
+          border: ${tk.promptBorder} !important; border-radius: ${tk.promptRad} !important;
+          padding: 16px 12px 8px 12px !important; box-shadow: ${tk.promptShadow} !important; margin-top: 30px !important; overflow: visible !important;
         }
         .cat-prompt-ear-l { content: "" !important; position: absolute !important; top: -32px !important; left: 14px !important; width: 68px !important; height: 38px !important; background-image: ${ast.dreamyBunnyL} !important; display: block !important; opacity: 1 !important; visibility: visible !important; right: auto !important; bottom: auto !important; background-color: transparent !important; background-repeat: no-repeat !important; background-position: center bottom !important; background-size: contain !important; border: none !important; outline: none !important; box-shadow: none !important; transform: none !important; clip-path: none !important; pointer-events: none !important; z-index: 12 !important; }
         .cat-prompt-ear-r { content: "" !important; position: absolute !important; top: -32px !important; right: 14px !important; width: 68px !important; height: 38px !important; background-image: ${ast.dreamyKittyR} !important; display: block !important; opacity: 1 !important; visibility: visible !important; left: auto !important; bottom: auto !important; background-color: transparent !important; background-repeat: no-repeat !important; background-position: center bottom !important; background-size: contain !important; border: none !important; outline: none !important; box-shadow: none !important; transform: none !important; clip-path: none !important; pointer-events: none !important; z-index: 12 !important; }
@@ -3952,8 +3970,8 @@
       .prompt-box-container, ms-prompt-input:not(:has(.prompt-box-container)), .prompt-input-wrapper:not(:has(.prompt-box-container)) {
         position: relative !important; display: block !important; width: 100% !important; max-width: 100% !important;
         margin: 6px auto 4px auto !important; padding: 36px 14px 10px 14px !important; box-sizing: border-box !important;
-        background-color: ${cardBg} !important; background-image: ${svg.chatLined} !important; background-position: 0 30px !important; ${blurCSS}
-        border: 2px solid ${P.border} !important; border-radius: ${rad} !important; box-shadow: ${shModel} !important; overflow: hidden !important;
+        background-color: ${tk.promptBg} !important; background-image: ${svg.chatLined} !important; background-position: 0 30px !important; ${blurCSS}
+        border: ${tk.promptBorder} !important; border-radius: ${tk.promptRad} !important; box-shadow: ${tk.promptShadow} !important; overflow: hidden !important;
       }
       .prompt-box-container::before, ms-prompt-input:not(:has(.prompt-box-container))::before, .prompt-input-wrapper:not(:has(.prompt-box-container))::before {
         content: "TERMINAL // INPUT" !important; position: absolute !important; top: 0 !important; left: 0 !important; height: 26px !important; padding: 0 14px !important;
@@ -4288,14 +4306,14 @@
         }
         ms-chat-turn blockquote, ms-cmark-node blockquote {
           position: relative !important; margin: 14px 0 !important; padding: 30px 14px 12px 16px !important;
-          background: ${rgba(P.bgPanel, 0.88)} !important; border: 1.5px dashed ${rgba(P.alert, 0.75)} !important; border-left: 4px solid ${P.alert} !important; border-radius: 2px !important;
+          background: ${dcTk.bqBg} !important; border: ${dcTk.bqBorder} !important; border-left: 4px solid ${P.alert} !important; border-radius: ${dcTk.bqRad} !important; box-shadow: ${dcTk.bqShadow} !important;
         }
         ms-chat-turn blockquote::before { content: "${B.bqHead}" !important; position: absolute !important; top: 5px !important; left: 12px !important; font-family: var(--font-code) !important; font-size: 9.5px !important; font-weight: 800 !important; color: ${P.alert} !important; }
-        ms-code-block, .code-block:not(ms-code-block .code-block) { border: 1.5px solid ${P.pri} !important; border-radius: 2px !important; background: ${rgba(P.bgPanel, 0.92)} !important; box-shadow: ${asym ? `3px 3px 0 ${P.pri}` : 'none'} !important; }
+        ms-code-block, .code-block:not(ms-code-block .code-block) { border: ${dcTk.codeBorder} !important; border-radius: ${dcTk.codeRad} !important; background: ${dcTk.codeBg} !important; box-shadow: ${dcTk.codeShadow} !important; }
         ms-code-block .code-block-header, .code-block-header { background: ${P.pri} !important; color: #FFFFFF !important; border-bottom: 1px solid ${P.sec} !important; padding: 4px 10px !important; }
         .prompt-box-container, ms-prompt-input:not(:has(.prompt-box-container)), .prompt-input-wrapper:not(:has(.prompt-box-container)) {
-          position: relative !important; background: ${cardBg} !important; border: 1.5px solid ${P.pri} !important; border-radius: 2px !important;
-          box-shadow: ${asym ? `4px 4px 0 ${P.pri}` : 'none'} !important; padding: 32px 14px 10px 14px !important; overflow: visible !important;
+          position: relative !important; background: ${dcTk.promptBg} !important; border: ${dcTk.promptBorder} !important; border-radius: ${dcTk.promptRad} !important;
+          box-shadow: ${dcTk.promptShadow} !important; padding: 32px 14px 10px 14px !important; overflow: visible !important;
         }
         .prompt-box-container::before { content: "${B.promptHead}" !important; position: absolute !important; top: 0 !important; left: 0 !important; right: 0 !important; height: 24px !important; padding: 0 12px !important; display: flex !important; align-items: center !important; background: ${P.pri} !important; color: #FFFFFF !important; font-family: var(--font-code) !important; font-size: 10px !important; font-weight: 700 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
       `;
@@ -4340,7 +4358,7 @@
         }
         ms-chat-turn blockquote, ms-cmark-node blockquote {
           position: relative !important; margin: 16px 0 !important; padding: 34px 14px 12px 14px !important;
-          background: ${rgba(P.bgCard, 0.94)} !important; border: 2px solid ${bdr} !important; box-shadow: 4px 4px 0 ${P.alert} !important;
+          background: ${dcTk.bqBg} !important; border: ${dcTk.bqBorder} !important; border-radius: ${dcTk.bqRad} !important; box-shadow: ${dcTk.bqShadow} !important;
         }
         ms-chat-turn blockquote::before {
           content: "${B.bqHead}" !important; position: absolute !important; top: 0 !important; left: 0 !important; right: 0 !important; height: 24px !important;
@@ -4348,11 +4366,11 @@
           background: ${P.alert} !important; color: #FFFFFF !important; border-bottom: 1.5px solid ${bdr} !important;
           font-family: var(--font-code) !important; font-size: 9.5px !important; font-weight: 800 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
         }
-        ms-code-block, .code-block:not(ms-code-block .code-block) { border: 2px solid ${bdr} !important; border-radius: 0 !important; background: ${rgba(P.bgPanel, 0.94)} !important; box-shadow: 3px 3px 0 ${P.pri} !important; }
+        ms-code-block, .code-block:not(ms-code-block .code-block) { border: ${dcTk.codeBorder} !important; border-radius: ${dcTk.codeRad} !important; background: ${dcTk.codeBg} !important; box-shadow: ${dcTk.codeShadow} !important; }
         ms-code-block .code-block-header, .code-block-header { background: ${P.pri} !important; border-bottom: 2px solid ${bdr} !important; color: ${P.headerText} !important; padding: 4px 10px !important; }
         .prompt-box-container, ms-prompt-input:not(:has(.prompt-box-container)), .prompt-input-wrapper:not(:has(.prompt-box-container)) {
-          position: relative !important; background: ${cardBg} !important; border: 2px solid ${bdr} !important; border-radius: 0 !important;
-          box-shadow: ${asym ? `5px 5px 0 ${P.pri}` : 'none'} !important; padding: 32px 14px 10px 14px !important; overflow: visible !important;
+          position: relative !important; background: ${dcTk.promptBg} !important; border: ${dcTk.promptBorder} !important; border-radius: ${dcTk.promptRad} !important;
+          box-shadow: ${dcTk.promptShadow} !important; padding: 32px 14px 10px 14px !important; overflow: visible !important;
         }
         .prompt-box-container::before { content: "${B.promptHead}" !important; position: absolute !important; top: 0 !important; left: 0 !important; right: 0 !important; height: 24px !important; padding: 0 10px !important; display: flex !important; align-items: center !important; background: ${P.pri} !important; color: ${P.headerText} !important; border-bottom: 2px solid ${bdr} !important; font-family: var(--font-code) !important; font-size: 9.8px !important; font-weight: 800 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
       `;
@@ -4395,16 +4413,16 @@
         }
         ms-chat-turn blockquote, ms-cmark-node blockquote {
           position: relative !important; margin: 14px 0 !important; padding: 28px 16px 14px 16px !important;
-          background: ${rgba(P.bgPanel, 0.85)} !important; border: 1.5px solid ${rgba(P.pri, 0.65)} !important;
-          box-shadow: -2px 0 0 rgba(255,46,91,0.28), 2px 0 0 rgba(0,210,255,0.34) !important;
+          background: ${dcTk.bqBg} !important; border: ${dcTk.bqBorder} !important; border-radius: ${dcTk.bqRad} !important;
+          box-shadow: ${dcTk.bqShadow} !important;
         }
         ms-chat-turn blockquote::before { content: "${B.bqHead}" !important; position: absolute !important; top: 6px !important; left: 14px !important; font-family: var(--font-display) !important; font-size: 11px !important; font-weight: 700 !important; color: ${P.alert} !important; text-decoration: underline !important; }
-        ms-code-block, .code-block:not(ms-code-block .code-block) { border: 2px solid ${P.dark ? '#38BDF8' : '#1E293B'} !important; border-radius: 6px !important; background: ${P.dark ? 'rgba(9,13,28,0.92)' : 'rgba(18,24,42,0.92)'} !important; box-shadow: 0 4px 16px rgba(0,0,0,0.3) !important; }
+        ms-code-block, .code-block:not(ms-code-block .code-block) { border: ${dcTk.codeBorder} !important; border-radius: ${dcTk.codeRad} !important; background: ${dcTk.codeBg} !important; box-shadow: ${dcTk.codeShadow} !important; }
         ms-code-block, ms-code-block pre, ms-code-block code, ms-code-block pre *, ms-code-block code * { color: #E2F1FF !important; -webkit-text-fill-color: #E2F1FF !important; }
         ms-code-block .code-block-header, .code-block-header { background: linear-gradient(90deg, ${P.pri}, ${rgba(P.alert, 0.7)}) !important; color: #FFFFFF !important; padding: 4px 10px !important; }
         .prompt-box-container, ms-prompt-input:not(:has(.prompt-box-container)), .prompt-input-wrapper:not(:has(.prompt-box-container)) {
-          position: relative !important; background: ${cardBg} !important; border: 1.5px solid ${rgba(P.pri, 0.8)} !important;
-          border-radius: ${asym ? '4px 16px 6px 14px' : '10px'} !important; box-shadow: ${chromaSh} !important; padding: 34px 14px 10px 14px !important; overflow: visible !important;
+          position: relative !important; background: ${dcTk.promptBg} !important; border: ${dcTk.promptBorder} !important;
+          border-radius: ${dcTk.promptRad} !important; box-shadow: ${dcTk.promptShadow} !important; padding: 34px 14px 10px 14px !important; overflow: visible !important;
         }
         .prompt-box-container::before { content: "${B.promptHead}" !important; position: absolute !important; top: 7px !important; left: 14px !important; right: 14px !important; font-family: var(--font-display) !important; font-size: 11px !important; font-weight: 700 !important; color: ${P.pri} !important; text-decoration: underline !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; pointer-events: none !important; }
       `;
@@ -4787,7 +4805,7 @@
       ms-chat-turn ms-cmark-node > p:first-child {
         margin-top: 0 !important; padding-top: 0 !important;
       }
-      ms-chat-turn .turn-content > *:last-child,
+      ms-chat-turn .turn-content > *:last-child:not(blockquote):not(ms-code-block):not(pre),
       ms-chat-turn ms-cmark-node > *:last-child:not(blockquote):not(ms-code-block):not(pre),
       ms-chat-turn .turn-content p:last-child,
       ms-chat-turn ms-cmark-node p:last-child {
@@ -4795,15 +4813,10 @@
       }
       ms-chat-turn [data-grim-empty-tail="1"],
       ms-chat-turn [class*="spacer" i]:not([data-pico]),
-      ms-chat-turn ms-prompt-chunk:empty,
-      ms-chat-turn ms-text-chunk:empty,
-      ms-chat-turn ms-cmark-node:empty,
       ms-chat-turn .turn-content > p:empty,
       ms-chat-turn ms-cmark-node > p:empty,
       ms-chat-turn .turn-content > p:last-child:has(> br:only-child),
-      ms-chat-turn ms-cmark-node > p:last-child:has(> br:only-child),
-      ms-chat-turn .turn-content > div:empty:not([data-pico]),
-      ms-chat-turn .chat-turn-container > div:empty:not([data-pico]) {
+      ms-chat-turn ms-cmark-node > p:last-child:has(> br:only-child) {
         display: none !important;
         height: 0 !important; min-height: 0 !important;
         margin: 0 !important; padding: 0 !important; border: none !important;
@@ -4819,7 +4832,7 @@
 
       /* === v1.3.0: NÚT TRÒN XUỐNG DƯỚI CÙNG (KHI LƯỚT LÊN TRÊN — HÌNH 3) === */
       #grim-scroll-bottom-btn {
-        position: fixed !important; left: 50% !important; bottom: 92px !important;
+        position: fixed !important; left: 50% !important; bottom: calc(92px + var(--grim-safe-bottom, 0px)) !important;
         transform: translateX(-50%) translateY(10px) scale(0.92) !important;
         z-index: 2147481950 !important;
         width: 38px !important; height: 38px !important; border-radius: 50% !important; padding: 0 !important;
@@ -4842,14 +4855,14 @@
         width: 18px !important; height: 18px !important; stroke: currentColor !important; fill: none !important;
         stroke-width: 2.2 !important; stroke-linecap: round !important; stroke-linejoin: round !important;
       }
-      html[data-grim-compact-prompt="1"] #grim-scroll-bottom-btn { bottom: 60px !important; }
-      html[data-grim-zen="1"] #grim-scroll-bottom-btn { bottom: 24px !important; }
+      html[data-grim-compact-prompt="1"] #grim-scroll-bottom-btn { bottom: calc(60px + var(--grim-safe-bottom, 0px)) !important; }
+      html[data-grim-zen="1"] #grim-scroll-bottom-btn { bottom: calc(24px + var(--grim-safe-bottom, 0px)) !important; }
       html[data-grim-paused="1"] #grim-scroll-bottom-btn,
       html[data-grim-kb="1"] #grim-scroll-bottom-btn { display: none !important; }
 
       /* === v1.4.3: NÚT BẤM NHANH PiP GỌN THOÁNG — NẰM DƯỚI SIDEBAR (z-index 25), KHÔNG DÍNH KHUNG TRÁI === */
       #grim-pip-dock {
-        position: fixed !important; left: 18px !important; bottom: 112px !important; z-index: 25 !important;
+        position: fixed !important; left: 18px !important; bottom: calc(112px + var(--grim-safe-bottom, 0px)) !important; z-index: 25 !important;
         display: inline-flex !important; align-items: center !important; gap: 4px !important;
         height: 26px !important; padding: 0 9px !important; border-radius: 999px !important;
         background: ${rgba(P.bgCard, P.dark ? 0.82 : 0.92)} !important;
@@ -5134,7 +5147,7 @@
         margin: 0 auto !important; width: 100% !important; max-width: min(860px, 100%) !important;
       }
       html[data-grim-compact-prompt="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-grim-prompt-host="1"].prompt-box-container {
-        position: absolute !important; bottom: calc(6px + env(safe-area-inset-bottom, 0px)) !important;
+        position: absolute !important; bottom: calc(6px + var(--grim-safe-bottom, 0px)) !important;
         left: calc(var(--grim-prompt-left, 0px) + (var(--grim-prompt-width, 100%) / 2)) !important; right: auto !important;
         width: calc(var(--grim-prompt-width, 100%) - 14px) !important; max-width: min(860px, calc(var(--grim-prompt-width, 100%) - 14px)) !important;
         transform: translateX(-50%) !important; margin: 0 !important;
@@ -5238,7 +5251,7 @@
       .grim-hub-qbtn.is-on { background: ${P.pri} !important; color: ${P.headerText} !important; border-color: ${P.acc} !important; }
       .grim-zen-pill svg { width: 14px !important; height: 14px !important; stroke: currentColor !important; fill: none !important; stroke-width: 2 !important; stroke-linecap: round !important; stroke-linejoin: round !important; vertical-align: middle !important; }
       #grim-restore-pill {
-        position: fixed !important; right: 12px !important; bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+        position: fixed !important; right: 12px !important; bottom: calc(14px + var(--grim-safe-bottom, 0px)) !important;
         z-index: 2147483645 !important; padding: 7px 13px !important; border-radius: 999px !important;
         background: #1B172A !important; color: #F4E9C9 !important; border: 1.5px solid #D9A74A !important;
         font: 700 12px/1.2 system-ui, sans-serif !important; cursor: pointer !important;
@@ -5497,7 +5510,7 @@
         background: #F1F5F9 !important; color: #475569 !important; font-size: 11px !important; cursor: pointer !important;
       }
       #grim-rb-dock {
-        position: fixed !important; left: 50% !important; bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
+        position: fixed !important; left: 50% !important; bottom: calc(82px + var(--grim-safe-bottom, 0px)) !important;
         transform: translateX(-50%) !important; z-index: 2147483410 !important;
         display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 6px !important;
         max-width: min(440px, calc(100vw - 20px)) !important; padding: 8px 11px !important; border-radius: 12px !important;
@@ -5641,7 +5654,7 @@
         if (cc.inlineCode) rules.push(`html body :not(pre) > code:not(ms-code-block *), html body .pico-inline-code { color: ${cc.inlineCode} !important; -webkit-text-fill-color: ${cc.inlineCode} !important; border-color: ${rgba(cc.inlineCode, 0.58)} !important; background: ${rgba(cc.inlineCode, P.dark ? 0.16 : 0.11)} !important; }`);
         if (cc.text) rules.push(`ms-chat-turn .turn-content, ms-chat-turn ms-cmark-node, ms-chat-turn p, ms-chat-turn li, ms-chat-turn blockquote { color: ${cc.text} !important; }`);
         if (cc.border) rules.push(`ms-chat-turn blockquote, ms-code-block, .code-block:not(ms-code-block .code-block), .prompt-box-container, html[data-grim-compact-topbar="1"] [data-pico-pc="topbar"] { border-color: ${cc.border} !important; } :root { --grim-md-bd: ${cc.border}; }`);
-        if (cc.topbarBd) rules.push(`[data-pico-pc="topbar"], html[data-grim-compact-topbar="1"] [data-pico-pc="topbar"] { border-color: ${cc.topbarBd} !important; }`);
+        if (cc.topbarBd) rules.push(`[data-pico-pc="topbar"] { border: 1.5px solid ${cc.topbarBd} !important; } html[data-grim-compact-topbar="1"] [data-pico-pc="topbar"] { border-color: ${cc.topbarBd} !important; }`);
         if (cc.userBd) rules.push(`ms-chat-turn.pico-user { border-color: ${cc.userBd} !important; }`);
         if (cc.aiBd) rules.push(`ms-chat-turn:not(.pico-user):not(.pico-thought-only) { border-color: ${cc.aiBd} !important; }`);
         if (cc.promptBd) rules.push(`.prompt-box-container, ms-prompt-input:not(:has(.prompt-box-container)), .prompt-input-wrapper:not(:has(.prompt-box-container)), html[data-grim-compact-prompt="1"] .prompt-box-container { border-color: ${cc.promptBd} !important; }`);
@@ -5746,7 +5759,7 @@
 
       /* 11. Draft Recovery Bar & Resume Reading Pill */
       #grim-draft-bar {
-        position: fixed !important; left: 50% !important; bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+        position: fixed !important; left: 50% !important; bottom: calc(88px + var(--grim-safe-bottom, 0px)) !important;
         transform: translateX(-50%) !important; z-index: 2147483400 !important;
         display: none !important; align-items: center !important; gap: 6px !important; flex-wrap: wrap !important;
         max-width: min(460px, calc(100vw - 20px)) !important; padding: 7px 11px !important; border-radius: 12px !important;
@@ -5756,7 +5769,7 @@
       }
       #grim-draft-bar.is-show { display: flex !important; }
       #grim-syscmd-bar {
-        position: fixed !important; left: 50% !important; bottom: calc(92px + env(safe-area-inset-bottom, 0px)) !important;
+        position: fixed !important; left: 50% !important; bottom: calc(92px + var(--grim-safe-bottom, 0px)) !important;
         transform: translateX(-50%) !important; z-index: 2147483410 !important;
         display: none !important; align-items: center !important; gap: 6px !important; flex-wrap: wrap !important;
         max-width: min(460px, calc(100vw - 20px)) !important; padding: 7px 11px !important; border-radius: 12px !important;
@@ -5815,6 +5828,25 @@
     `;
   }
 // ==================== 11. HÀM TẠO DOM, NÉN ẢNH & QUẢN LÝ TÊN / AVATAR ====================
+  // Chống đóng nhầm mọi modal/submodal khi kéo thanh trượt hoặc đa điểm chạm (kiểm tra pointerId + pointercancel + drag < 10px)
+  function bindSafeBackdropClose(el, onClose) {
+    if (!el || typeof onClose !== 'function') return;
+    let downId = null, downX = 0, downY = 0;
+    el.addEventListener('pointerdown', e => {
+      if (e.target === el && e.isPrimary !== false) {
+        downId = e.pointerId; downX = e.clientX; downY = e.clientY;
+      } else {
+        downId = null;
+      }
+    });
+    el.addEventListener('pointercancel', () => { downId = null; });
+    el.addEventListener('pointerup', e => {
+      const ok = downId !== null && e.pointerId === downId && e.target === el && Math.hypot(e.clientX - downX, e.clientY - downY) < 10;
+      downId = null;
+      if (ok) onClose();
+    });
+  }
+
   function h(tag, props, ...kids) {
     const el = document.createElement(tag);
     if (props) {
@@ -6793,7 +6825,7 @@
         )
       )
     );
-    annModal.addEventListener('pointerdown', e => { if (e.target === annModal) { markAllAnnsSeen(); annModal.remove(); } });
+    bindSafeBackdropClose(annModal, () => { markAllAnnsSeen(); annModal.remove(); });
     document.body.append(annModal);
   }
 
@@ -6873,7 +6905,7 @@
         )
       )
     );
-    updModal.addEventListener('pointerdown', e => { if (e.target === updModal) updModal.remove(); });
+    bindSafeBackdropClose(updModal, () => updModal.remove());
     document.body.append(updModal);
   }
 
@@ -8129,36 +8161,44 @@
 
   function applyMarkdownCodeStyles(root, P) {
     if (!root || !root.querySelectorAll) return;
+    const isShadow = (typeof ShadowRoot !== 'undefined' && root instanceof ShadowRoot);
     const blocks = root.querySelectorAll('ms-code-block, .code-block:not(ms-code-block .code-block)');
+    const tk = isShadow ? getSkinStyleTokens(CFG.skin, P) : null;
     for (let i = 0; i < blocks.length; i++) {
       const blk = blocks[i];
-      blk.style.setProperty('background', 'var(--grim-md-bg)', 'important');
-      blk.style.setProperty('background-color', 'var(--grim-md-bg)', 'important');
-      const sk = getSkin();
-      if (sk.styleCodeBlock) {
-        sk.styleCodeBlock(blk);
+      if (isShadow && tk) {
+        // Trong Shadow DOM (stylesheet ngoài không chạm tới): đồng bộ đúng token của skin + compColors
+        setStyleImpIfDiff(blk, 'background', tk.codeBg);
+        setStyleImpIfDiff(blk, 'background-color', tk.codeBg);
+        setStyleImpIfDiff(blk, 'border', tk.codeBorder);
+        setStyleImpIfDiff(blk, 'border-radius', tk.codeRad);
+        setStyleImpIfDiff(blk, 'box-shadow', tk.codeShadow);
       } else {
-        blk.style.setProperty('border', '1.5px solid var(--grim-md-bd)', 'important');
-        blk.style.setProperty('border-radius', '12px', 'important');
-        blk.style.setProperty('box-shadow', '0 4px 18px rgba(0, 0, 0, 0.28)', 'important');
+        // Trong Light DOM: nhường quyền cho stylesheet (đã dùng getSkinStyleTokens + compColors), gỡ inline cũ để không đè màu tùy chỉnh
+        blk.style.removeProperty('background');
+        blk.style.removeProperty('background-color');
+        blk.style.removeProperty('border');
+        blk.style.removeProperty('border-radius');
+        blk.style.removeProperty('box-shadow');
       }
-      const inner = blk.querySelectorAll('.code-block, mat-expansion-panel, mat-expansion-panel-header, .code-block-header, .mat-expansion-panel-body, .mat-expansion-panel-content, div, pre, code');
+      const inner = blk.querySelectorAll('.code-block, mat-expansion-panel, .mat-expansion-panel-body, .mat-expansion-panel-content, div:not(.code-block-header):not(.mat-expansion-panel-header), pre, code');
       for (let j = 0; j < inner.length; j++) {
-        inner[j].style.setProperty('background', 'transparent', 'important');
-        inner[j].style.setProperty('background-color', 'transparent', 'important');
-        inner[j].style.setProperty('border', 'none', 'important');
-        inner[j].style.setProperty('box-shadow', 'none', 'important');
+        if (inner[j].matches('.code-block-header, mat-expansion-panel-header, .mat-expansion-panel-header')) continue;
+        setStyleImpIfDiff(inner[j], 'background', 'transparent');
+        setStyleImpIfDiff(inner[j], 'background-color', 'transparent');
+        setStyleImpIfDiff(inner[j], 'border', 'none');
+        setStyleImpIfDiff(inner[j], 'box-shadow', 'none');
       }
       const hdrs = blk.querySelectorAll('mat-expansion-panel-header, .mat-expansion-panel-header, .code-block-header, [class*="header" i]');
       for (let j = 0; j < hdrs.length; j++) {
-        hdrs[j].style.setProperty('position', 'relative', 'important');
-        hdrs[j].style.setProperty('top', 'auto', 'important');
-        hdrs[j].style.setProperty('transform', 'none', 'important');
-        hdrs[j].style.setProperty('border-bottom', 'none', 'important');
+        setStyleImpIfDiff(hdrs[j], 'position', 'relative');
+        setStyleImpIfDiff(hdrs[j], 'top', 'auto');
+        setStyleImpIfDiff(hdrs[j], 'transform', 'none');
+        hdrs[j].style.removeProperty('border-bottom');
       }
       const txtEls = blk.querySelectorAll('pre, code, pre *, code *, span:not([class*="icon"])');
       for (let k = 0; k < txtEls.length; k++) {
-        txtEls[k].style.setProperty('font-family', 'var(--font-code)', 'important');
+        setStyleImpIfDiff(txtEls[k], 'font-family', 'var(--font-code)');
       }
     }
   }
@@ -8416,13 +8456,16 @@
     clean(turn);
   }
 
-  // === v1.4.6: THU GỌN AN TOÀN CÁC PHẦN TỬ ĐUÔI RỖNG (SPACER / <p><br></p> / KHỐI TRỐNG) CUỐI LƯỢT ===
+  // === v1.4.9: THU GỌN ĐUÔI RỖNG THEO DIFF (KHÔNG GÂY MUTATION/REFLOW THỪA KHI TRẠNG THÁI KHÔNG ĐỔI) ===
   function collapseTurnTrailingGaps(turn) {
     if (!turn || !turn.isConnected) return;
-    // Khôi phục trước để không ẩn nhầm nếu nội dung đang stream hoặc Angular cập nhật DOM
-    turn.querySelectorAll('[data-grim-empty-tail="1"]').forEach(el => el.removeAttribute('data-grim-empty-tail'));
-    if (turn.classList.contains('grim-turn-editing') || turn.querySelector('textarea:not([data-pico]), ms-chunk-editor')) return;
+    const prevMarked = turn.querySelectorAll('[data-grim-empty-tail="1"]');
+    if (turn.classList.contains('grim-turn-editing') || turn.querySelector('textarea:not([data-pico]), ms-chunk-editor')) {
+      for (let i = 0; i < prevMarked.length; i++) prevMarked[i].removeAttribute('data-grim-empty-tail');
+      return;
+    }
 
+    const nextMark = new Set();
     const SKIP_SELF_SEL = '[data-pico], .actions-container, .grim-turn-head, .grim-turn-foot, .grim-turn-no, .pico-turn-av, .grim-turn-speaker, .grim-swipe-bar';
     const KEEP_MEDIA_SEL = 'img, video, audio, canvas, svg, iframe, ms-code-block, pre, blockquote, table, hr, input, textarea, select, [data-pico], .grim-swipe-bar';
     const isVisuallyEmpty = el => {
@@ -8433,7 +8476,7 @@
       const txt = (el.textContent || '').replace(/[\s\u00A0\u200B-\u200D\uFEFF]/g, '');
       return txt.length === 0;
     };
-    const collapseTrailingBrs = el => {
+    const collectTrailingBrs = el => {
       let cur = el ? el.lastChild : null;
       while (cur) {
         if (cur.nodeType === 3) {
@@ -8442,14 +8485,14 @@
           continue;
         }
         if (cur.nodeType === 1 && cur.tagName === 'BR') {
-          cur.setAttribute('data-grim-empty-tail', '1');
+          nextMark.add(cur);
           cur = cur.previousSibling;
           continue;
         }
         break;
       }
     };
-    const trimContainerTail = host => {
+    const collectContainerTail = host => {
       if (!host || !host.isConnected) return;
       let cur = host.lastElementChild;
       while (cur) {
@@ -8458,11 +8501,11 @@
           continue;
         }
         if (isVisuallyEmpty(cur)) {
-          cur.setAttribute('data-grim-empty-tail', '1');
+          nextMark.add(cur);
           cur = cur.previousElementSibling;
           continue;
         }
-        collapseTrailingBrs(cur);
+        collectTrailingBrs(cur);
         break;
       }
     };
@@ -8477,7 +8520,14 @@
       const lastChunk = chunks[chunks.length - 1];
       if (lastChunk && !lastChunk.closest(THOUGHT_ALL_SEL) && !lastChunk.closest('ms-code-block, pre')) hosts.push(lastChunk);
     }
-    for (let i = hosts.length - 1; i >= 0; i--) trimContainerTail(hosts[i]);
+    for (let i = hosts.length - 1; i >= 0; i--) collectContainerTail(hosts[i]);
+
+    for (let i = 0; i < prevMarked.length; i++) {
+      if (!nextMark.has(prevMarked[i])) prevMarked[i].removeAttribute('data-grim-empty-tail');
+    }
+    nextMark.forEach(el => {
+      if (el.getAttribute('data-grim-empty-tail') !== '1') el.setAttribute('data-grim-empty-tail', '1');
+    });
   }
 
   function setStyleImpIfDiff(el, prop, val) {
@@ -8535,8 +8585,13 @@
             sk.stylePromptBox(box, P, vnBoxBg, blurVal);
           } else {
             box.querySelectorAll(':scope > .cat-prompt-ear').forEach(el => el.remove());
-            box.style.setProperty('background', vnBoxBg, 'important');
-            box.style.setProperty('background-color', vnBoxBg, 'important');
+            if (CFG.compColors && CFG.compColors.promptBg) {
+              box.style.removeProperty('background');
+              box.style.removeProperty('background-color');
+            } else {
+              box.style.setProperty('background', vnBoxBg, 'important');
+              box.style.setProperty('background-color', vnBoxBg, 'important');
+            }
             box.style.setProperty('backdrop-filter', blurVal, 'important');
             box.style.setProperty('-webkit-backdrop-filter', blurVal, 'important');
           }
@@ -8576,6 +8631,7 @@
         }
       });
       topEl.setAttribute('data-pico-pc', 'topbar');
+      const ccTop = CFG.compColors || {};
       if (CFG.compactTopbar) {
         topEl.style.removeProperty('background');
         topEl.style.removeProperty('background-color');
@@ -8584,11 +8640,17 @@
         topEl.style.removeProperty('border');
         topEl.style.removeProperty('box-shadow');
       } else {
-        topEl.style.setProperty('background', chromeGlassBg, 'important');
-        topEl.style.setProperty('background-color', chromeGlassBg, 'important');
+        if (ccTop.topbarBg) {
+          topEl.style.removeProperty('background');
+          topEl.style.removeProperty('background-color');
+        } else {
+          topEl.style.setProperty('background', chromeGlassBg, 'important');
+          topEl.style.setProperty('background-color', chromeGlassBg, 'important');
+        }
         topEl.style.setProperty('backdrop-filter', blurVal, 'important');
         topEl.style.setProperty('-webkit-backdrop-filter', blurVal, 'important');
-        topEl.style.setProperty('border', 'none', 'important');
+        if (ccTop.topbarBd) topEl.style.removeProperty('border');
+        else topEl.style.setProperty('border', 'none', 'important');
         topEl.style.setProperty('box-shadow', 'none', 'important');
       }
       topEl.querySelectorAll('div, section, header, ms-toolbar').forEach(d => {
@@ -9642,6 +9704,7 @@
     }
     const svg = getPixelSVGs(P);
     const turns = document.querySelectorAll('ms-chat-turn');
+    _lastKnownTurnCount = turns.length;
     const generating = isModelGenerating();
 
     applyAntiLag();
@@ -9707,23 +9770,37 @@
   }
 
   const NATIVE_SENTINEL = '__NATIVE__';
+  const SKIN_PH_SENTINEL = '__SKIN__';
+  const NATIVE_GOOGLE_PH = 'Start typing a prompt to see what our models can do';
 
   function isNativePlaceholderActive() {
     const map = CFG.customPlaceholders || {};
     const k = getPlaceholderKey();
-    if (map[k] === NATIVE_SENTINEL) return true;
-    if ((!map[k] || !String(map[k]).trim()) && map['*'] === NATIVE_SENTINEL) return true;
-    return false;
+    const val = typeof map[k] === 'string' ? map[k].trim() : '';
+    const star = typeof map['*'] === 'string' ? map['*'].trim() : '';
+    if (val === SKIN_PH_SENTINEL) return false;
+    if (val === NATIVE_SENTINEL) return true;
+    if (val) return false;
+    if (star === SKIN_PH_SENTINEL) return false;
+    if (star === NATIVE_SENTINEL) return true;
+    if (star) return false;
+    // Mặc định dùng đúng nội dung gốc của Google AI Studio
+    return true;
   }
 
   function getEffectivePromptPlaceholder(P) {
-    if (isNativePlaceholderActive()) return 'Start writing...';
+    if (isNativePlaceholderActive()) return NATIVE_GOOGLE_PH;
     const map = CFG.customPlaceholders || {};
     const k = getPlaceholderKey();
-    if (typeof map[k] === 'string' && map[k].trim()) return map[k].trim();
-    if (typeof map['*'] === 'string' && map['*'].trim()) return map['*'].trim();
+    const val = typeof map[k] === 'string' ? map[k].trim() : '';
+    const star = typeof map['*'] === 'string' ? map['*'].trim() : '';
     const sk = getSkin();
-    return (sk && sk.getPromptPlaceholder) ? sk.getPromptPlaceholder(P || getPalette()) : 'Viết tiếp trang truyện của bạn tại đây... ✦';
+    const skinPh = (sk && sk.getPromptPlaceholder) ? sk.getPromptPlaceholder(P || getPalette()) : NATIVE_GOOGLE_PH;
+    if (val === SKIN_PH_SENTINEL) return skinPh;
+    if (val) return val;
+    if (star === SKIN_PH_SENTINEL) return skinPh;
+    if (star) return star;
+    return NATIVE_GOOGLE_PH;
   }
 
   function getEffectiveRunText(P) {
@@ -9775,7 +9852,7 @@
       const curPh = ta.getAttribute('placeholder') || '';
       if (!ta._grimOrigPh && curPh && !ta._grimPh) ta._grimOrigPh = curPh;
       if (wantNativePh) {
-        const orig = ta._grimOrigPh || 'Start writing...';
+        const orig = (ta._grimOrigPh && /^Start typing a prompt/i.test(ta._grimOrigPh)) ? ta._grimOrigPh : NATIVE_GOOGLE_PH;
         ta._grimPh = true;
         if (curPh !== orig) ta.setAttribute('placeholder', orig);
         if (ta.placeholder !== orig) ta.placeholder = orig;
@@ -12055,7 +12132,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
         )
       )
     );
-    exportModal.addEventListener('pointerdown', e => { if (e.target === exportModal) exportModal.remove(); });
+    bindSafeBackdropClose(exportModal, () => exportModal.remove());
     document.body.append(exportModal);
   }
 
@@ -12143,13 +12220,24 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     if (_topOrderEl !== top && typeof MutationObserver === 'function') {
       detachTopOrderObserver();
       _topOrderEl = top;
-      _topOrderMo = new MutationObserver(() => {
+      _topOrderMo = new MutationObserver(recs => {
         if (!_topOrderEl || !_topOrderEl.isConnected) { detachTopOrderObserver(); return; }
-        if (!CFG.compactTopbar || top._grimTopSyncing) return;
+        if (GRIM_PAUSED || !CFG.compactTopbar || top._grimTopSyncing) return;
+        // Bỏ qua mutation chỉ do nút/pill nội bộ của script gây ra
+        let hasExternal = false;
+        for (let i = 0; i < recs.length; i++) {
+          const tg = recs[i].target;
+          const el = tg && (tg.nodeType === 1 ? tg : tg.parentElement);
+          if (el && el.closest && el.closest('[data-pico], #grim-top-tok-pill, #grim-top-title-btn, #grim-top-launch')) continue;
+          hasExternal = true;
+          break;
+        }
+        if (!hasExternal) return;
+        // Không gắn urgent:true để GrimSched gom nhịp mượt khi AI đang stream token liên tục
         GrimSched.schedule('topOrderSync', () => {
           syncCompactTopbarTokenPill();
           syncTopbarMetrics();
-        }, { delay: 16, urgent: true });
+        }, { delay: isModelGenerating() ? 160 : 36 });
       });
       _topOrderMo.observe(top, { childList: true, subtree: true });
     }
@@ -13170,6 +13258,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
 
   let _baseInnerH = window.innerHeight || 800;
   let _baseVvH = (window.visualViewport && window.visualViewport.height) ? Math.round(window.visualViewport.height) : _baseInnerH;
+  let _baseVvW = (window.visualViewport && window.visualViewport.width) ? Math.round(window.visualViewport.width) : (window.innerWidth || 800);
   let _wasKbOpen = false;
   function isVirtualKbShrunk() {
     if (document.documentElement.getAttribute('data-grim-kb') === '1') return true;
@@ -13229,9 +13318,12 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       _touchMulti = false;
       _touchIgnored = false;
     };
-    const isRangeOrSlider = target => !!(target && target.closest && target.closest('input[type="range"], .grim-cp-hue, .grim-cp-tone, #grim-scrubber'));
+    // Bỏ qua thao tác vuốt trong thanh trượt, ô nhập chữ (khi lướt xem đoạn đang gõ) hoặc các modal/popup
+    const isIgnoredScrollTarget = target => !!(target && target.closest && target.closest(
+      'input[type="range"], .grim-cp-hue, .grim-cp-tone, #grim-scrubber, textarea, input, [contenteditable="true"], [contenteditable=""], #grim-modal-backdrop, .grim-submodal-backdrop, #grim-hub-menu, #grim-search-bar, .pico-qa-panel, #grim-kao-panel'
+    ));
 
-    // Phân biệt thao tác cuộn dọc chủ động của người dùng (bỏ qua đa điểm chạm / zoom, touchcancel, vuốt ngang)
+    // Phân biệt thao tác cuộn dọc chủ động trên trang (bỏ qua đa điểm chạm/zoom, touchcancel, vuốt ngang, kéo trong textarea/modal)
     document.addEventListener('touchstart', e => {
       cancelKbSettle();
       if (!e.touches || e.touches.length !== 1) {
@@ -13244,7 +13336,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       _touchTrackId = t.identifier;
       _touchStartX = t.clientX;
       _touchStartY = t.clientY;
-      _touchIgnored = isRangeOrSlider(e.target);
+      _touchIgnored = isIgnoredScrollTarget(e.target);
     }, { passive: true, capture: true });
 
     document.addEventListener('touchmove', e => {
@@ -13270,7 +13362,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     document.addEventListener('touchcancel', resetTouchTrack, { passive: true, capture: true });
 
     window.addEventListener('wheel', e => {
-      if (!_wasKbOpen) return;
+      if (!_wasKbOpen || isIgnoredScrollTarget(e.target)) return;
       const dx = Math.abs(e.deltaX || 0), dy = Math.abs(e.deltaY || 0);
       if (dy >= 8 && dy > dx) _userScrolledDuringKb = true;
     }, { passive: true });
@@ -13334,6 +13426,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       _vvRaf = 0;
       const vv = window.visualViewport;
       const winH = window.innerHeight || 800;
+      const curW = vv ? Math.round(vv.width) : (window.innerWidth || 800);
       const curH = vv ? vv.height : winH;
       const vvTop = vv ? (vv.offsetTop || 0) : 0;
       const vvScale = vv ? (vv.scale || 1) : 1;
@@ -13343,8 +13436,22 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       const isTextFocused = !!(ae && (ae.tagName === 'TEXTAREA' || ae.tagName === 'INPUT' || ae.isContentEditable));
       const inModal = !!(ae && ae.closest && ae.closest('#grim-modal-backdrop, .grim-submodal-backdrop, #grim-search-bar'));
 
-      // Cập nhật baseline theo chiều cao thực tế khi bàn phím đóng & không zoom (hỗ trợ xoay ngang iPhone & iPad Split View)
-      if (!isTextFocused && !isZoomed && vvBottom <= 20 && vvTop <= 4) {
+      // Nếu đổi hướng màn hình hoặc kéo Split View trên iPad: hiệu chỉnh lại baseline theo chiều rộng mới ngay cả khi đang focus
+      const widthChanged = !isZoomed && Math.abs(curW - _baseVvW) > 36;
+      if (widthChanged) {
+        _baseVvW = curW;
+        if (vvBottom <= 20 && vvTop <= 4) {
+          _baseVvH = Math.round(curH);
+          _baseInnerH = winH;
+        } else {
+          _baseVvH = Math.max(winH, Math.round(curH + vvTop + vvBottom));
+          _baseInnerH = winH;
+        }
+      } else if (!isZoomed && vvBottom <= 20 && vvTop <= 4 && !isTextFocused) {
+        _baseVvH = Math.round(curH);
+        _baseInnerH = winH;
+      } else if (!isZoomed && IS_IOS && vv && vvBottom <= 16 && vvTop <= 4 && curH >= (winH - 16)) {
+        // Trên iOS Safari, bàn phím neo đáy luôn làm curH < winH (vvBottom lớn); khi curH khớp winH tức là bàn phím đã đóng hẳn -> tránh kẹt kbOpen=true
         _baseVvH = Math.round(curH);
         _baseInnerH = winH;
       } else if (!isTextFocused && !isZoomed && curH > _baseVvH) {
@@ -13399,10 +13506,19 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       cancelKbSettle();
       resetTouchTrack();
       setTimeout(() => {
-        if (!_wasKbOpen) {
-          const vvNow = window.visualViewport;
-          _baseInnerH = window.innerHeight || 800;
-          _baseVvH = (vvNow && (vvNow.scale || 1) <= 1.03) ? Math.round(vvNow.height) : _baseInnerH;
+        const vvNow = window.visualViewport;
+        const winHNow = window.innerHeight || 800;
+        const zoomedNow = vvNow ? ((vvNow.scale || 1) > 1.03) : false;
+        if (!zoomedNow) {
+          _baseVvW = vvNow ? Math.round(vvNow.width) : (window.innerWidth || 800);
+          _baseInnerH = winHNow;
+          if (vvNow) {
+            const topN = vvNow.offsetTop || 0;
+            const botN = Math.max(0, Math.round(winHNow - (vvNow.height + topN)));
+            _baseVvH = (botN <= 20 && topN <= 4) ? Math.round(vvNow.height) : Math.max(winHNow, Math.round(vvNow.height + topN + botN));
+          } else {
+            _baseVvH = winHNow;
+          }
         }
         syncResponsiveState();
         syncTopbarMetrics();
@@ -13613,15 +13729,22 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     computePalette: computeGrimPalette,
     getSVGs: getPixelSVGs,
     buildCSS: buildGrimMasterCSS,
-    styleCodeBlock: blk => {
-      blk.style.setProperty('border', '1.5px solid var(--grim-md-bd)', 'important');
-      blk.style.setProperty('border-radius', '12px', 'important');
-      blk.style.setProperty('box-shadow', '0 4px 18px rgba(0, 0, 0, 0.28)', 'important');
+    styleCodeBlock: (blk, P) => {
+      const tk = getSkinStyleTokens('grimoire', P || getPalette());
+      blk.style.setProperty('border', tk.codeBorder, 'important');
+      blk.style.setProperty('border-radius', tk.codeRad, 'important');
+      blk.style.setProperty('box-shadow', tk.codeShadow, 'important');
     },
     stylePromptBox: (box, P, vnBoxBg, blurVal) => {
       box.querySelectorAll(':scope > .cat-prompt-ear').forEach(el => el.remove());
-      box.style.setProperty('background', vnBoxBg, 'important');
-      box.style.setProperty('background-color', vnBoxBg, 'important');
+      const cc = CFG.compColors || {};
+      if (cc.promptBg) {
+        box.style.removeProperty('background');
+        box.style.removeProperty('background-color');
+      } else {
+        box.style.setProperty('background', vnBoxBg, 'important');
+        box.style.setProperty('background-color', vnBoxBg, 'important');
+      }
       box.style.setProperty('backdrop-filter', blurVal, 'important');
       box.style.setProperty('-webkit-backdrop-filter', blurVal, 'important');
     }
@@ -13669,10 +13792,11 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
         if (sp && sp.textContent !== label) sp.textContent = label;
       }
     },
-    styleCodeBlock: blk => {
-      blk.style.setProperty('border', CFG.cat.bordered ? '1.6px solid var(--grim-md-bd)' : 'none', 'important');
-      blk.style.setProperty('border-radius', CFG.cat.artStyle === 'pixel' ? '4px' : '14px', 'important');
-      blk.style.setProperty('box-shadow', CFG.cat.shadowed ? '0 4px 16px rgba(0, 0, 0, 0.28)' : 'none', 'important');
+    styleCodeBlock: (blk, P) => {
+      const tk = getSkinStyleTokens('cat', P || getPalette());
+      blk.style.setProperty('border', tk.codeBorder, 'important');
+      blk.style.setProperty('border-radius', tk.codeRad, 'important');
+      blk.style.setProperty('box-shadow', tk.codeShadow, 'important');
     },
     stylePromptBox: box => {
       box.style.removeProperty('background');
@@ -13731,10 +13855,11 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
         if (sp && sp.textContent !== label) sp.textContent = label;
       }
     },
-    styleCodeBlock: blk => {
-      blk.style.setProperty('border', CFG.y2k.bordered ? '2px solid var(--grim-md-bd)' : 'none', 'important');
-      blk.style.setProperty('border-radius', CFG.y2k.rounded ? '10px' : '2px', 'important');
-      blk.style.setProperty('box-shadow', CFG.y2k.shadowed ? '3px 3px 0px rgba(0, 0, 0, 0.35)' : 'none', 'important');
+    styleCodeBlock: (blk, P) => {
+      const tk = getSkinStyleTokens('y2k', P || getPalette());
+      blk.style.setProperty('border', tk.codeBorder, 'important');
+      blk.style.setProperty('border-radius', tk.codeRad, 'important');
+      blk.style.setProperty('box-shadow', tk.codeShadow, 'important');
     },
     stylePromptBox: box => {
       box.querySelectorAll(':scope > .cat-prompt-ear').forEach(el => el.remove());
@@ -13798,11 +13923,11 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
         if (sp && sp.textContent !== numStr) sp.textContent = numStr;
       }
     },
-    styleCodeBlock: blk => {
-      const brId = CFG.dreamcore.branch;
-      blk.style.setProperty('border', brId === 'lab' ? '2px solid var(--grim-md-bd)' : '1.5px solid var(--grim-md-bd)', 'important');
-      blk.style.setProperty('border-radius', brId === 'angel' ? '6px' : (brId === 'lab' ? '0px' : '2px'), 'important');
-      blk.style.setProperty('box-shadow', '3px 3px 0px rgba(0, 0, 0, 0.35)', 'important');
+    styleCodeBlock: (blk, P) => {
+      const tk = getSkinStyleTokens('dreamcore', P || getPalette());
+      blk.style.setProperty('border', tk.codeBorder, 'important');
+      blk.style.setProperty('border-radius', tk.codeRad, 'important');
+      blk.style.setProperty('box-shadow', tk.codeShadow, 'important');
     },
     stylePromptBox: box => {
       box.querySelectorAll(':scope > .cat-prompt-ear').forEach(el => el.remove());
@@ -14646,20 +14771,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
           )
         )
       );
-      let _cpDownId = null, _cpDownX = 0, _cpDownY = 0;
-      cpModal.addEventListener('pointerdown', e => {
-        if (e.target === cpModal && e.isPrimary !== false) {
-          _cpDownId = e.pointerId; _cpDownX = e.clientX; _cpDownY = e.clientY;
-        } else {
-          _cpDownId = null;
-        }
-      });
-      cpModal.addEventListener('pointercancel', () => { _cpDownId = null; });
-      cpModal.addEventListener('pointerup', e => {
-        const ok = _cpDownId !== null && e.pointerId === _cpDownId && e.target === cpModal && Math.hypot(e.clientX - _cpDownX, e.clientY - _cpDownY) < 10;
-        _cpDownId = null;
-        if (ok) { cpModal.remove(); renderPage(); }
-      });
+      bindSafeBackdropClose(cpModal, () => { cpModal.remove(); renderPage(); });
       document.body.append(cpModal);
     }
 
@@ -14709,7 +14821,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       );
 
       const rpRun = h('span', { className: 'grim-rp-run grim-rp-zone', title: 'Chạm chỉnh màu Nút Run', on: { click: tapComp('runBg') } }, 'Run');
-      const rpPhSpan = h('span', { style: 'opacity:0.78;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1;' }, '+  Start typing a prompt');
+      const rpPhSpan = h('span', { style: 'opacity:0.78;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1;' }, '+  Start typing a prompt to see what our models can do');
       const rpPrompt = h('div', { className: 'grim-rp-prompt grim-rp-zone', title: 'Chạm chỉnh màu Ô nhập Prompt', on: { click: tapComp('promptBg') } },
         rpPhSpan,
         h('span', { style: 'display:inline-flex;align-items:center;gap:5px;flex:none;' }, rpRun)
@@ -15774,12 +15886,12 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
         const phKey = getPlaceholderKey();
         const defPh = (getSkin().getPromptPlaceholder ? getSkin().getPromptPlaceholder(P) : 'Viết tiếp trang truyện của bạn tại đây... ✦');
         const rawCustomPh = (CFG.customPlaceholders && CFG.customPlaceholders[phKey]) || '';
-        const isPhNative = rawCustomPh === NATIVE_SENTINEL;
-        const isPhSkin = !rawCustomPh;
+        const isPhSkin = rawCustomPh === SKIN_PH_SENTINEL;
+        const isPhNative = !rawCustomPh || rawCustomPh === NATIVE_SENTINEL;
         const phInp = h('input', {
           className: 'grim-input',
-          placeholder: isPhNative ? 'Đang dùng chữ gốc Google AI Studio (Start writing...)' : defPh,
-          value: isPhNative ? '' : rawCustomPh,
+          placeholder: isPhNative ? NATIVE_GOOGLE_PH : defPh,
+          value: (isPhNative || isPhSkin) ? '' : rawCustomPh,
           on: {
             input: e => {
               CFG.customPlaceholders[phKey] = e.target.value;
@@ -15856,19 +15968,19 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
               h('span', { style: 'font-size:10.5px;font-weight:800;' }, `Placeholder gợi ý (lưu riêng cho ${phKey}):`),
               h('button', {
                 className: 'grim-btn', type: 'button', style: 'padding:2px 7px;font-size:9.5px;', textContent: '↺ Mặc định',
-                on: { click: () => { delete CFG.customPlaceholders[phKey]; phInp.value = ''; saveCfg(); syncRunButtonAndPlaceholder(getPalette()); renderPage(); showToast('✓ Đã trả Placeholder về mặc định theo Skin.'); } }
+                on: { click: () => { delete CFG.customPlaceholders[phKey]; phInp.value = ''; saveCfg(); syncRunButtonAndPlaceholder(getPalette()); renderPage(); showToast('✓ Đã trả Placeholder về mặc định Google AI.'); } }
               })
             ),
             h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:6px;' },
               h('button', {
-                className: 'grim-btn' + (isPhSkin ? ' on' : ''), type: 'button', style: 'padding:4px 7px;font-size:10px;',
-                textContent: '🎨 Theo Skin hiện tại',
+                className: 'grim-btn' + (isPhNative ? ' on' : ''), type: 'button', style: 'padding:4px 7px;font-size:10px;',
+                textContent: '🌐 Mặc định Google AI',
                 on: { click: () => { delete CFG.customPlaceholders[phKey]; saveCfg(); syncRunButtonAndPlaceholder(getPalette()); renderPage(); } }
               }),
               h('button', {
-                className: 'grim-btn' + (isPhNative ? ' on' : ''), type: 'button', style: 'padding:4px 7px;font-size:10px;',
-                textContent: '🌐 Gốc Google (Start writing...)',
-                on: { click: () => { CFG.customPlaceholders[phKey] = NATIVE_SENTINEL; saveCfg(); syncRunButtonAndPlaceholder(getPalette()); renderPage(); } }
+                className: 'grim-btn' + (isPhSkin ? ' on' : ''), type: 'button', style: 'padding:4px 7px;font-size:10px;',
+                textContent: '🎨 Gợi ý theo Skin',
+                on: { click: () => { CFG.customPlaceholders[phKey] = SKIN_PH_SENTINEL; saveCfg(); syncRunButtonAndPlaceholder(getPalette()); renderPage(); } }
               })
             ),
             phInp,
@@ -16588,20 +16700,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     );
 
     backdrop.append(shell);
-    let _mbDownId = null, _mbDownX = 0, _mbDownY = 0;
-    backdrop.addEventListener('pointerdown', e => {
-      if (e.target === backdrop && e.isPrimary !== false) {
-        _mbDownId = e.pointerId; _mbDownX = e.clientX; _mbDownY = e.clientY;
-      } else {
-        _mbDownId = null;
-      }
-    });
-    backdrop.addEventListener('pointercancel', () => { _mbDownId = null; });
-    backdrop.addEventListener('pointerup', e => {
-      const ok = _mbDownId !== null && e.pointerId === _mbDownId && e.target === backdrop && Math.hypot(e.clientX - _mbDownX, e.clientY - _mbDownY) < 10;
-      _mbDownId = null;
-      if (ok) backdrop.classList.remove('open');
-    });
+    bindSafeBackdropClose(backdrop, () => backdrop.classList.remove('open'));
     let _lastUiSndTs = 0;
     document.addEventListener('pointerdown', e => {
       if (!CFG.soundOn || GRIM_PAUSED) return;
@@ -16788,7 +16887,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
           )
         )
       ));
-      box.addEventListener('pointerdown', e => { if (e.target === box) box.remove(); });
+      bindSafeBackdropClose(box, () => box.remove());
       document.body.append(box);
     };
 
@@ -17073,9 +17172,9 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     };
     const bumpDomGen = () => {
       grimDomGen++;
-      // Giữ nhịp quét nhanh (50ms) khi AI đang streaming; chỉ giãn nhẹ khi hội thoại rất dài ở trạng thái tĩnh
+      // Giữ nhịp quét nhanh (50ms) khi AI đang streaming; dùng biến đếm cached thay vì querySelectorAll trên mỗi mutation
       const streaming = isModelGenerating();
-      const delay = streaming ? 50 : (document.querySelectorAll('ms-chat-turn').length > 45 ? 140 : 80);
+      const delay = streaming ? 50 : (_lastKnownTurnCount > 45 ? 140 : 80);
       triggerCoalescedScan(false, delay);
     };
 
