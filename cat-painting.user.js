@@ -2,10 +2,10 @@
 // @name         🎨 Cat Painting (Trang Trí & Đọc Truyện · 4-in-1)
 // @author       @Mèo-xù
 // @namespace    https://github.com/CielHaka/theme
-// @version      1.5.2
+// @version      1.5.3
 // @updateURL    https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
 // @downloadURL  https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
-// @description  Cat Painting v1.5.2 — Bản Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 10 theme + Simple chọn viền/không viền · Y2K Old Tech · Dreamcore), Xem trước trực quan dạng giao diện thật, Thu gọn thanh trên dạng nổi, Giảm khoảng cách khung chat, Nút Giữ phiên (PiP) thu gọn góc trái, Nút tròn xuống tin cuối, Đổi phản hồi cũ <1/3> cùng hàng Good/Bad, Ẩn câu quảng cáo Google AI, Thu gọn ô nhập 1 dòng, Hộp thư cập nhật, Đọc Truyện, Gọn luồng, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
+// @description  Cat Painting v1.5.3 — Bản Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 10 theme + Simple chọn viền/không viền · Y2K Old Tech · Dreamcore), Xem trước trực quan dạng giao diện thật, Thu gọn thanh trên dạng nổi, Giảm khoảng cách khung chat, Nút Giữ phiên (PiP) thu gọn góc trái, Nút tròn xuống tin cuối, Đổi phản hồi cũ <1/3> cùng hàng Good/Bad, Ẩn câu quảng cáo Google AI, Thu gọn ô nhập 1 dòng, Hộp thư cập nhật, Đọc Truyện, Gọn luồng, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
 // @match        https://aistudio.google.com/*
 // @run-at       document-idle
 // @noframes
@@ -30,7 +30,7 @@
   const LS_CFG = 'grimoireVN_cfg_v20';
   const LS_AV = 'picoY2K_av_v20';
   const LS_BG = 'grimoireVN_bg_v10';
-  const APP_VER = '1.5.2';
+  const APP_VER = '1.5.3';
   const GRIM_AUTHOR = '@Mèo-xù';
   const THEME_ID = 'cat_painting';
   const GH_BASE = 'https://raw.githubusercontent.com/CielHaka/theme/main/';
@@ -5401,8 +5401,9 @@
         flex-wrap: nowrap !important; gap: 6px !important; width: 100% !important; min-width: 0 !important;
         min-height: 36px !important; height: auto !important; padding: 0 !important; margin: 0 !important;
       }
-      html[data-grim-compact-prompt="1"] [data-grim-p-multi="1"] [data-grim-p-lca="1"],
-      html[data-grim-compact-prompt="1"] [data-grim-p-lca="1"][data-grim-p-multi="1"] {
+      html[data-grim-compact-prompt="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-grim-p-multi="1"] [data-grim-p-lca="1"],
+      html[data-grim-compact-prompt="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-grim-p-lca="1"][data-grim-p-multi="1"],
+      html[data-grim-compact-prompt="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) .prompt-box-container[data-grim-p-multi="1"] {
         align-items: flex-end !important;
       }
       html[data-grim-compact-prompt="1"] [data-grim-p-unwrap="1"] {
@@ -5422,12 +5423,32 @@
         width: 100% !important; min-width: 0 !important; min-height: 34px !important; height: auto !important; max-height: 128px !important;
         padding: 0 !important; margin: 0 !important; border: none !important; background: transparent !important;
       }
+      /* v1.5.3: Khóa cứng chiều cao bằng CSS var --grim-ta-h !important + ẩn phần tử đo ẩn của Angular (chống phình khung khi gõ) */
+      html[data-grim-compact-prompt="1"] .prompt-box-container :is(.textarea-row, .text-wrapper, .scroll-container, ms-autosize-textarea) {
+        min-height: 0 !important; height: auto !important; padding: 0 !important; margin: 0 !important;
+      }
+      html[data-grim-compact-prompt="1"] .prompt-box-container ms-autosize-textarea::before,
+      html[data-grim-compact-prompt="1"] .prompt-box-container ms-autosize-textarea::after {
+        display: none !important; content: none !important;
+      }
+      html[data-grim-compact-prompt="1"] .prompt-box-container textarea.cdk-textarea-autosize-measurer,
+      html[data-grim-compact-prompt="1"] [data-grim-prompt-host="1"] textarea.cdk-textarea-autosize-measurer {
+        display: none !important; height: 0 !important; min-height: 0 !important; max-height: 0 !important;
+        position: absolute !important; pointer-events: none !important;
+      }
+      html[data-grim-compact-prompt="1"] .prompt-box-container :is(ms-paid-api-key-button, ms-prompt-box-tools) {
+        display: none !important;
+      }
       html[data-grim-compact-prompt="1"] [data-grim-p-ta="1"] {
         display: block !important; visibility: visible !important; opacity: 1 !important; pointer-events: auto !important;
-        width: 100% !important; min-width: 0 !important; min-height: 34px !important; max-height: 124px !important;
+        width: 100% !important; min-width: 0 !important;
+        height: var(--grim-ta-h, 34px) !important; min-height: 34px !important; max-height: 124px !important;
         line-height: 22px !important; padding: 6px 8px !important; margin: 0 !important;
         overflow-x: hidden !important; overflow-y: hidden !important; resize: none !important;
         box-sizing: border-box !important; font-size: var(--grim-prompt-fs, 14.5px) !important;
+      }
+      html[data-grim-ios="1"][data-grim-compact-prompt="1"] [data-grim-p-ta="1"] {
+        height: var(--grim-ta-h, 36px) !important; min-height: 36px !important;
       }
       html[data-grim-compact-prompt="1"] [data-grim-p-ta="1"][data-grim-p-scroll="1"] {
         overflow-y: auto !important;
@@ -9562,9 +9583,9 @@
     const promptRoot = ta.closest('.prompt-box-container, ms-prompt-input, .prompt-input-wrapper, ms-prompt-box');
     const lca = ta.closest('[data-grim-p-lca="1"]');
     if (!CFG.compactPrompt || GRIM_PAUSED || CFG.zenMode) {
-      // Chỉ gỡ chiều cao khi trước đó chính chế độ thu gọn đã can thiệp — tuyệt đối không xóa height tự giãn gốc của Angular ở khung mở mặc định!
       if (ta._grimCompactSized) {
         ta._grimCompactSized = false;
+        ta.style.removeProperty('--grim-ta-h');
         ta.style.removeProperty('height');
         ta.removeAttribute('data-grim-p-scroll');
         try { window.dispatchEvent(new Event('resize')); } catch (e) {}
@@ -9578,10 +9599,11 @@
     }
     const curVal = ta.tagName === 'TEXTAREA' ? ta.value : (ta.textContent || '');
     const curW = Math.round(ta.clientWidth || 0);
-    // Nếu nội dung và chiều rộng KHÔNG đổi và độ cao vẫn đang giữ đúng -> bỏ qua để tuyệt đối không giật lên xuống!
+    // Dùng biến CSS --grim-ta-h (khóa bằng !important trong stylesheet) để Angular không thể ghi đè style.height gây phình khung khi gõ!
     if (!forceMeasure && curVal === ta._grimLastVal && Math.abs(curW - (ta._grimLastW || 0)) < 2 && ta._grimLastH > 0) {
-      if (ta.style.height !== ta._grimLastH + 'px') {
-        ta.style.setProperty('height', ta._grimLastH + 'px', 'important');
+      const wantVar = ta._grimLastH + 'px';
+      if (ta.style.getPropertyValue('--grim-ta-h') !== wantVar) {
+        ta.style.setProperty('--grim-ta-h', wantVar);
       }
       return;
     }
@@ -9589,11 +9611,12 @@
     try {
       const minH = IS_IOS ? 36 : 34;
       const maxH = 124; // ~5 dòng văn bản
-      // Đo chính xác scrollHeight một lần rồi khóa thẳng độ cao targetH (luôn set lại vô điều kiện!)
-      ta.style.setProperty('height', minH + 'px', 'important');
+      ta.style.setProperty('--grim-ta-h', minH + 'px');
       const sh = curVal ? (ta.scrollHeight || minH) : minH;
-      const targetH = clamp(Math.ceil(sh), minH, maxH);
-      ta.style.setProperty('height', targetH + 'px', 'important');
+      // Dung sai 3px tránh phình giả do dấu tiếng Việt cao trên một số font Android/iOS
+      const effSh = (sh <= minH + 3) ? minH : sh;
+      const targetH = clamp(Math.ceil(effSh), minH, maxH);
+      ta.style.setProperty('--grim-ta-h', targetH + 'px');
       ta._grimCompactSized = true;
       ta._grimLastVal = curVal;
       ta._grimLastW = curW;
@@ -9632,14 +9655,24 @@
     if (!ta) return;
     if (!ta._grimAutoBound) {
       ta._grimAutoBound = true;
+      let rafLock = 0;
       const run = () => {
         if (IS_IOS) {
           const fs = parseFloat(window.getComputedStyle(ta).fontSize) || 0;
           if (fs > 0 && fs < 16) ta.style.setProperty('font-size', '16px', 'important');
         }
-        if (CFG.compactPrompt) autosizeCompactTextarea(ta, false);
+        if (!CFG.compactPrompt) return;
+        autosizeCompactTextarea(ta, false);
+        if (!rafLock) {
+          rafLock = requestAnimationFrame(() => {
+            rafLock = 0;
+            if (CFG.compactPrompt && ta.isConnected) autosizeCompactTextarea(ta, false);
+          });
+        }
       };
       ta.addEventListener('input', run, { passive: true });
+      ta.addEventListener('compositionupdate', run, { passive: true });
+      ta.addEventListener('compositionend', run, { passive: true });
       ta.addEventListener('change', run, { passive: true });
       ta.addEventListener('paste', () => setTimeout(run, 16), { passive: true });
       ta.addEventListener('cut', () => setTimeout(run, 16), { passive: true });
