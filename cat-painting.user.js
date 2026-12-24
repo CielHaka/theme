@@ -2,10 +2,10 @@
 // @name         🎨 Cat Painting (Trang Trí & Đọc Truyện · 4-in-1)
 // @author       @Mèo-xù
 // @namespace    https://github.com/CielHaka/theme
-// @version      1.4.1
+// @version      1.4.2
 // @updateURL    https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
 // @downloadURL  https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
-// @description  Cat Painting v1.4.1 — Bản Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 10 theme + Simple chọn viền/không viền · Y2K Old Tech · Dreamcore), Xem trước trực quan dạng giao diện thật, Thu gọn thanh trên dạng nổi, Giảm khoảng cách khung chat, Nút Giữ phiên (PiP) thu gọn góc trái, Nút tròn xuống tin cuối, Đổi phản hồi cũ <1/3> cùng hàng Good/Bad, Ẩn câu quảng cáo Google AI, Thu gọn ô nhập 1 dòng, Hộp thư cập nhật, Đọc Truyện, Gọn luồng, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
+// @description  Cat Painting v1.4.2 — Bản Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 10 theme + Simple chọn viền/không viền · Y2K Old Tech · Dreamcore), Xem trước trực quan dạng giao diện thật, Thu gọn thanh trên dạng nổi, Giảm khoảng cách khung chat, Nút Giữ phiên (PiP) thu gọn góc trái, Nút tròn xuống tin cuối, Đổi phản hồi cũ <1/3> cùng hàng Good/Bad, Ẩn câu quảng cáo Google AI, Thu gọn ô nhập 1 dòng, Hộp thư cập nhật, Đọc Truyện, Gọn luồng, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
 // @match        https://aistudio.google.com/*
 // @run-at       document-idle
 // @noframes
@@ -30,7 +30,7 @@
   const LS_CFG = 'grimoireVN_cfg_v20';
   const LS_AV = 'picoY2K_av_v20';
   const LS_BG = 'grimoireVN_bg_v10';
-  const APP_VER = '1.4.1';
+  const APP_VER = '1.4.2';
   const GRIM_AUTHOR = '@Mèo-xù';
   const THEME_ID = 'cat_painting';
   const GH_BASE = 'https://raw.githubusercontent.com/CielHaka/theme/main/';
@@ -2695,15 +2695,16 @@
         background: transparent !important; background-color: transparent !important;
         box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
       }
+      ms-navbar, ms-nav-bar, ms-nav-sidebar, ms-side-nav,
       ms-run-settings, ms-right-side-panel, .right-side-panel, mat-sidenav, .mat-drawer,
       [data-pico-pc="leftnav"], [data-pico-pc="rightpanel"] {
         background: ${T.sideGlassBg} !important; background-color: ${T.sideGlassBg} !important;
         -webkit-backdrop-filter: blur(${T.sideBlurPx}px) saturate(135%) !important; backdrop-filter: blur(${T.sideBlurPx}px) saturate(135%) !important;
         border-color: ${T.sideBdr} !important; box-shadow: 0 8px 28px rgba(0,0,0,0.45) !important;
-        z-index: 60 !important;
+        z-index: 90 !important;
       }
       .mat-drawer-backdrop, .mat-drawer-backdrop.mat-drawer-shown {
-        z-index: 55 !important;
+        z-index: 80 !important;
       }
       ms-run-settings > div, ms-right-side-panel > div, [data-pico-pc="leftnav"] > div, [data-pico-pc="rightpanel"] > div {
         background: transparent !important; background-color: transparent !important;
@@ -4341,7 +4342,7 @@
         position: relative !important;
       }
       html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-grim-topbar-host="1"]:not([data-pico-pc="topbar"]) {
-        position: absolute !important; top: 0 !important; left: var(--grim-top-left, 0px) !important; right: auto !important; z-index: 18 !important;
+        position: absolute !important; top: 0 !important; left: var(--grim-top-left, 0px) !important; right: auto !important; z-index: 4 !important;
         display: block !important; width: var(--grim-top-width, 100%) !important; max-width: 100% !important; height: auto !important; min-height: 0 !important;
         background: transparent !important; background-color: transparent !important; background-image: none !important;
         border: none !important; box-shadow: none !important;
@@ -4364,7 +4365,7 @@
         padding-top: var(--grim-chat-pad-top, 52px) !important;
       }
       html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-pico-pc="topbar"] {
-        position: relative !important; top: auto !important; z-index: 18 !important;
+        position: relative !important; top: auto !important; z-index: 4 !important;
         width: calc(100% - 14px) !important; max-width: min(860px, calc(100% - 14px)) !important;
         margin: 0 auto !important; padding: 0 10px !important;
         min-height: 38px !important; height: 38px !important;
@@ -4408,16 +4409,18 @@
       html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) #grim-top-launch {
         width: 28px !important; height: 28px !important; min-width: 28px !important; border-radius: 50% !important;
       }
-      /* Luôn ẩn avatar và bộ đếm token gốc trùng lặp trong thanh trên nổi gọn (đã có pill #grim-top-tok-pill) */
-      html[data-grim-compact-topbar="1"] [data-pico-pc="topbar"] .grim-top-av,
-      html[data-grim-compact-topbar="1"] [data-pico-pc="topbar"] .grim-top-cast.is-av-only,
-      html[data-grim-compact-topbar="1"] [data-pico-pc="topbar"] [data-grim-nat-tok="1"],
-      html[data-grim-compact-topbar="1"] [data-pico-pc="topbar"] ms-token-count,
-      html[data-grim-compact-topbar="1"] [data-pico-pc="topbar"] [class*="token-count" i]:not(#grim-top-tok-pill),
-      html[data-grim-compact-topbar="1"] [data-pico-pc="topbar"] [class*="tokenCount" i]:not(#grim-top-tok-pill) {
-        display: none !important;
+      /* Cố định thứ tự nút bên trái: [≡ Menu] -> [44.4k] -> [👁] -> [Tên phiên] (chống nhảy vị trí khi đóng/mở sidebar) */
+      html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-pico-pc="topbar"] [data-grim-menu-btn="1"],
+      html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-pico-pc="topbar"] .toolbar-left > button:not([data-pico]):not(#grim-top-title-btn):not(#grim-top-launch):first-of-type {
+        order: -30 !important; flex: 0 0 auto !important;
       }
-      /* Ẩn tiêu đề khi data-grim-top-title="0"; khi data-grim-top-title="1" chỉ hiện đúng 1 dòng tên gọn gàng */
+      html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) #grim-top-tok-pill {
+        order: -20 !important;
+      }
+      html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) #grim-top-title-btn {
+        order: -19 !important;
+      }
+      /* Ẩn tiêu đề khi data-grim-top-title="0"; khi data-grim-top-title="1" chỉ hiện đúng 1 dòng tên phiên (KHÔNG hiện chữ Playground) */
       html[data-grim-compact-topbar="1"]:not([data-grim-top-title="1"]) [data-pico-pc="topbar"] .grim-top-cast,
       html[data-grim-compact-topbar="1"]:not([data-grim-top-title="1"]) [data-pico-pc="topbar"] h1,
       html[data-grim-compact-topbar="1"]:not([data-grim-top-title="1"]) [data-pico-pc="topbar"] .prompt-title-container,
@@ -4425,20 +4428,30 @@
       html[data-grim-compact-topbar="1"]:not([data-grim-top-title="1"]) [data-pico-pc="topbar"] [class*="title" i]:not(#grim-top-tok-pill):not(#grim-top-title-btn) {
         display: none !important;
       }
-      html[data-grim-compact-topbar="1"][data-grim-top-title="1"] [data-pico-pc="topbar"] .prompt-title-container,
-      html[data-grim-compact-topbar="1"][data-grim-top-title="1"] [data-pico-pc="topbar"] [class*="title" i]:not(#grim-top-tok-pill):not(#grim-top-title-btn),
-      html[data-grim-compact-topbar="1"][data-grim-top-title="1"] [data-pico-pc="topbar"] .grim-top-cast {
+      html[data-grim-compact-topbar="1"][data-grim-top-title="1"] [data-pico-pc="topbar"] .prompt-title-container:not([data-grim-pg-hidden="1"]),
+      html[data-grim-compact-topbar="1"][data-grim-top-title="1"] [data-pico-pc="topbar"] [class*="title" i]:not(#grim-top-tok-pill):not(#grim-top-title-btn):not([data-grim-pg-hidden="1"]),
+      html[data-grim-compact-topbar="1"][data-grim-top-title="1"] [data-pico-pc="topbar"] .grim-top-cast:not([data-grim-pg-hidden="1"]) {
         display: inline-flex !important; flex-direction: row !important; align-items: center !important;
-        min-width: 0 !important; max-width: min(280px, 40vw) !important; margin: 0 2px !important; gap: 0 !important;
+        min-width: 0 !important; max-width: min(300px, 44vw) !important; margin: 0 2px !important; gap: 0 !important;
         overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important;
         font-size: 12.5px !important; line-height: 1.2 !important; flex: 0 1 auto !important;
       }
-      html[data-grim-compact-topbar="1"][data-grim-top-title="1"] [data-pico-pc="topbar"] h1,
-      html[data-grim-compact-topbar="1"][data-grim-top-title="1"] [data-pico-pc="topbar"] .toolbar-title-input,
+      html[data-grim-compact-topbar="1"][data-grim-top-title="1"] [data-pico-pc="topbar"] h1:not([data-grim-pg-hidden="1"]),
+      html[data-grim-compact-topbar="1"][data-grim-top-title="1"] [data-pico-pc="topbar"] .toolbar-title-input:not([data-grim-pg-hidden="1"]),
       html[data-grim-compact-topbar="1"][data-grim-top-title="1"] [data-pico-pc="topbar"] .grim-top-name {
         display: block !important; min-width: 0 !important; max-width: 100% !important;
         overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important;
         font-size: 12.5px !important; line-height: 1.2 !important; margin: 0 !important;
+      }
+      /* Luôn ẩn avatar, chữ Playground và dòng đếm token gốc trùng lặp trong thanh trên nổi gọn (độ ưu tiên cao nhất) */
+      html[data-grim-compact-topbar="1"] [data-pico-pc="topbar"] [data-grim-pg-hidden="1"],
+      html[data-grim-compact-topbar="1"] [data-pico-pc="topbar"] .grim-top-av,
+      html[data-grim-compact-topbar="1"] [data-pico-pc="topbar"] .grim-top-cast.is-av-only,
+      html[data-grim-compact-topbar="1"] [data-pico-pc="topbar"] [data-grim-nat-tok="1"],
+      html[data-grim-compact-topbar="1"] [data-pico-pc="topbar"] ms-token-count,
+      html[data-grim-compact-topbar="1"] [data-pico-pc="topbar"] [class*="token-count" i]:not(#grim-top-tok-pill),
+      html[data-grim-compact-topbar="1"] [data-pico-pc="topbar"] [class*="tokenCount" i]:not(#grim-top-tok-pill) {
+        display: none !important;
       }
       #grim-top-tok-pill {
         display: none !important; align-items: center !important; justify-content: center !important;
@@ -4544,7 +4557,8 @@
       html[data-grim-compact-prompt="1"] #grim-pip-dock { bottom: 60px !important; }
       html[data-grim-zen="1"] #grim-pip-dock,
       html[data-grim-paused="1"] #grim-pip-dock,
-      html[data-grim-kb="1"] #grim-pip-dock { display: none !important; }
+      html[data-grim-kb="1"] #grim-pip-dock,
+      html[data-grim-left-open="1"] #grim-pip-dock { display: none !important; }
 
       /* Màn hình Mèo PiP nổi có nút thu gọn sang mép & kéo lên/xuống tự do (hoạt động trên Android/iOS/PC) */
       #grim-pip-edge {
@@ -4758,7 +4772,7 @@
       }
       html[data-grim-compact-prompt="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) footer,
       html[data-grim-compact-prompt="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-grim-prompt-host="1"]:not(.prompt-box-container) {
-        position: absolute !important; bottom: 0 !important; left: var(--grim-prompt-left, 0px) !important; right: auto !important; z-index: 16 !important;
+        position: absolute !important; bottom: 0 !important; left: var(--grim-prompt-left, 0px) !important; right: auto !important; z-index: 4 !important;
         display: block !important; width: var(--grim-prompt-width, 100%) !important; max-width: 100% !important; height: auto !important; min-height: 0 !important;
         background: transparent !important; background-color: transparent !important; background-image: none !important;
         border: none !important; box-shadow: none !important;
@@ -4786,7 +4800,7 @@
       html[data-grim-compact-prompt="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) .prompt-box-container,
       html[data-grim-compact-prompt="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) ms-prompt-input:not(:has(.prompt-box-container)),
       html[data-grim-compact-prompt="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) .prompt-input-wrapper:not(:has(.prompt-box-container)) {
-        position: relative !important; z-index: 16 !important;
+        position: relative !important; z-index: 4 !important;
         width: calc(100% - 14px) !important; max-width: min(860px, calc(100% - 14px)) !important;
         margin: 0 auto !important; padding: 4px 6px 4px 8px !important;
         min-height: 44px !important; height: auto !important; box-sizing: border-box !important;
@@ -4964,32 +4978,31 @@
         font-family: var(--font-code) !important; font-size: 11px !important; font-weight: 800 !important;
         max-width: calc(100vw - 24px) !important;
       }
-      /* Danh sách chỉnh màu theo thành phần (Mobile 1 cột >= 44px, PC 2 cột) */
-      .grim-comp-list { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 6px !important; }
-      html[data-grim-layout="mobile"] .grim-comp-list { grid-template-columns: 1fr !important; gap: 6px !important; }
+      /* Lưới chọn màu khung & thành phần đồng bộ 2 cột (Mobile + PC đều 2 cột gọn gàng) */
+      .grim-comp-list { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 6px !important; }
       .grim-comp-row {
-        display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 8px !important;
-        min-height: 44px !important; padding: 6px 9px !important; border-radius: 9px !important; box-sizing: border-box !important;
-        background: ${bookPage} !important; border: 1.4px solid ${bookLine} !important; color: ${P.text} !important;
+        display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 5px !important;
+        min-height: 40px !important; padding: 5px 7px !important; border-radius: 8px !important; box-sizing: border-box !important;
+        background: ${bookPage} !important; border: 1.4px solid ${bookLine} !important; color: ${P.text} !important; min-width: 0 !important;
       }
       .grim-comp-row.is-custom { border-color: ${P.acc} !important; }
       .grim-comp-main {
-        flex: 1 1 auto !important; min-width: 0 !important; display: flex !important; align-items: center !important; gap: 8px !important;
+        flex: 1 1 auto !important; min-width: 0 !important; display: flex !important; align-items: center !important; gap: 7px !important;
         background: transparent !important; border: none !important; padding: 0 !important; color: inherit !important;
-        text-align: left !important; cursor: pointer !important; min-height: 34px !important;
+        text-align: left !important; cursor: pointer !important; min-height: 30px !important;
       }
       .grim-comp-sw {
-        width: 24px !important; height: 24px !important; flex: 0 0 24px !important; border-radius: 7px !important;
+        width: 24px !important; height: 24px !important; flex: 0 0 24px !important; border-radius: 6px !important;
         border: 1.5px solid rgba(255,255,255,0.45) !important; box-shadow: 0 1px 4px rgba(0,0,0,0.28) !important;
       }
-      .grim-comp-info { min-width: 0 !important; flex: 1 !important; display: flex !important; flex-direction: column !important; gap: 1px !important; }
-      .grim-comp-name { font-size: 11.5px !important; font-weight: 800 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
-      .grim-comp-sub { font-size: 9.5px !important; opacity: 0.72 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
-      .grim-comp-hex { font-family: var(--font-code) !important; font-size: 9.8px !important; font-weight: 800 !important; opacity: 0.85 !important; flex: none !important; }
+      .grim-comp-info { min-width: 0 !important; flex: 1 !important; display: flex !important; flex-direction: column !important; gap: 1px !important; line-height: 1.22 !important; }
+      .grim-comp-name { font-size: 10.2px !important; font-weight: 800 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+      .grim-comp-hex { font-family: var(--font-code) !important; font-size: 9px !important; font-weight: 700 !important; opacity: 0.78 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
       .grim-comp-rst {
-        width: 30px !important; height: 30px !important; flex: 0 0 30px !important; padding: 0 !important; border-radius: 7px !important;
+        width: 22px !important; height: 22px !important; flex: 0 0 22px !important; padding: 0 !important; border-radius: 6px !important;
         border: 1.2px solid ${bookLine} !important; background: ${bookPageCard} !important; color: ${P.text} !important;
-        font-size: 12px !important; font-weight: 800 !important; cursor: pointer !important;
+        font-size: 11px !important; font-weight: 800 !important; cursor: pointer !important;
+        display: inline-flex !important; align-items: center !important; justify-content: center !important;
       }
       /* Per-skin Preview Mode A: 2-tab switcher (💬 Hội thoại | 📦 Code & Trích dẫn) */
       .grim-rp-headbar {
@@ -8151,6 +8164,7 @@
     const leftNav = leftCandidates.find(el => isSideSized(el, 'left'));
     if (leftNav) {
       leftNav.setAttribute('data-pico-pc', 'leftnav');
+      if (window.getComputedStyle(leftNav).position === 'static') leftNav.style.setProperty('position', 'relative', 'important');
       leftNav.style.setProperty('background', sideGlassBg, 'important');
       leftNav.style.setProperty('background-color', sideGlassBg, 'important');
       leftNav.style.setProperty('backdrop-filter', 'blur(16px) saturate(140%)', 'important');
@@ -8170,6 +8184,7 @@
     const rightPanel = rightCandidates.find(el => isSideSized(el, 'right'));
     if (rightPanel) {
       if (rightPanel.getAttribute('data-pico-pc') !== 'rightpanel') rightPanel.setAttribute('data-pico-pc', 'rightpanel');
+      if (window.getComputedStyle(rightPanel).position === 'static') setStyleImpIfDiff(rightPanel, 'position', 'relative');
       setStyleImpIfDiff(rightPanel, 'background', sideGlassBg);
       setStyleImpIfDiff(rightPanel, 'background-color', sideGlassBg);
       setStyleImpIfDiff(rightPanel, 'backdrop-filter', 'blur(16px) saturate(140%)');
@@ -8349,6 +8364,23 @@
     else { de.style.removeProperty('--grim-top-left'); de.style.removeProperty('--grim-top-width'); }
     if (CFG.compactPrompt && promptHost) applyHostHoriz(promptHost, '--grim-prompt-left', '--grim-prompt-width');
     else { de.style.removeProperty('--grim-prompt-left'); de.style.removeProperty('--grim-prompt-width'); }
+
+    // Nhận diện thanh menu trái đang mở để ẩn nút PiP góc trái dưới không đè lên icon cài đặt của sidebar
+    let leftOpen = false;
+    const leftCands = document.querySelectorAll('ms-navbar, ms-nav-bar, ms-nav-sidebar, ms-side-nav, mat-sidenav, [data-pico-pc="leftnav"]');
+    for (let i = 0; i < leftCands.length; i++) {
+      const el = leftCands[i];
+      if (!el || !el.isConnected || el.querySelector('ms-autoscroll-container, ms-playground')) continue;
+      const cs = window.getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') continue;
+      const r = el.getBoundingClientRect();
+      if (r.width >= 150 && r.height >= window.innerHeight * 0.5 && r.left >= -8 && r.right > 120 && r.right < window.innerWidth * 0.92) {
+        leftOpen = true;
+        if (cs.position === 'static') el.style.setProperty('position', 'relative', 'important');
+        break;
+      }
+    }
+    de.setAttribute('data-grim-left-open', leftOpen ? '1' : '0');
   }
 
   function updateTopbarCast(P, svg, names, avs) {
@@ -11565,55 +11597,90 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     } else if (pill.textContent !== tokStr) {
       pill.textContent = tokStr;
     }
-    const leftGroup = top.querySelector('.toolbar-left') || top.querySelector('header, ms-header') || top;
-    const menuBtn = leftGroup.querySelector('button[aria-label*="menu" i], button[aria-label*="nav" i], button');
-    if (menuBtn && menuBtn.parentElement) {
-      if (pill.parentElement !== menuBtn.parentElement || pill.previousElementSibling !== menuBtn) {
-        menuBtn.insertAdjacentElement('afterend', pill);
-      }
-    } else if (pill.parentElement !== leftGroup) {
-      leftGroup.prepend(pill);
+    // Quan sát thanh trên để giữ đúng thứ tự [≡] -> [token] -> [👁] ngay khi Angular chèn lại nút menu lúc đóng sidebar
+    if (!top._grimTopMo && typeof MutationObserver === 'function') {
+      top._grimTopMo = new MutationObserver(() => {
+        if (!CFG.compactTopbar || top._grimTopSyncing) return;
+        GrimSched.schedule('topOrderSync', () => {
+          syncCompactTopbarTokenPill();
+          syncTopbarMetrics();
+        }, { delay: 16, urgent: true });
+      });
+      top._grimTopMo.observe(top, { childList: true, subtree: true });
     }
-    // Nút ẩn / hiện tên Playground ngay cạnh ô đếm token
-    let tBtn = oldTBtn;
-    if (!tBtn) {
-      tBtn = h('button', {
-        id: 'grim-top-title-btn', type: 'button', 'data-pico': '1',
-        on: {
-          click: e => {
-            e.preventDefault(); e.stopPropagation();
-            const nextShow = !getEffectiveCompactTopbarTitleVisible();
-            CFG.compactTopbarTitle = nextShow ? 'show' : 'hide';
-            saveCfg();
-            syncCompactTopbarTokenPill();
-            syncTopbarMetrics();
-            showToast(nextShow ? '👁 Đã hiện tên Playground trên thanh trên' : '👁 Đã ẩn tên Playground cho gọn');
+    top._grimTopSyncing = true;
+    try {
+      const leftGroup = top.querySelector('.toolbar-left') || top.querySelector('header, ms-header') || top;
+      // Chỉ tìm nút menu gốc của Google AI Studio (TUYỆT ĐỐI bỏ qua nút của script [data-pico]!)
+      const nativeLeftBtns = Array.from(leftGroup.querySelectorAll('button:not([data-pico]):not(#grim-top-title-btn):not(#grim-top-launch)'))
+        .filter(b => !b.closest('.toolbar-right, [data-pico]'));
+      const menuBtn = nativeLeftBtns.find(b => /menu|nav|sidebar|drawer|toggle/i.test(
+        (b.getAttribute('aria-label') || '') + ' ' + (b.title || '') + ' ' + (b.textContent || '')
+      )) || nativeLeftBtns[0] || null;
+      top.querySelectorAll('[data-grim-menu-btn="1"]').forEach(b => { if (b !== menuBtn) b.removeAttribute('data-grim-menu-btn'); });
+      if (menuBtn) {
+        menuBtn.setAttribute('data-grim-menu-btn', '1');
+        if (!menuBtn._grimSideHook) {
+          menuBtn._grimSideHook = true;
+          menuBtn.addEventListener('click', () => {
+            setTimeout(() => { syncCompactTopbarTokenPill(); syncTopbarMetrics(); }, 60);
+            setTimeout(() => { syncCompactTopbarTokenPill(); syncTopbarMetrics(); }, 280);
+          }, { passive: true });
+        }
+      }
+      if (menuBtn && menuBtn.parentElement) {
+        if (pill.parentElement !== menuBtn.parentElement || pill.previousElementSibling !== menuBtn) {
+          menuBtn.insertAdjacentElement('afterend', pill);
+        }
+      } else if (pill.parentElement !== leftGroup) {
+        leftGroup.prepend(pill);
+      }
+      // Nút ẩn / hiện tên phiên ngay cạnh ô đếm token
+      let tBtn = oldTBtn;
+      if (!tBtn) {
+        tBtn = h('button', {
+          id: 'grim-top-title-btn', type: 'button', 'data-pico': '1',
+          on: {
+            click: e => {
+              e.preventDefault(); e.stopPropagation();
+              const nextShow = !getEffectiveCompactTopbarTitleVisible();
+              CFG.compactTopbarTitle = nextShow ? 'show' : 'hide';
+              saveCfg();
+              syncCompactTopbarTokenPill();
+              syncTopbarMetrics();
+              showToast(nextShow ? '👁 Đã hiện tên phiên trên thanh trên' : '👁 Đã ẩn tên phiên cho gọn');
+            }
           }
+        });
+      }
+      const wantTState = showTitle ? '1' : '0';
+      tBtn.classList.toggle('is-on', showTitle);
+      if (tBtn.dataset.tState !== wantTState) {
+        tBtn.dataset.tState = wantTState;
+        tBtn.title = showTitle ? 'Ẩn tên phiên trên thanh trên' : 'Hiện tên phiên trên thanh trên';
+        tBtn.setAttribute('aria-label', tBtn.title);
+        tBtn.replaceChildren(makeTopTitleEyeSvg(showTitle));
+      }
+      if (pill.parentElement && (tBtn.parentElement !== pill.parentElement || tBtn.previousElementSibling !== pill)) {
+        pill.insertAdjacentElement('afterend', tBtn);
+      }
+      // Ẩn dòng đếm token gốc trùng lặp VÀ ẩn chữ "Playground" thừa (chỉ giữ tên phiên)
+      top.querySelectorAll('h1, h2, span, div, p, small, a').forEach(el => {
+        if (el.id === 'grim-top-tok-pill' || el.id === 'grim-top-title-btn' || el.closest('#grim-top-tok-pill, #grim-top-title-btn, #grim-top-launch, .grim-top-cast, button')) return;
+        if (el.children.length > 1) return;
+        const t = (el.textContent || '').trim();
+        if (/^Playground$/i.test(t)) {
+          el.setAttribute('data-grim-pg-hidden', '1');
+        }
+        if (/^[\d.,]+\s*(?:tokens?|\/\s*[\d.,]+(?:\s*tokens?)?)$/i.test(t)) {
+          el.setAttribute('data-grim-nat-tok', '1');
+        } else if (el.getAttribute('data-grim-nat-tok') === '1') {
+          el.removeAttribute('data-grim-nat-tok');
         }
       });
+    } finally {
+      top._grimTopSyncing = false;
     }
-    const wantTState = showTitle ? '1' : '0';
-    tBtn.classList.toggle('is-on', showTitle);
-    if (tBtn.dataset.tState !== wantTState) {
-      tBtn.dataset.tState = wantTState;
-      tBtn.title = showTitle ? 'Ẩn tên Playground trên thanh trên' : 'Hiện tên Playground trên thanh trên';
-      tBtn.setAttribute('aria-label', tBtn.title);
-      tBtn.replaceChildren(makeTopTitleEyeSvg(showTitle));
-    }
-    if (pill.parentElement && (tBtn.parentElement !== pill.parentElement || tBtn.previousElementSibling !== pill)) {
-      pill.insertAdjacentElement('afterend', tBtn);
-    }
-    // Ẩn dòng đếm token gốc trùng lặp bên trong thanh trên gọn (VD: "44.446 tokens" bên dưới tên)
-    top.querySelectorAll('span, div, p, small').forEach(el => {
-      if (el.id === 'grim-top-tok-pill' || el.id === 'grim-top-title-btn' || el.closest('#grim-top-tok-pill, #grim-top-title-btn, #grim-top-launch, button')) return;
-      if (el.children.length > 1) return;
-      const t = (el.textContent || '').trim();
-      if (/^[\d.,]+\s*(?:tokens?|\/\s*[\d.,]+(?:\s*tokens?)?)$/i.test(t)) {
-        el.setAttribute('data-grim-nat-tok', '1');
-      } else if (el.getAttribute('data-grim-nat-tok') === '1') {
-        el.removeAttribute('data-grim-nat-tok');
-      }
-    });
   }
 
   function syncTopbarAndCleanerAttrs() {
@@ -13000,7 +13067,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     },
     getTurnAvatarOn: () => !!CFG.dreamcore.showTurnAvatar,
     toggleTurnAvatar: () => { CFG.dreamcore.showTurnAvatar = !CFG.dreamcore.showTurnAvatar; },
-    renderTab1: ({ P, bookPage, bookLine, makeStepperRow, renderPage, buildRealPreviewCard, buildFrameColorsSection, jumpToSetting }) => {
+    renderTab1: ({ P, bookPage, bookLine, makeStepperRow, renderPage, buildRealPreviewCard, buildFrameColorsSection, makeUnifiedColorTile, openModalColorPicker, jumpToSetting }) => {
       const B = P.br || DREAMCORE_BRANCHES.lab;
       bookPage = bookPage || P.bgCard;
       bookLine = bookLine || rgba(P.border, 0.58);
@@ -13109,26 +13176,13 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
         saveCfg(); refreshAll(); renderPage();
         showToast('🎲 Đã phối ngẫu nhiên 3 màu Dreamcore!');
       };
-      const mkDcColBox = (lbl, curHex, onPick) => {
-        const hexLbl = h('small', { style: 'font-family:var(--font-code);font-size:8.8px;opacity:0.8;' }, curHex);
-        const inp = h('input', {
-          type: 'color', value: curHex,
-          style: 'width:26px;height:24px;border:1.5px solid #090D16;border-radius:4px;cursor:pointer;padding:0;flex:none;'
-        });
-        inp.addEventListener('input', e => {
-          const v = e.target.value.toUpperCase();
-          hexLbl.textContent = v;
-          onPick(v);
-          saveCurrentModeColorOverride(); saveCfg(); refreshAll();
-        });
-        return h('label', { style: `display:flex;align-items:center;gap:5px;padding:4px 6px;background:${bookPage};border:1.5px solid ${bookLine};border-radius:6px;cursor:pointer;min-width:0;` },
-          inp,
-          h('div', { style: 'display:flex;flex-direction:column;min-width:0;line-height:1.2;' },
-            h('span', { style: 'font-size:10px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' }, lbl),
-            hexLbl
-          )
-        );
-      };
+      const mkDcColBox = (lbl, customVal, curHex, onPick, onReset) => makeUnifiedColorTile({
+        name: lbl,
+        hex: curHex,
+        isCustom: !!customVal,
+        onOpen: () => openModalColorPicker(v => { onPick(v); }, curHex, lbl, () => { onReset(); }, { mode: 'bg', sampleText: lbl }, P, bookLine),
+        onReset: () => { onReset(); saveCurrentModeColorOverride(); saveCfg(); refreshAll(); renderPage(); }
+      });
       const dcColSection = h('div', { style: `padding:7px;margin-bottom:7px;border:1.5px dashed ${bookLine};border-radius:7px;background:${bookPageCard};` },
         h('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:5px;margin-bottom:6px;' },
           h('span', { style: 'font-size:10px;font-weight:900;font-family:var(--font-code);opacity:0.9;' }, '🎨 MÀU NỀN · CHÍNH · CẢNH BÁO'),
@@ -13137,10 +13191,10 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
             h('button', { className: 'grim-btn', type: 'button', style: 'padding:2px 7px;font-size:10px;', textContent: '↺ Reset', on: { click: () => { saveLookSnapshot('Reset màu Dreamcore'); CFG.dreamcore.customBg = ''; CFG.dreamcore.customPri = ''; CFG.dreamcore.customAlert = ''; saveCurrentModeColorOverride(); saveCfg(); refreshAll(); renderPage(); } } })
           )
         ),
-        h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;' },
-          mkDcColBox('Màu nền', CFG.dreamcore.customBg || P.bgMain, v => { CFG.dreamcore.customBg = v; }),
-          mkDcColBox('Màu chính', CFG.dreamcore.customPri || P.pri, v => { CFG.dreamcore.customPri = v; }),
-          mkDcColBox('Cảnh báo', CFG.dreamcore.customAlert || P.alert, v => { CFG.dreamcore.customAlert = v; })
+        h('div', { className: 'grim-comp-list' },
+          mkDcColBox('Màu nền', CFG.dreamcore.customBg, CFG.dreamcore.customBg || P.bgMain, v => { CFG.dreamcore.customBg = v; }, () => { CFG.dreamcore.customBg = ''; }),
+          mkDcColBox('Màu chính', CFG.dreamcore.customPri, CFG.dreamcore.customPri || P.pri, v => { CFG.dreamcore.customPri = v; }, () => { CFG.dreamcore.customPri = ''; }),
+          mkDcColBox('Cảnh báo', CFG.dreamcore.customAlert, CFG.dreamcore.customAlert || P.alert, v => { CFG.dreamcore.customAlert = v; }, () => { CFG.dreamcore.customAlert = ''; })
         ),
         buildFrameColorsSection ? buildFrameColorsSection(P, bookPage, bookLine, ['shadowCol', 'userBg', 'aiBg', 'topbarBg', 'promptBg', 'runBg', 'bqBg', 'codeBg', 'border', 'icon'], 'Màu từng khung & Đổ bóng:') : null
       );
@@ -13368,6 +13422,26 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       { key: 'heading',    name: 'Màu tiêu đề',        sub: 'Tiêu đề H1–H4 & tên nhân vật',        getDef: P => P.boldCol, mode: 'text', group: 'text' }
     ];
 
+    function makeUnifiedColorTile({ id = '', name, hex, sub = '', isCustom = false, onOpen, onReset }) {
+      const normHex = String(hex || '#8B7EC8').toUpperCase();
+      return h('div', { className: 'grim-comp-row' + (isCustom ? ' is-custom' : ''), id },
+        h('button', {
+          className: 'grim-comp-main', type: 'button', title: sub ? `${name} — ${sub}` : name,
+          on: { click: () => { if (onOpen) onOpen(); } }
+        },
+          h('span', { className: 'grim-comp-sw', style: `background:${normHex} !important;` }),
+          h('span', { className: 'grim-comp-info' },
+            h('span', { className: 'grim-comp-name' }, name),
+            h('span', { className: 'grim-comp-hex' }, normHex)
+          )
+        ),
+        (isCustom && onReset) ? h('button', {
+          className: 'grim-comp-rst', type: 'button', title: 'Khôi phục màu mặc định', textContent: '↺',
+          on: { click: e => { e.stopPropagation(); onReset(); } }
+        }) : null
+      );
+    }
+
     function buildFrameColorsSection(P, bookPage, bookLine, keys, titleTxt = '🎨 Tinh chỉnh màu từng thành phần khung:') {
       const defs = keys.map(k => COMP_COLOR_DEFS.find(d => d.key === k)).filter(Boolean);
       if (!defs.length) return null;
@@ -13393,30 +13467,19 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
           ...defs.map(def => {
             const customVal = (CFG.compColors && CFG.compColors[def.key]) || (def.syncKey && CFG[def.syncKey]) || '';
             const activeCol = (customVal || def.getDef(P) || '#8B7EC8').toUpperCase();
-            return h('div', { className: 'grim-comp-row' + (customVal ? ' is-custom' : ''), id: 'grim-comp-' + def.key },
-              h('button', {
-                className: 'grim-comp-main', type: 'button',
-                on: { click: () => openComponentColorPicker(def.key) }
-              },
-                h('span', { className: 'grim-comp-sw', style: `background:${activeCol} !important;` }),
-                h('span', { className: 'grim-comp-info' },
-                  h('span', { className: 'grim-comp-name' }, def.name),
-                  h('span', { className: 'grim-comp-sub' }, def.sub)
-                ),
-                h('span', { className: 'grim-comp-hex' }, activeCol)
-              ),
-              customVal ? h('button', {
-                className: 'grim-comp-rst', type: 'button', title: 'Khôi phục màu mặc định', textContent: '↺',
-                on: {
-                  click: e => {
-                    e.stopPropagation();
-                    CFG.compColors[def.key] = '';
-                    if (def.syncKey) CFG[def.syncKey] = '';
-                    saveCfg(); refreshAll(); renderPage();
-                  }
-                }
-              }) : null
-            );
+            return makeUnifiedColorTile({
+              id: 'grim-comp-' + def.key,
+              name: def.name,
+              hex: activeCol,
+              sub: def.sub,
+              isCustom: !!customVal,
+              onOpen: () => openComponentColorPicker(def.key),
+              onReset: () => {
+                CFG.compColors[def.key] = '';
+                if (def.syncKey) CFG[def.syncKey] = '';
+                saveCfg(); refreshAll(); renderPage();
+              }
+            });
           })
         )
       );
@@ -14004,7 +14067,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
               if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('grim-pulse-hl'); setTimeout(() => el.classList.remove('grim-pulse-hl'), 1200); }
             }, 80);
           };
-          skinBodyCards = _curSkinObj.renderTab1({ P, bookPage, bookLine, activeTab, switchTab, makeStepperRow, renderPage, buildRealPreviewCard, buildFrameColorsSection, jumpToSetting: jumpToSettingDc }) || [];
+          skinBodyCards = _curSkinObj.renderTab1({ P, bookPage, bookLine, activeTab, switchTab, makeStepperRow, renderPage, buildRealPreviewCard, buildFrameColorsSection, makeUnifiedColorTile, openModalColorPicker, jumpToSetting: jumpToSettingDc }) || [];
         } else if (CFG.skin === 'cat') {
         const curN = getCurrentNames();
         const codeHdrLabels = {
@@ -14147,34 +14210,35 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
               on: { change: e => { saveLookSnapshot('Đổi bảng màu Pastel'); CFG.cat.palette = e.target.value; saveCurrentModeColorOverride(); saveCfg(); refreshAll(); renderPage(); } }
             }, ...Object.entries(CAT_PALETTES).map(([k, v]) => h('option', { value: k, selected: CFG.cat.palette === k, textContent: v.label })))
           ),
-          h('div', { style: 'display:grid;grid-template-columns:repeat(2,1fr);gap:6px;' },
+          h('div', { className: 'grim-comp-list' },
             colorRoles.map(([k, desc]) => {
               const mapKey = { p: 'a1', a: 'a2', c: 'panel', s: 'panel2', b: 'bg' }[k];
               const curVal = (CFG.cat.palette === 'custom' ? CFG.cat.custom[k] : (P.c[mapKey] || CFG.cat.custom[k])) || '#7CC8EA';
-              const hexLbl = h('small', { style: 'font-family:var(--font-code);font-size:9px;opacity:0.85;' }, curVal);
-              return h('label', { style: `display:flex;align-items:center;gap:6px;padding:4px 6px;background:${bookPage};border:1.5px solid ${bookLine};border-radius:8px;cursor:pointer;` },
-                h('input', {
-                  type: 'color', value: curVal,
-                  style: 'width:26px;height:24px;border:1.5px solid #1E1B4B;border-radius:5px;cursor:pointer;padding:0;flex-shrink:0;',
-                  on: {
-                    input: e => {
-                      const v = e.target.value.toUpperCase();
-                      if (CFG.cat.palette !== 'custom') {
-                        CFG.cat.custom = { p: P.c.a1, a: P.c.a2, c: P.c.panel, s: P.c.panel2, b: P.c.bg };
-                      }
-                      CFG.cat.custom[k] = v;
-                      CFG.cat.palette = 'custom';
-                      hexLbl.textContent = v;
-                      saveCurrentModeColorOverride();
-                      saveCfg(); refreshAll(); updateLiveDemo();
+              const defThemeCol = ((CAT_THEMES[CFG.cat.theme] || CAT_THEMES.y2k)[P.dark ? 'dark' : 'light'] || {})[mapKey] || '#7CC8EA';
+              return makeUnifiedColorTile({
+                name: desc,
+                hex: curVal,
+                isCustom: CFG.cat.palette === 'custom',
+                onOpen: () => openModalColorPicker(
+                  v => {
+                    if (CFG.cat.palette !== 'custom') {
+                      CFG.cat.custom = { p: P.c.a1, a: P.c.a2, c: P.c.panel, s: P.c.panel2, b: P.c.bg };
                     }
-                  }
-                }),
-                h('div', { style: 'display:flex;flex-direction:column;min-width:0;' },
-                  h('span', { style: 'font-size:10px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' }, desc),
-                  hexLbl
+                    CFG.cat.custom[k] = v;
+                    CFG.cat.palette = 'custom';
+                    updateLiveDemo();
+                  },
+                  curVal,
+                  desc,
+                  () => {
+                    CFG.cat.custom[k] = defThemeCol;
+                    updateLiveDemo();
+                  },
+                  { mode: 'bg', sampleText: desc },
+                  P,
+                  bookLine
                 )
-              );
+              });
             })
           ),
           buildFrameColorsSection(P, bookPage, bookLine, ['shadowCol', 'topbarBg', 'promptBg', 'runBg', 'bqBg', 'codeBg', 'border', 'icon'], 'Màu từng khung & Đổ bóng:')
@@ -14458,34 +14522,34 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
             h('span', {}, '🎨 TỰ PHỐI 5 MÀU GIAO DIỆN Y2K'),
             h('button', { className: 'grim-btn on', style: 'padding:2px 8px;font-size:10px;', type: 'button', textContent: '🎲 Random 5 màu', on: { click: rand5Colors } })
           ),
-          h('div', { style: 'display:grid;grid-template-columns:repeat(2,1fr);gap:6px;' },
+          h('div', { className: 'grim-comp-list' },
             colorRoles.map(([k, desc]) => {
               const curVal = (CFG.y2k.theme === 'custom' ? CFG.y2k.custom[k] : (Y2K_THEMES.find(t => t.id === CFG.y2k.theme)?.colors?.[k] || CFG.y2k.custom[k])) || '#5B8DEF';
-              const hexLbl = h('small', { style: 'font-family:var(--font-code);font-size:9px;opacity:0.85;' }, curVal);
-              return h('label', { style: `display:flex;align-items:center;gap:6px;padding:4px 6px;background:${P.bgCard};border:1.5px solid ${P.border};border-radius:4px;cursor:pointer;` },
-                h('input', {
-                  type: 'color', value: curVal,
-                  style: 'width:26px;height:24px;border:1.5px solid #090D16;border-radius:3px;cursor:pointer;padding:0;flex-shrink:0;',
-                  on: {
-                    input: e => {
-                      const v = e.target.value.toUpperCase();
-                      if (CFG.y2k.theme !== 'custom') {
-                        const base = Y2K_THEMES.find(t => t.id === CFG.y2k.theme)?.colors || DEFAULT_CFG.y2k.custom;
-                        CFG.y2k.custom = Object.assign({}, base);
-                      }
-                      CFG.y2k.custom[k] = v;
-                      CFG.y2k.theme = 'custom';
-                      hexLbl.textContent = v;
-                      saveCurrentModeColorOverride();
-                      saveCfg(); refreshAll(); updateLiveDemo();
+              const baseCols = Y2K_THEMES.find(t => t.id === CFG.y2k.theme)?.colors || DEFAULT_CFG.y2k.custom;
+              return makeUnifiedColorTile({
+                name: desc,
+                hex: curVal,
+                isCustom: CFG.y2k.theme === 'custom',
+                onOpen: () => openModalColorPicker(
+                  v => {
+                    if (CFG.y2k.theme !== 'custom') {
+                      CFG.y2k.custom = Object.assign({}, baseCols);
                     }
-                  }
-                }),
-                h('div', { style: 'display:flex;flex-direction:column;min-width:0;' },
-                  h('span', { style: 'font-size:10px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' }, desc),
-                  hexLbl
+                    CFG.y2k.custom[k] = v;
+                    CFG.y2k.theme = 'custom';
+                    updateLiveDemo();
+                  },
+                  curVal,
+                  desc,
+                  () => {
+                    CFG.y2k.custom[k] = (DEFAULT_CFG.y2k.custom[k] || '#5B8DEF');
+                    updateLiveDemo();
+                  },
+                  { mode: 'bg', sampleText: desc },
+                  P,
+                  P.border
                 )
-              );
+              });
             })
           ),
           buildFrameColorsSection(P, P.bgCard, P.border, ['shadowCol', 'topbarBg', 'promptBg', 'runBg', 'bqBg', 'codeBg', 'border', 'icon'], 'Màu từng khung & Đổ bóng:')
