@@ -2,10 +2,10 @@
 // @name         🎨 Cat Painting (Trang Trí & Đọc Truyện · 4-in-1)
 // @author       @Mèo-xù
 // @namespace    https://github.com/CielHaka/theme
-// @version      1.5.11
+// @version      1.5.12
 // @updateURL    https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
 // @downloadURL  https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
-// @description  Cat Painting v1.5.11 — Sửa triệt để lỗi rơi bộ đếm xuống chân tin khi chọn Cạnh tên, Đồng bộ 100% ô Thời gian với Đếm từ/chữ (màu, dấu ấn & dấu phân cách), Thêm chọn Font riêng cho Tên User/AI (mặc định Google AI, hỗ trợ theo font chính & đa dạng font) và nút dẫn nhanh sang tab Hồ sơ. (by @Mèo-xù)
+// @description  Cat Painting v1.5.12 — Sửa triệt để lỗi bấm PiP lần 1 mở nhầm Mini-Player (đợi sẵn metadata/khung hình để mở PiP hệ thống ngay lần chạm đầu), Loại bỏ hoàn toàn khựng/giật màn hình khi và sau khi bật PiP (captureStream(0) đẩy khung theo nhu cầu, tự hủy luồng video khi tắt PiP, bỏ reflow & quét DOM thừa trên chat dài). (by @Mèo-xù)
 // @match        https://aistudio.google.com/*
 // @run-at       document-end
 // @noframes
@@ -30,7 +30,7 @@
   const LS_CFG = 'grimoireVN_cfg_v20';
   const LS_AV = 'picoY2K_av_v20';
   const LS_BG = 'grimoireVN_bg_v10';
-  const APP_VER = '1.5.11';
+  const APP_VER = '1.5.12';
   const GRIM_AUTHOR = '@Mèo-xù';
 
   // ==================== 0. BỘ ĐO HIỆU NĂNG DEV ẨN (window.__grimPerf) ====================
@@ -8417,7 +8417,7 @@
   const lastLenMap = new WeakMap();
 
   let _genWatchLen = 0, _genWatchTs = 0, _wasRunning = false, _genStopSinceTs = 0, _userStoppedGen = false;
-  let _genCacheVal = false, _genCacheTs = 0;
+  let _genCacheVal = false, _genCacheTs = 0, _genLastActivityTs = 0;
 
   function isModelGenerating(forceFresh = false) {
     const now = Date.now();
@@ -8450,22 +8450,20 @@
       }
     }
 
-    if (!running) {
-      const turns = document.querySelectorAll('ms-chat-turn');
-      if (turns.length) {
-        const last = turns[turns.length - 1];
-        if (last && !last.classList.contains('pico-user')) {
-          const curLen = (last.textContent || '').length;
-          if (curLen > _genWatchLen) {
-            if (_genWatchLen > 0) _genWatchTs = now;
-            _genWatchLen = curLen;
-          } else if (curLen < _genWatchLen) {
-            _genWatchLen = curLen;
-          }
-          if (_genWatchTs && (now - _genWatchTs) < 1600) running = true;
+    if (!running && (_wasRunning || (now - _genLastActivityTs) < 25000)) {
+      const last = document.querySelector('ms-chat-turn:last-of-type');
+      if (last && !last.classList.contains('pico-user')) {
+        const curLen = (last.textContent || '').length;
+        if (curLen > _genWatchLen) {
+          if (_genWatchLen > 0) _genWatchTs = now;
+          _genWatchLen = curLen;
+        } else if (curLen < _genWatchLen) {
+          _genWatchLen = curLen;
         }
+        if (_genWatchTs && (now - _genWatchTs) < 1600) running = true;
       }
     }
+    if (running) _genLastActivityTs = now;
     _genCacheVal = running;
     _genCacheTs = now;
     return running;
@@ -8510,10 +8508,11 @@
     _genWatchLen = 0;
     _genWatchTs = 0;
     _genCacheTs = 0;
+    _genLastActivityTs = Date.now();
   }
 
-  function checkGenTransition() {
-    const running = isModelGenerating(true);
+  function checkGenTransition(forceFresh = true) {
+    const running = isModelGenerating(forceFresh);
     const now = Date.now();
     if (running) {
       _genStopSinceTs = 0;
@@ -11167,8 +11166,10 @@
 
   function getPiPDims() {
     const sz = CFG.pipSize || 'slim';
-    if (sz === 'standard') return { mode: 'standard', w: 320, h: 180, scale: 2 };
-    return { mode: 'slim', w: 276, h: 138, scale: 2 };
+    const isMob = (window.innerWidth || 0) <= 768;
+    const sc = isMob ? 1.5 : 2;
+    if (sz === 'standard') return { mode: 'standard', w: 320, h: 180, scale: sc };
+    return { mode: 'slim', w: 276, h: 138, scale: sc };
   }
 
   function syncPiPCanvasSize() {
@@ -11356,7 +11357,7 @@
       ctx.restore();
 
       ctx.textAlign = 'center';
-      const stCat = getLivePiPStats(sec);
+      const stCat = getLivePiPStats(sec, gen || isDoneAlert);
       if (gen) {
         ctx.fillStyle = P.dark ? '#F9A8D4' : '#7C3AED';
         ctx.font = '800 16px system-ui, sans-serif';
@@ -11575,7 +11576,7 @@
       ctx.restore();
 
       ctx.textAlign = 'center';
-      const stY2k = getLivePiPStats(sec);
+      const stY2k = getLivePiPStats(sec, gen || isDoneAlert);
       if (gen) {
         ctx.fillStyle = P.boldCol;
         ctx.font = '800 16px system-ui, sans-serif';
@@ -11688,7 +11689,7 @@
       drawY2kPixelCat(ctx, 0, 0, catMode, pipFrame, P);
       ctx.restore();
       ctx.textAlign = 'center';
-      const stDc = getLivePiPStats(sec);
+      const stDc = getLivePiPStats(sec, gen || isDoneAlert);
       if (gen) {
         ctx.fillStyle = P.alert; ctx.font = '800 15.5px monospace'; ctx.fillText(stDc.isThinkingOnly ? `Đang nghĩ${dots}` : `Đang viết${dots}`, 186, 64);
         ctx.fillStyle = P.muted; ctx.font = '600 12px system-ui, sans-serif'; ctx.fillText(`${stDc.liveWords} chữ · ${stDc.mm}:${stDc.ss}`, 186, 88);
@@ -11717,33 +11718,45 @@
     }
   }
 
-  function getLivePiPStats(sec) {
+  let _pipStatsCache = { el: null, rawLen: -1, ts: 0, liveWords: 0, isThinkingOnly: false };
+  function getLivePiPStats(sec, active = true) {
     const mm = Math.floor(sec / 60);
     const ss = String(sec % 60).padStart(2, '0');
-    const turns = document.querySelectorAll('ms-chat-turn');
-    let lastModel = null;
-    for (let i = turns.length - 1; i >= 0; i--) {
-      if (!turns[i].classList.contains('pico-user')) { lastModel = turns[i]; break; }
+    // Khi AI đang rảnh (không viết & không thông báo xong), bỏ qua 100% việc quét DOM đếm chữ
+    if (!active) return { mm, ss, liveWords: 0, isThinkingOnly: false };
+    let lastModel = document.querySelector('ms-chat-turn:last-of-type');
+    let hops = 0;
+    while (lastModel && hops < 4) {
+      if (lastModel.tagName === 'MS-CHAT-TURN' && !lastModel.classList.contains('pico-user')) break;
+      lastModel = lastModel.previousElementSibling;
+      hops++;
     }
-    let liveWords = 0, hasThought = false;
-    if (lastModel) {
-      hasThought = !!lastModel.querySelector('ms-thought-chunk, ms-thinking-chunk, ms-collapsible-thought-chunk');
-      const chunks = lastModel.querySelectorAll('ms-text-chunk, ms-cmark-node');
-      let txt = '';
-      for (let i = 0; i < chunks.length; i++) {
-        const ch = chunks[i];
-        if (ch.closest('ms-thought-chunk, ms-thinking-chunk, ms-collapsible-thought-chunk, .actions-container, [data-pico]')) continue;
-        if (ch.tagName === 'MS-CMARK-NODE' && ch.closest('ms-text-chunk')) continue;
-        txt += ' ' + (ch.textContent || '');
-      }
-      if (!txt.trim()) {
-        const tc = lastModel.querySelector('.turn-content');
-        if (tc && !hasThought) txt = tc.textContent || '';
-      }
-      const clean = txt.trim();
-      liveWords = clean ? clean.split(/\s+/).filter(Boolean).length : 0;
+    if (!lastModel || lastModel.tagName !== 'MS-CHAT-TURN' || lastModel.classList.contains('pico-user')) {
+      return { mm, ss, liveWords: 0, isThinkingOnly: false };
     }
-    return { mm, ss, liveWords, isThinkingOnly: hasThought && liveWords === 0 };
+    const now = Date.now();
+    const rawLen = (lastModel.textContent || '').length;
+    if (_pipStatsCache.el === lastModel && (_pipStatsCache.rawLen === rawLen || (now - _pipStatsCache.ts) < 900)) {
+      return { mm, ss, liveWords: _pipStatsCache.liveWords, isThinkingOnly: _pipStatsCache.isThinkingOnly };
+    }
+    const hasThought = !!lastModel.querySelector('ms-thought-chunk, ms-thinking-chunk, ms-collapsible-thought-chunk');
+    const chunks = lastModel.querySelectorAll('ms-text-chunk, ms-cmark-node');
+    let txt = '';
+    for (let i = 0; i < chunks.length; i++) {
+      const ch = chunks[i];
+      if (ch.closest('ms-thought-chunk, ms-thinking-chunk, ms-collapsible-thought-chunk, .actions-container, [data-pico]')) continue;
+      if (ch.tagName === 'MS-CMARK-NODE' && ch.closest('ms-text-chunk')) continue;
+      txt += ' ' + (ch.textContent || '');
+    }
+    if (!txt.trim()) {
+      const tc = lastModel.querySelector('.turn-content');
+      if (tc && !hasThought) txt = tc.textContent || '';
+    }
+    const clean = txt.trim();
+    const liveWords = clean ? clean.split(/\s+/).length : 0;
+    const isThinkingOnly = hasThought && liveWords === 0;
+    _pipStatsCache = { el: lastModel, rawLen, ts: now, liveWords, isThinkingOnly };
+    return { mm, ss, liveWords, isThinkingOnly };
   }
 
   function drawPiPToCanvas(canvas) {
@@ -11842,7 +11855,7 @@
     }
 
     if (d.mode === 'slim') {
-      const { mm, ss, liveWords, isThinkingOnly } = getLivePiPStats(sec);
+      const { mm, ss, liveWords, isThinkingOnly } = getLivePiPStats(sec, gen || isDoneAlert);
       ctx.save();
       ctx.translate(20, 44);
       ctx.scale(0.92, 0.92);
@@ -11963,52 +11976,171 @@
   }
 
   let _pipIdleTick = 0;
+  let _pipLastDockSyncState = '';
+  let pipPlayPromise = null;
+  let pipReadyPromise = null;
+  let pipManualCapture = false;
+
+  function isWebkitPiPVideo(v) {
+    return !!(v && typeof v.webkitSetPresentationMode === 'function' &&
+      (typeof v.webkitSupportsPresentationMode !== 'function' || v.webkitSupportsPresentationMode('picture-in-picture')));
+  }
+
   function startPiPLoop() {
     if (pipTimer || GRIM_PAUSED) return;
+    _pipIdleTick = 0;
     pipTimer = setInterval(() => {
       if (GRIM_PAUSED) { stopPiPLoop(); return; }
-      if (!document.hidden && (Date.now() - lastUserScrollTs) < 650) return;
-      checkGenTransition();
-      const fgIdle = !document.hidden && !_wasRunning && pipDoneAlertUntil <= Date.now();
-      if (fgIdle) {
+      const hidden = document.hidden;
+      // Khi đang vuốt cuộn ở tab chính: bỏ qua hoàn toàn để cuộn 60fps không bao giờ khựng
+      if (!hidden && (Date.now() - lastUserScrollTs) < 900) return;
+
+      // Chỉ quét tươi DOM khi đang sinh chữ hoặc đang chạy nền; khi rảnh ở tab chính dùng cache nhẹ
+      const needFreshGen = _wasRunning || hidden || (_pipIdleTick % 3 === 0);
+      checkGenTransition(needFreshGen);
+      const activeGen = _wasRunning || pipDoneAlertUntil > Date.now();
+
+      if (!hidden && !activeGen) {
         _pipIdleTick++;
-        if (_pipIdleTick % 3 !== 0) return;
+        // Đang rảnh ở tab chính ("Giữ phiên sống"): chỉ cập nhật 1 khung nhẹ mỗi ~3 giây
+        if (_pipIdleTick % 4 !== 0) return;
       } else {
         _pipIdleTick = 0;
       }
+
       drawPiPFrame();
-      if (document.hidden && isPiPActive()) {
+      if (hidden && isPiPActive()) {
         if (pipVideo && pipVideo.paused) pipVideo.play().catch(() => {});
       }
-      if (!document.hidden && typeof syncPipSideDock === 'function') syncPipSideDock();
-    }, 400);
+      if (!hidden && typeof syncPipSideDock === 'function') {
+        const stSig = (isPiPActive() ? '1' : '0') + ':' + (_wasRunning ? '1' : '0') + ':' + (pipDoneAlertUntil > Date.now() ? '1' : '0');
+        if (activeGen || stSig !== _pipLastDockSyncState) {
+          _pipLastDockSyncState = stSig;
+          syncPipSideDock();
+        }
+      }
+    }, 750);
   }
 
   function stopPiPLoop() {
     clearInterval(pipTimer);
     pipTimer = 0;
+    _pipIdleTick = 0;
+  }
+
+  // Giải phóng hoàn toàn luồng video & bộ mã hóa GPU sau khi đóng PiP để trả lại độ mượt 100% như vừa tải lại trang
+  function teardownPiPStream(forceRemove = false) {
+    stopPiPLoop();
+    clearInterval(pipWarmTimer);
+    pipWarmTimer = 0;
+    if (!pipVideo) {
+      pipPrimed = false;
+      pipPlayPromise = null;
+      pipReadyPromise = null;
+      return;
+    }
+    const keepForWebkit = !forceRemove && isWebkitPiPVideo(pipVideo) && typeof pipVideo.requestPictureInPicture !== 'function';
+    try { pipVideo.pause(); } catch (e) {}
+    if (keepForWebkit) {
+      // iOS Safari cần gọi webkitSetPresentationMode đồng bộ khi bấm lại -> chỉ tạm dừng video, không gỡ khỏi DOM
+      return;
+    }
+    try {
+      const st = pipVideo.srcObject;
+      if (st && typeof st.getTracks === 'function') {
+        st.getTracks().forEach(tr => { try { tr.stop(); } catch (e) {} });
+      }
+      pipVideo.srcObject = null;
+    } catch (e) {}
+    try { if (pipVideo.parentNode) pipVideo.remove(); } catch (e) {}
+    pipVideo = null;
+    pipPrimed = false;
+    pipPlayPromise = null;
+    pipReadyPromise = null;
+    pipManualCapture = false;
+  }
+
+  function attachPiPStream(preferManual = true) {
+    if (!pipCanvas || !pipVideo || typeof pipCanvas.captureStream !== 'function') return;
+    try {
+      const oldSt = pipVideo.srcObject;
+      if (oldSt && typeof oldSt.getTracks === 'function') {
+        oldSt.getTracks().forEach(tr => { try { tr.stop(); } catch (e) {} });
+      }
+    } catch (e) {}
+    pipManualCapture = false;
+    const supportsReqFrame = typeof window.CanvasCaptureMediaStreamTrack === 'function' &&
+      typeof window.CanvasCaptureMediaStreamTrack.prototype.requestFrame === 'function';
+    const isSafariWk = isWebkitPiPVideo(pipVideo) && typeof pipVideo.requestPictureInPicture !== 'function';
+    let stream = null;
+    if (preferManual && supportsReqFrame && !isSafariWk) {
+      // captureStream(0): 0 FPS tự động — chỉ mã hóa đúng 1 khung khi gọi track.requestFrame(), KHÔNG tốn GPU khi cuộn!
+      try {
+        stream = pipCanvas.captureStream(0);
+        const tr = stream && stream.getVideoTracks && stream.getVideoTracks()[0];
+        if (tr && typeof tr.requestFrame === 'function') {
+          pipManualCapture = true;
+        }
+      } catch (e) { stream = null; }
+    }
+    if (!stream) {
+      // Fallback siêu nhẹ 2 FPS (giảm 7.5x tải GPU so với 15 FPS) cho Safari/trình duyệt không hỗ trợ captureStream(0)
+      try { stream = pipCanvas.captureStream(2); }
+      catch (err) { stream = pipCanvas.captureStream(); }
+    }
+    pipVideo.srcObject = stream;
+  }
+
+  function buildPiPReadyPromise(video) {
+    if (!video) return Promise.resolve(false);
+    if (video.readyState >= 1) return Promise.resolve(true);
+    return new Promise(resolve => {
+      let done = false;
+      const finish = ok => {
+        if (done) return;
+        done = true;
+        clearTimeout(tm);
+        video.removeEventListener('loadedmetadata', onOk);
+        video.removeEventListener('loadeddata', onOk);
+        video.removeEventListener('canplay', onOk);
+        resolve(ok);
+      };
+      const onOk = () => finish(true);
+      video.addEventListener('loadedmetadata', onOk, { once: true });
+      video.addEventListener('loadeddata', onOk, { once: true });
+      video.addEventListener('canplay', onOk, { once: true });
+      const tm = setTimeout(() => finish(video.readyState >= 1), 900);
+    });
   }
 
   function primePiP() {
     if (!document.body) return;
     if (pipPrimed && pipVideo && pipVideo.isConnected) {
       try {
+        if (!pipVideo.srcObject) attachPiPStream(true);
         drawPiPFrame();
-        if (pipVideo.paused && !isPiPActive()) pipVideo.play().catch(() => {});
+        if (pipVideo.paused && !isPiPActive()) {
+          pipPlayPromise = pipVideo.play();
+          if (pipPlayPromise && pipPlayPromise.catch) pipPlayPromise.catch(() => {});
+        }
+        if (pipVideo.readyState < 1 && !pipReadyPromise) {
+          pipReadyPromise = buildPiPReadyPromise(pipVideo);
+        }
       } catch (e) {}
       return;
     }
     pipPrimed = true;
     try {
-      pipCanvas = document.createElement('canvas');
+      if (!pipCanvas) pipCanvas = document.createElement('canvas');
       const initD = getPiPDims();
       const sc = initD.scale || 1;
-      pipCanvas.width = initD.w * sc; pipCanvas.height = initD.h * sc;
-      // Thẻ video 2:1 nét 2x nuôi luồng live sẵn để iOS Safari & Android PiP mở tức thì 1 chạm và chạy nền mượt khi ra app khác
+      pipCanvas.width = Math.round(initD.w * sc);
+      pipCanvas.height = Math.round(initD.h * sc);
+      // Thẻ video ẩn gọn, không ép lớp nền lớn trên GPU; sẽ tự gỡ sạch khi tắt PiP
       pipVideo = h('video', {
-        muted: true, playsinline: true, autoplay: true, width: initD.w * sc, height: initD.h * sc, 'data-pico': '1',
+        muted: true, playsinline: true, autoplay: true, width: pipCanvas.width, height: pipCanvas.height, 'data-pico': '1',
         'x-webkit-airplay': 'deny',
-        style: `position:fixed;right:2px;bottom:2px;width:32px;height:${Math.round(32 * initD.h / initD.w)}px;opacity:0.01;pointer-events:none;z-index:1;`
+        style: 'position:fixed;right:0;bottom:0;width:2px;height:2px;opacity:0.001;pointer-events:none;z-index:-1;'
       });
       pipVideo.muted = true;
       pipVideo.defaultMuted = true;
@@ -12020,24 +12152,34 @@
       pipVideo.setAttribute('playsinline', '');
       pipVideo.setAttribute('webkit-playsinline', '');
       pipVideo.setAttribute('autoplay', '');
-      if (typeof pipCanvas.captureStream === 'function') {
-        try { pipVideo.srcObject = pipCanvas.captureStream(15); }
-        catch (err) { pipVideo.srcObject = pipCanvas.captureStream(); }
-      }
+      attachPiPStream(true);
       document.body.append(pipVideo);
+      pipReadyPromise = buildPiPReadyPromise(pipVideo);
       drawPiPFrame();
-      pipVideo.play().catch(() => {});
-      requestAnimationFrame(() => { drawPiPFrame(); });
-      setTimeout(() => { drawPiPFrame(); if (pipVideo && pipVideo.paused) pipVideo.play().catch(() => {}); }, 140);
-      // Nhịp giữ nóng siêu nhẹ (1.5s) khi ở trang để luồng captureStream trên iOS Safari không bao giờ bị ngủ trước lúc bấm PiP
-      clearInterval(pipWarmTimer);
-      pipWarmTimer = setInterval(() => {
-        if (!pipVideo || !pipVideo.isConnected || GRIM_PAUSED || document.hidden || isPiPActive()) return;
-        if (pipVideo.readyState < 2 || pipVideo.paused || isModelGenerating()) {
-          drawPiPFrame();
-          if (pipVideo.paused) pipVideo.play().catch(() => {});
+      pipPlayPromise = pipVideo.play();
+      if (pipPlayPromise && pipPlayPromise.catch) pipPlayPromise.catch(() => {});
+      requestAnimationFrame(() => { if (pipVideo && pipVideo.isConnected) drawPiPFrame(); });
+      setTimeout(() => {
+        if (!pipVideo || !pipVideo.isConnected) return;
+        drawPiPFrame();
+        if (pipVideo.paused && (isPiPActive() || pipBusy)) {
+          pipPlayPromise = pipVideo.play();
+          if (pipPlayPromise && pipPlayPromise.catch) pipPlayPromise.catch(() => {});
         }
-      }, 1500);
+      }, 50);
+
+      // Chỉ bật nhịp giữ nóng nhẹ (4s) trên iOS WebKit; Android Chrome & PC KHÔNG chạy timer nền khi PiP đang tắt
+      clearInterval(pipWarmTimer);
+      pipWarmTimer = 0;
+      if (isWebkitPiPVideo(pipVideo) && typeof pipVideo.requestPictureInPicture !== 'function') {
+        pipWarmTimer = setInterval(() => {
+          if (!pipVideo || !pipVideo.isConnected || GRIM_PAUSED || document.hidden || isPiPActive()) return;
+          if ((Date.now() - lastUserScrollTs) < 1200) return;
+          if (pipVideo.readyState < 2) {
+            drawPiPFrame();
+          }
+        }, 4000);
+      }
 
       const onChange = () => {
         pipBusy = false;
@@ -12067,15 +12209,79 @@
           } else if (CFG.pipAutoCloseOnReturn === false && !document.hidden && pipLeftChat && pipUserWanted && !isEdgePiPActive()) {
             setTimeout(() => { if (!isPiPActive() && !isEdgePiPActive() && pipUserWanted) showPipRecoverPill(); }, 350);
           }
+          // Đóng PiP xong -> dọn sạch luồng video & track GPU sau 120ms để cuộn mượt ngay lập tức như vừa tải trang
+          setTimeout(() => {
+            if (!isPiPActive() && !pipBusy) teardownPiPStream(false);
+          }, 120);
         }
         updateHubTileStates();
         if (typeof syncPipSideDock === 'function') syncPipSideDock();
       };
-      // Chỉ giữ sự kiện chuyển chế độ PiP (không bắt 'pause' và không chiếm MediaSession)
       pipVideo.addEventListener('enterpictureinpicture', onChange);
       pipVideo.addEventListener('leavepictureinpicture', onChange);
       pipVideo.addEventListener('webkitpresentationmodechanged', onChange);
     } catch (e) {}
+  }
+
+  // Đảm bảo metadata của pipVideo đã sẵn sàng (readyState >= 1) ngay trong lần chạm đầu tiên để Android/PC không bị InvalidStateError
+  function ensurePiPVideoReady(maxWaitMs = 950) {
+    primePiP();
+    if (!pipVideo) return Promise.resolve(false);
+    drawPiPFrame();
+    if (pipVideo.paused) {
+      pipPlayPromise = pipVideo.play();
+      if (pipPlayPromise && pipPlayPromise.catch) pipPlayPromise.catch(() => {});
+    }
+    if (pipVideo.readyState >= 1) return Promise.resolve(true);
+
+    return new Promise(resolve => {
+      let settled = false;
+      const done = ok => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(fallbackTm);
+        clearTimeout(hardTm);
+        if (pipVideo) {
+          pipVideo.removeEventListener('loadedmetadata', onReady);
+          pipVideo.removeEventListener('loadeddata', onReady);
+          pipVideo.removeEventListener('canplay', onReady);
+        }
+        resolve(ok);
+      };
+      const onReady = () => {
+        if (pipVideo) drawPiPFrame();
+        done(true);
+      };
+      pipVideo.addEventListener('loadedmetadata', onReady, { once: true });
+      pipVideo.addEventListener('loadeddata', onReady, { once: true });
+      pipVideo.addEventListener('canplay', onReady, { once: true });
+
+      // Đẩy thêm 1 khung ở frame kế tiếp để Chromium nạp metadata ngay lập tức
+      requestAnimationFrame(() => {
+        if (!settled && pipVideo) {
+          drawPiPFrame();
+          if (pipVideo.readyState >= 1) done(true);
+        }
+      });
+
+      // Nếu thiết bị/WebView lạ không nạp metadata với captureStream(0) sau 320ms -> tự hạ về captureStream(2) ngay trong cùng thao tác chạm
+      const fallbackTm = setTimeout(() => {
+        if (settled || !pipVideo) return;
+        if (pipVideo.readyState >= 1) { done(true); return; }
+        if (pipManualCapture) {
+          attachPiPStream(false);
+          drawPiPFrame();
+          pipPlayPromise = pipVideo.play();
+          if (pipPlayPromise && pipPlayPromise.catch) pipPlayPromise.catch(() => {});
+        } else {
+          drawPiPFrame();
+        }
+      }, 320);
+
+      const hardTm = setTimeout(() => {
+        done(!!(pipVideo && pipVideo.readyState >= 1));
+      }, maxWaitMs);
+    });
   }
 
   let pipOpenedAt = 0;
@@ -12090,6 +12296,7 @@
     if (!nativeOn && !edgeOn) {
       setPipUserWanted(false);
       hidePipRecoverPill();
+      teardownPiPStream(false);
       return false;
     }
     setPipUserWanted(false);
@@ -12097,11 +12304,14 @@
     stopPiPLoop();
     try {
       if (document.pictureInPictureElement && typeof document.exitPictureInPicture === 'function') {
-        document.exitPictureInPicture().catch(() => {});
+        document.exitPictureInPicture().finally(() => { if (!isPiPActive()) teardownPiPStream(false); }).catch(() => {});
       } else if (pipVideo && pipVideo.webkitPresentationMode === 'picture-in-picture' && typeof pipVideo.webkitSetPresentationMode === 'function') {
         pipVideo.webkitSetPresentationMode('inline');
+        setTimeout(() => { if (!isPiPActive()) teardownPiPStream(false); }, 180);
+      } else {
+        teardownPiPStream(false);
       }
-    } catch (e) {}
+    } catch (e) { teardownPiPStream(false); }
     if (edgeOn && typeof closeEdgePiP === 'function') closeEdgePiP();
     updateHubTileStates();
     if (typeof syncPipSideDock === 'function') syncPipSideDock();
@@ -12115,58 +12325,82 @@
   function toggleNativePiPOnly() {
     getAudio(); // mở khóa AudioContext ngay trong thao tác chạm
     if (pipBusy) return;
-    checkGenTransition();
-    primePiP();
-    if (!pipVideo) { openEdgePiP(); return; }
-    drawPiPFrame();
-    const lockBrief = (ms = 650) => {
+    checkGenTransition(true);
+    const lockBrief = (ms = 1100) => {
       pipBusy = true;
       setTimeout(() => { pipBusy = false; }, ms);
     };
-    const enterStdPiP = () => {
-      if (typeof pipVideo.requestPictureInPicture !== 'function') {
-        pipBusy = false;
-        openEdgePiP();
-        return;
-      }
-      pipVideo.requestPictureInPicture().then(() => {
-        pipBusy = false;
-        startPiPLoop();
-        if (isModelGenerating() || _wasRunning) startBgKeepAlive();
-        if (isEdgePiPActive()) closeEdgePiP();
-        updateHubTileStates();
-        if (typeof syncPipSideDock === 'function') syncPipSideDock();
-        showToast(CFG.pipAutoCloseOnReturn === false
-          ? '🐾 Đã bật PiP hệ thống! Vuốt thoát app để xem tiến độ (đang chọn Luôn bật PiP).'
-          : '🐾 Đã bật PiP hệ thống! Vuốt thoát app để xem tiến độ — quay lại chat sẽ tự tắt.');
-      }).catch(() => {
-        pipBusy = false;
-        openEdgePiP();
-        showToast('Trình duyệt không mở được PiP hệ thống — đã bật Mini-Player nổi trong trang!');
-      });
-    };
+
     try {
       if (isPiPActive()) {
         setPipUserWanted(false);
-        lockBrief(350);
-        if (document.pictureInPictureElement) document.exitPictureInPicture().finally(() => { pipBusy = false; updateHubTileStates(); });
-        else if (pipVideo.webkitSetPresentationMode) { pipVideo.webkitSetPresentationMode('inline'); setTimeout(() => { pipBusy = false; updateHubTileStates(); }, 180); }
+        lockBrief(400);
+        if (document.pictureInPictureElement) {
+          document.exitPictureInPicture().finally(() => {
+            pipBusy = false;
+            if (!isPiPActive()) teardownPiPStream(false);
+            updateHubTileStates();
+            if (typeof syncPipSideDock === 'function') syncPipSideDock();
+          });
+        } else if (pipVideo && pipVideo.webkitSetPresentationMode) {
+          pipVideo.webkitSetPresentationMode('inline');
+          setTimeout(() => {
+            pipBusy = false;
+            if (!isPiPActive()) teardownPiPStream(false);
+            updateHubTileStates();
+            if (typeof syncPipSideDock === 'function') syncPipSideDock();
+          }, 180);
+        }
         showToast('Đã tắt cửa sổ Giữ phiên (PiP)');
         return;
       }
+
+      primePiP();
+      if (!pipVideo) { openEdgePiP(); return; }
       setPipUserWanted(true);
       hidePipRecoverPill();
-      lockBrief(700);
-      const playPr = pipVideo.paused ? pipVideo.play() : null;
-      if (playPr && playPr.catch) playPr.catch(() => {});
+      lockBrief(1300);
 
-      const hasWebkitPiP = typeof pipVideo.webkitSetPresentationMode === 'function' &&
-        (typeof pipVideo.webkitSupportsPresentationMode !== 'function' || pipVideo.webkitSupportsPresentationMode('picture-in-picture'));
+      const enterStdPiP = (canRetry = true) => {
+        if (!pipVideo || typeof pipVideo.requestPictureInPicture !== 'function') {
+          pipBusy = false;
+          teardownPiPStream(false);
+          openEdgePiP();
+          return;
+        }
+        drawPiPFrame();
+        pipVideo.requestPictureInPicture().then(() => {
+          pipBusy = false;
+          startPiPLoop();
+          if (isModelGenerating() || _wasRunning) startBgKeepAlive();
+          if (isEdgePiPActive()) closeEdgePiP();
+          updateHubTileStates();
+          if (typeof syncPipSideDock === 'function') syncPipSideDock();
+          showToast(CFG.pipAutoCloseOnReturn === false
+            ? '🐾 Đã bật PiP hệ thống! Vuốt thoát app để xem tiến độ (đang chọn Luôn bật PiP).'
+            : '🐾 Đã bật PiP hệ thống! Vuốt thoát app để xem tiến độ — quay lại chat sẽ tự tắt.');
+        }).catch(err => {
+          const isMetaRace = err && (err.name === 'InvalidStateError' || /metadata|ready/i.test(String(err.message || '')));
+          if (canRetry && isMetaRace && pipVideo && pipVideo.isConnected) {
+            if (pipManualCapture && pipVideo.readyState < 1) attachPiPStream(false);
+            drawPiPFrame();
+            if (pipVideo.paused) pipVideo.play().catch(() => {});
+            setTimeout(() => enterStdPiP(false), 160);
+            return;
+          }
+          pipBusy = false;
+          teardownPiPStream(false);
+          openEdgePiP();
+          showToast('Trình duyệt không mở được PiP hệ thống — đã bật Mini-Player nổi trong trang!');
+        });
+      };
 
-      if (hasWebkitPiP) {
-        // QUAN TRỌNG CHO iOS SAFARI: Gọi webkitSetPresentationMode ĐỒNG BỘ ngay trong thao tác click (không chờ Promise.then làm mất quyền user-gesture!)
+      const hasWebkitPiP = isWebkitPiPVideo(pipVideo);
+      if (hasWebkitPiP && typeof pipVideo.requestPictureInPicture !== 'function') {
+        // QUAN TRỌNG CHO iOS SAFARI: Gọi webkitSetPresentationMode ĐỒNG BỘ ngay trong thao tác click
         let entered = false;
         try {
+          if (pipVideo.paused) pipVideo.play().catch(() => {});
           drawPiPFrame();
           pipVideo.webkitSetPresentationMode('picture-in-picture');
           entered = true;
@@ -12185,31 +12419,32 @@
               showToast(CFG.pipAutoCloseOnReturn === false
                 ? '🐾 Đã bật PiP hệ thống! Vuốt thoát app để xem tiến độ (đang chọn Luôn bật PiP).'
                 : '🐾 Đã bật PiP hệ thống! Vuốt thoát app để xem tiến độ — quay lại chat sẽ tự tắt.');
-            } else if (typeof pipVideo.requestPictureInPicture === 'function') {
-              enterStdPiP();
             } else {
               stopPiPLoop();
+              teardownPiPStream(false);
               showToast('Hãy bấm lại 1 lần nữa hoặc kiểm tra mục "Hình trong hình" trong Cài đặt iPhone.');
             }
           }, 900);
-        } else if (typeof pipVideo.requestPictureInPicture === 'function') {
-          enterStdPiP();
         } else {
           pipBusy = false;
+          teardownPiPStream(false);
           openEdgePiP();
         }
       } else if (typeof pipVideo.requestPictureInPicture === 'function') {
-        if (pipVideo.readyState < 1 && playPr && playPr.then) {
-          playPr.then(() => { drawPiPFrame(); enterStdPiP(); }).catch(enterStdPiP);
+        // Android Chrome / Desktop: luôn chờ readyState >= 1 (thường ~25-80ms) rồi mới gọi requestPictureInPicture -> thành công ngay lần bấm 1!
+        if (pipVideo.readyState >= 1) {
+          enterStdPiP(true);
         } else {
-          enterStdPiP();
+          ensurePiPVideoReady(950).then(() => enterStdPiP(true));
         }
       } else {
         pipBusy = false;
+        teardownPiPStream(false);
         openEdgePiP();
       }
     } catch (e) {
       pipBusy = false;
+      teardownPiPStream(false);
       openEdgePiP();
     }
   }
@@ -13058,7 +13293,6 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     if (!document.body) return;
     pipOpenedAt = Date.now();
     pipLeftChat = false;
-    primePiP();
     if (pipEdgeEl && pipEdgeEl.isConnected) {
       CFG.pipEdgeTucked = !CFG.pipEdgeTucked;
       saveCfg();
@@ -13188,9 +13422,10 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     clearInterval(pipEdgeTimer);
     pipEdgeTimer = setInterval(() => {
       if (!isEdgePiPActive()) { clearInterval(pipEdgeTimer); pipEdgeTimer = 0; return; }
-      checkGenTransition();
+      if (!document.hidden && (Date.now() - lastUserScrollTs) < 850) return;
+      checkGenTransition(_wasRunning);
       drawPiPFrame();
-    }, 480);
+    }, 800);
     updateHubTileStates();
     showToast('🐾 Đã mở Mèo PiP! Bấm ‹ / › hoặc vuốt ngang để thu gọn, kéo lên/xuống để đổi vị trí.');
   }
@@ -13220,11 +13455,11 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     return s;
   }
 
-  let _lastPipLeftPx = -1;
-  function syncPipSideDock() {
+  let _lastPipLeftPx = -1, _lastPipPosMeasureTs = 0;
+  function syncPipSideDock(forceMeasure = false) {
     if (!CFG.pipDock || GRIM_PAUSED || CFG.zenMode) {
       document.querySelectorAll('#grim-pip-dock').forEach(el => el.remove());
-      pipDockEl = null; pipDockTimeEl = null; _lastPipBotPx = -1; _lastPipLeftPx = -1;
+      pipDockEl = null; pipDockTimeEl = null; _lastPipBotPx = -1; _lastPipLeftPx = -1; _lastPipPosMeasureTs = 0;
       return;
     }
     const allDocks = document.querySelectorAll('#grim-pip-dock');
@@ -13248,7 +13483,9 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       document.body.append(pipDockEl);
     }
     if (!pipDockEl) return;
-    if ((Date.now() - lastUserScrollTs) >= 650) {
+    const nowDockTs = Date.now();
+    if ((forceMeasure || _lastPipBotPx < 0 || (nowDockTs - _lastPipPosMeasureTs) >= 3500) && (nowDockTs - lastUserScrollTs) >= 750) {
+      _lastPipPosMeasureTs = nowDockTs;
       const promptBox = document.querySelector('.prompt-box-container, ms-prompt-box, ms-prompt-input');
       if (promptBox) {
         const pr = promptBox.getBoundingClientRect();
@@ -18767,7 +19004,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       GRIM_PAUSED = next;
       syncResponsiveState();
       if (GRIM_PAUSED) {
-        stopPiPLoop();
+        teardownPiPStream(true);
         stopBgKeepAlive(0, true);
         if (typeof window.__grimSyncFxLoop === 'function') window.__grimSyncFxLoop();
         updateHubTileStates();
@@ -18868,7 +19105,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
 
     window.addEventListener('resize', () => {
       bumpDomGen();
-      GrimSched.schedule('resizeCast', () => { updateVNPromptCast(); syncPromptCompactControls(); syncLaunchTriggers(); syncTopbarMetrics(); }, { delay: 120 });
+      GrimSched.schedule('resizeCast', () => { updateVNPromptCast(); syncPromptCompactControls(); syncLaunchTriggers(); syncTopbarMetrics(); syncPipSideDock(true); }, { delay: 120 });
     }, { passive: true });
 
     document.addEventListener('input', () => { lastTypeTs = Date.now(); }, true);
