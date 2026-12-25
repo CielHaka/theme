@@ -2,12 +2,12 @@
 // @name         🎨 Cat Painting (Trang Trí & Đọc Truyện · 4-in-1)
 // @author       @Mèo-xù
 // @namespace    https://github.com/CielHaka/theme
-// @version      1.5.3
+// @version      1.5.10
 // @updateURL    https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
 // @downloadURL  https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
-// @description  Cat Painting v1.5.3 — Bản Trang trí & Đọc Truyện siêu nhẹ: 4 Skin (Grimoire · Cat Studio 10 theme + Simple chọn viền/không viền · Y2K Old Tech · Dreamcore), Xem trước trực quan dạng giao diện thật, Thu gọn thanh trên dạng nổi, Giảm khoảng cách khung chat, Nút Giữ phiên (PiP) thu gọn góc trái, Nút tròn xuống tin cuối, Đổi phản hồi cũ <1/3> cùng hàng Good/Bad, Ẩn câu quảng cáo Google AI, Thu gọn ô nhập 1 dòng, Hộp thư cập nhật, Đọc Truyện, Gọn luồng, Xuất Truyện & Âm thanh/TTS. (by @Mèo-xù)
+// @description  Cat Painting v1.5.10 — Cân thẳng lề trái dòng tên AI & khung Thoughts kiểu cũ, Tích hợp sẵn bộ đếm số từ & ký tự mỗi phản hồi (mặc định BẬT, tự nhường Studio Lab, tùy chỉnh trong Cài đặt nâng cao ở Giao diện), Mở rộng chỉnh màu chữ & 10 kiểu dấu ấn cho Tên User/AI và Đếm từ/chữ. (by @Mèo-xù)
 // @match        https://aistudio.google.com/*
-// @run-at       document-idle
+// @run-at       document-end
 // @noframes
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -30,8 +30,118 @@
   const LS_CFG = 'grimoireVN_cfg_v20';
   const LS_AV = 'picoY2K_av_v20';
   const LS_BG = 'grimoireVN_bg_v10';
-  const APP_VER = '1.5.3';
+  const APP_VER = '1.5.10';
   const GRIM_AUTHOR = '@Mèo-xù';
+
+  // ==================== 0. BỘ ĐO HIỆU NĂNG DEV ẨN (window.__grimPerf) ====================
+  const GrimPerf = (() => {
+    const MAX_SAMPLES = 40;
+    const buckets = {
+      hudOpen: [], modalOpen: [], tabSwitch: [], slider: [], scanPage: []
+    };
+    const longTasks = { count: 0, maxMs: 0, totalMs: 0, recent: [] };
+    const nowMs = () => (typeof performance !== 'undefined' && typeof performance.now === 'function') ? performance.now() : Date.now();
+    try {
+      if (typeof PerformanceObserver === 'function' && PerformanceObserver.supportedEntryTypes && PerformanceObserver.supportedEntryTypes.includes('longtask')) {
+        const po = new PerformanceObserver(list => {
+          const entries = list.getEntries();
+          for (let i = 0; i < entries.length; i++) {
+            const d = entries[i].duration || 0;
+            if (d > 50) {
+              longTasks.count++;
+              longTasks.totalMs += d;
+              if (d > longTasks.maxMs) longTasks.maxMs = d;
+              longTasks.recent.push(Math.round(d * 10) / 10);
+              if (longTasks.recent.length > 20) longTasks.recent.shift();
+            }
+          }
+        });
+        po.observe({ type: 'longtask', buffered: true });
+      }
+    } catch (e) {}
+
+    const record = (name, ms) => {
+      if (!buckets[name]) buckets[name] = [];
+      const arr = buckets[name];
+      const v = Math.max(0, Math.round((Number(ms) || 0) * 100) / 100);
+      arr.push(v);
+      if (arr.length > MAX_SAMPLES) arr.shift();
+    };
+    const summarize = arr => {
+      if (!arr || !arr.length) return { count: 0, avgMs: 0, p95Ms: 0, maxMs: 0, lastMs: 0 };
+      const sorted = arr.slice().sort((a, b) => a - b);
+      const sum = sorted.reduce((a, b) => a + b, 0);
+      const p95Idx = Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95));
+      return {
+        count: sorted.length,
+        avgMs: Math.round((sum / sorted.length) * 100) / 100,
+        p95Ms: sorted[p95Idx],
+        maxMs: sorted[sorted.length - 1],
+        lastMs: arr[arr.length - 1]
+      };
+    };
+    const api = {
+      now: nowMs,
+      record,
+      report() {
+        const metrics = {};
+        Object.keys(buckets).forEach(k => { metrics[k] = summarize(buckets[k]); });
+        const out = {
+          version: APP_VER,
+          turnsInDom: document.querySelectorAll('ms-chat-turn').length,
+          metrics,
+          longTasks: {
+            count: longTasks.count,
+            maxMs: Math.round(longTasks.maxMs * 10) / 10,
+            totalMs: Math.round(longTasks.totalMs * 10) / 10,
+            recentMs: longTasks.recent.slice()
+          }
+        };
+        try {
+          if (typeof console !== 'undefined') {
+            console.group(`[Cat Painting v${APP_VER}] Performance Report (turns=${out.turnsInDom})`);
+            if (console.table) console.table(metrics);
+            console.log('Long Tasks (>50ms):', out.longTasks);
+            console.groupEnd();
+          }
+        } catch (e) {}
+        return out;
+      },
+      reset() {
+        Object.keys(buckets).forEach(k => { buckets[k].length = 0; });
+        longTasks.count = 0; longTasks.maxMs = 0; longTasks.totalMs = 0; longTasks.recent.length = 0;
+        return '✓ Đã đặt lại bộ đếm hiệu năng Cat Painting.';
+      }
+    };
+    try { window.__grimPerf = api; } catch (e) {}
+    return api;
+  })();
+
+  window.__grimUiOverlayOpen = false;
+  let _grimHubIsOpen = false;
+  let _grimModalIsOpen = false;
+  let _moDirtyWhileOverlay = false;
+  let _sliderDraggingDepth = 0;
+  let _pendingSaveAfterDrag = false;
+  let _pendingRefreshAfterDrag = false;
+  let _debouncedRefreshTm = 0;
+
+  function syncUiOverlayFlag() {
+    const wasOpen = !!window.__grimUiOverlayOpen;
+    const isOpen = !!(_grimHubIsOpen || _grimModalIsOpen);
+    window.__grimUiOverlayOpen = isOpen;
+    window.__grimModalOpen = _grimModalIsOpen;
+    if (typeof window.__grimSyncFxLoop === 'function') window.__grimSyncFxLoop();
+    if (wasOpen && !isOpen) {
+      const hadDirty = _moDirtyWhileOverlay;
+      _moDirtyWhileOverlay = false;
+      if (hadDirty && typeof window.__grimWakeAfterOverlay === 'function') {
+        window.__grimWakeAfterOverlay();
+      } else if (GrimSched && GrimSched._tasks && GrimSched._tasks.size) {
+        GrimSched._arm(120);
+      }
+    }
+  }
   const THEME_ID = 'cat_painting';
   const GH_BASE = 'https://raw.githubusercontent.com/CielHaka/theme/main/';
   const GH_SCRIPT_URL = GH_BASE + 'cat-painting.user.js';
@@ -110,7 +220,7 @@
       try {
         if (typeof lastTypeTs === 'number' && now - lastTypeTs < 650) ms = Math.max(ms, 700);
         if (typeof lastUserScrollTs === 'number' && now - lastUserScrollTs < 700) ms = Math.max(ms, 750);
-        if (typeof isModelGenerating === 'function' && isModelGenerating()) ms = Math.max(ms, 850);
+        if (typeof _wasRunning === 'boolean' && _wasRunning) ms = Math.max(ms, 850);
       } catch (e) {}
       return ms;
     },
@@ -135,6 +245,14 @@
     },
     _flush() {
       if (!this._tasks.size) return;
+      if (window.__grimUiOverlayOpen) {
+        let hasUrgentOv = false;
+        this._tasks.forEach(t => { if (t.urgent) hasUrgentOv = true; });
+        if (!hasUrgentOv) {
+          this._arm(260);
+          return;
+        }
+      }
       const now = Date.now();
       const throttleMs = this.getDynamicThrottleMs();
       const elapsed = now - this._lastFlushAt;
@@ -914,7 +1032,7 @@
     antiLag: false, antiLagKeep: 8, antiLagAuto: true, antiLagAutoFold: true,
     turboRender: true, freezeSys: true, bgKeepAlive: true, idleSleep: true,
     introOn: true, fxEnabled: true, fxList: ['star'], fxDensity: 0.75,
-    soundOn: true, soundType: 'typewriter', soundVol: 0.85,
+    soundOn: true, soundFinishOnly: false, soundType: 'typewriter', soundVol: 0.85,
     ttsEnabled: true, ttsVoice: '', ttsRate: 1.0, ttsPitch: 1.0, ttsVol: 1.0,
     bookFont: 'serif', bookSize: 13.5, bookPaper: 'cream', bookChapEvery: 6, bookCleanOoc: true,
     showMobileScrubber: true, scrubberMode: 'mobile', pipSize: 'slim',
@@ -927,8 +1045,17 @@
     partStyle: {
       quote: { style: 'inherit', colorMode: 'both', bg: '', bgAlpha: 22, weight: 600 },
       bold:  { style: 'inherit', colorMode: 'both', bg: '', bgAlpha: 22 },
-      em:    { style: 'inherit', colorMode: 'both', bg: '', bgAlpha: 18 }
+      em:    { style: 'inherit', colorMode: 'both', bg: '', bgAlpha: 18 },
+      role:  { style: 'none',    colorMode: 'both', bg: '', bgAlpha: 22, weight: 600 },
+      meta:  { style: 'none',    colorMode: 'both', bg: '', bgAlpha: 18, weight: 500 }
     },
+    turnWordCount: true,
+    turnWordCountFmt: 'en',
+    turnWordCountPos: 'header',
+    turnMetaSep: '•',
+    rolePrefix: '',
+    customRoleColor: '',
+    customMetaColor: '',
     dialogueHighlight: 'always', liveStreamHighlight: true, readingProgress: true, readingStats: true, autoSaveProfile: true,
     splitModeColors: true, modeColors: { light: null, dark: null },
     compColors: {
@@ -951,6 +1078,7 @@
   if (!CFG.custom || typeof CFG.custom !== 'object') CFG.custom = Object.assign({}, DEFAULT_CFG.custom);
   if (!Array.isArray(CFG.fxList)) CFG.fxList = ['star'];
   if (!SOUND_ITEMS[CFG.soundType]) CFG.soundType = 'typewriter';
+  CFG.soundFinishOnly = !!CFG.soundFinishOnly;
   if (typeof CFG.skin !== 'string' || !CFG.skin) CFG.skin = 'grimoire';
   if (!THEMES.some(t => t.id === CFG.theme)) CFG.theme = 'monotone-bw';
   CFG.cat = Object.assign({}, DEFAULT_CFG.cat, (CFG.cat && typeof CFG.cat === 'object') ? CFG.cat : {});
@@ -1023,15 +1151,25 @@
   if (!['tap', 'both', 'top', 'bottom'].includes(CFG.turnActPos)) CFG.turnActPos = 'tap';
   if (typeof CFG.useCustomBg !== 'boolean') CFG.useCustomBg = true;
   if (!CFG.partStyle || typeof CFG.partStyle !== 'object') CFG.partStyle = JSON.parse(JSON.stringify(DEFAULT_CFG.partStyle));
-  for (const pk of ['quote', 'bold', 'em']) {
+  for (const pk of ['quote', 'bold', 'em', 'role', 'meta']) {
     if (!CFG.partStyle[pk] || typeof CFG.partStyle[pk] !== 'object') CFG.partStyle[pk] = Object.assign({}, DEFAULT_CFG.partStyle[pk]);
     const pObj = CFG.partStyle[pk];
-    if (pObj.style !== 'inherit' && !EMPH_MODES[pObj.style]) pObj.style = 'inherit';
+    const defSt = (pk === 'role' || pk === 'meta') ? 'none' : 'inherit';
+    if (pObj.style !== 'inherit' && !EMPH_MODES[pObj.style]) pObj.style = defSt;
     if (!['bg', 'both'].includes(pObj.colorMode)) pObj.colorMode = 'both';
     if (typeof pObj.bg !== 'string') pObj.bg = '';
-    pObj.bgAlpha = Math.min(70, Math.max(6, parseInt(pObj.bgAlpha, 10) || (pk === 'em' ? 18 : 22)));
+    pObj.bgAlpha = Math.min(70, Math.max(6, parseInt(pObj.bgAlpha, 10) || ((pk === 'em' || pk === 'meta') ? 18 : 22)));
   }
   CFG.partStyle.quote.weight = Math.min(700, Math.max(400, parseInt(CFG.partStyle.quote.weight, 10) || 600));
+  CFG.partStyle.role.weight = Math.min(800, Math.max(400, parseInt(CFG.partStyle.role.weight, 10) || 600));
+  CFG.partStyle.meta.weight = Math.min(700, Math.max(400, parseInt(CFG.partStyle.meta.weight, 10) || 500));
+  if (typeof CFG.turnWordCount !== 'boolean') CFG.turnWordCount = true;
+  if (!['en', 'vi', 'short'].includes(CFG.turnWordCountFmt)) CFG.turnWordCountFmt = 'en';
+  if (!['header', 'footer'].includes(CFG.turnWordCountPos)) CFG.turnWordCountPos = 'header';
+  if (typeof CFG.turnMetaSep !== 'string' || !CFG.turnMetaSep.trim()) CFG.turnMetaSep = '•';
+  if (typeof CFG.rolePrefix !== 'string') CFG.rolePrefix = '';
+  if (typeof CFG.customRoleColor !== 'string') CFG.customRoleColor = '';
+  if (typeof CFG.customMetaColor !== 'string') CFG.customMetaColor = '';
   if (!['slim', 'mini', 'standard'].includes(CFG.pipSize)) CFG.pipSize = 'slim';
   if (!Array.isArray(CFG.pinnedHubLite)) CFG.pinnedHubLite = LITE_HUB_PINS.slice();
   CFG.pinnedHubLite = CFG.pinnedHubLite.filter(k => LITE_HUB_PINS.includes(k));
@@ -1063,6 +1201,9 @@
     custom: JSON.parse(JSON.stringify(CFG.custom || {})),
     customText: CFG.customText, customBold: CFG.customBold, customCode: CFG.customCode,
     customQuote: CFG.customQuote, customEm: CFG.customEm, customMdBorder: CFG.customMdBorder,
+    customRoleColor: CFG.customRoleColor, customMetaColor: CFG.customMetaColor,
+    rolePrefix: CFG.rolePrefix, turnWordCount: CFG.turnWordCount,
+    turnWordCountFmt: CFG.turnWordCountFmt, turnWordCountPos: CFG.turnWordCountPos, turnMetaSep: CFG.turnMetaSep,
     bgPreset: CFG.bgPreset, bgPattern: CFG.bgPattern, useCustomBg: CFG.useCustomBg,
     opacity: CFG.opacity, bgOpacity: CFG.bgOpacity, bgDim: CFG.bgDim, bgBlur: CFG.bgBlur,
     emphStyle: CFG.emphStyle, partStyle: JSON.parse(JSON.stringify(CFG.partStyle || DEFAULT_CFG.partStyle)),
@@ -1105,7 +1246,14 @@
   let AVATARS = Object.assign({ u: '', a: '' }, Store.get(LS_AV, {}));
   let CUSTOM_BG = Store.get(LS_BG, '') || '';
 
-  function saveCfg() { return Store.set(LS_CFG, CFG); }
+  function saveCfg(forceImmediate = false) {
+    if (!forceImmediate && _sliderDraggingDepth > 0) {
+      _pendingSaveAfterDrag = true;
+      return { ok: true, deferred: true };
+    }
+    _pendingSaveAfterDrag = false;
+    return Store.set(LS_CFG, CFG);
+  }
   const saveBg = dataUrl => { CUSTOM_BG = dataUrl || ''; return Store.set(LS_BG, CUSTOM_BG); };
   const normImgUrl = raw => {
     const s = String(raw || '').trim();
@@ -1117,6 +1265,25 @@
 
   // ==================== 7. TÍNH TOÁN BẢNG MÀU TƯƠNG PHẢN CAO ====================
   function clamp(v, min, max) { return Math.min(max, Math.max(min, v)); }
+  function setAttrIfDiff(el, attr, val) {
+    if (!el) return false;
+    const s = String(val);
+    if (el.getAttribute(attr) === s) return false;
+    el.setAttribute(attr, s);
+    return true;
+  }
+  function setVarIfDiff(el, name, val) {
+    if (!el || !el.style) return false;
+    if (val == null || val === '') {
+      if (!el.style.getPropertyValue(name)) return false;
+      el.style.removeProperty(name);
+      return true;
+    }
+    const s = String(val);
+    if (el.style.getPropertyValue(name) === s) return false;
+    el.style.setProperty(name, s);
+    return true;
+  }
   const hexToRgb = hex => {
     const h = String(hex || '#8B7EC8').replace(/^#/, '');
     const full = h.length === 3 ? h.split('').map(c => c + c).join('') : h.padEnd(6, '0');
@@ -2134,11 +2301,10 @@
     const shM = tk.aiShadow;
     const shU = tk.userShadow;
 
-    const curNames = getCurrentNames();
     const defAiTag = (dark ? th.mTagDark : th.mTagLight) || th.mTag;
     const defUserTag = (dark ? th.uTagDark : th.uTagLight) || th.uTag;
-    const mTagTxt = (curNames.rawA && curNames.rawA.trim() ? curNames.rawA.trim() : defAiTag).replace(/"/g, '\\"');
-    const uTagTxt = (curNames.rawU && curNames.rawU.trim() ? curNames.rawU.trim() : defUserTag).replace(/"/g, '\\"');
+    const mTagTxt = String(defAiTag || '').replace(/"/g, '\\"');
+    const uTagTxt = String(defUserTag || '').replace(/"/g, '\\"');
     const footTxt = ((dark ? th.footDark : th.footLight) || th.foot || '✦ CAT THEME STUDIO ✦').replace(/"/g, '\\"');
     const uKaoTxt = (th.uKao || '✦ USER ✦').replace(/"/g, '\\"');
 
@@ -2151,13 +2317,13 @@
           background-color: ${tk.turnBg} !important; background-image: none !important; ${blurCSS}
           border: ${tk.aiBorder} !important; border-radius: ${tk.turnRad} !important;
           padding: 10px 14px 9px 14px !important; box-shadow: ${tk.aiShadow} !important;
-          margin: ${CFG.cat.showTurnAvatar ? '22px' : '5px'} auto 5px auto !important;
+          margin: ${CFG.cat.showTurnAvatar ? '28px' : '5px'} auto 5px auto !important;
         }
         ms-chat-turn.pico-user {
           background-color: ${tk.userBg} !important; background-image: none !important; ${blurCSS}
           border: ${tk.userBorder} !important; border-radius: ${tk.userRad} !important;
           padding: 9px 14px 8px 14px !important; box-shadow: ${tk.userShadow} !important;
-          margin: ${CFG.cat.showTurnAvatar ? '20px' : '5px'} auto 5px auto !important;
+          margin: ${CFG.cat.showTurnAvatar ? '28px' : '5px'} auto 5px auto !important;
         }
         ms-chat-turn:not(.pico-user)::after, ms-chat-turn.pico-user::after,
         ms-chat-turn:not(.pico-user):not(.y2k-is-thought)::before, ms-chat-turn.pico-user::before {
@@ -2714,11 +2880,20 @@
 
     const ps = CFG.partStyle || DEFAULT_CFG.partStyle;
     const genStyle = EMPH_MODES[CFG.emphStyle] ? CFG.emphStyle : 'simple';
+    const ROLE_SEL = 'ms-chat-turn .grim-role-txt, .grim-preview .grim-role-txt, .grim-rp-uname, .grim-rp-aname';
+    const ROLE_ALL = 'html body ms-chat-turn .grim-role-txt, html body .grim-preview .grim-role-txt, html body .grim-rp-uname, html body .grim-rp-aname';
+    const META_SEL = 'ms-chat-turn .grim-turn-wc, ms-chat-turn .sl-word-counter, .grim-preview .grim-turn-wc, .grim-rp-wc';
+    const META_ALL = 'html body ms-chat-turn .grim-turn-wc, html body ms-chat-turn .grim-turn-wc *, html body ms-chat-turn .sl-word-counter, html body ms-chat-turn .sl-word-counter *, html body .grim-preview .grim-turn-wc, html body .grim-rp-wc';
+
     const qWeight = clamp(parseInt(ps.quote?.weight, 10) || 600, 400, 700);
+    const rWeight = clamp(parseInt(ps.role?.weight, 10) || 600, 400, 800);
+    const mWeight = clamp(parseInt(ps.meta?.weight, 10) || 500, 400, 700);
 
     const buildPartCSS = (partKey, sel, allSel, defFg, extraTypo) => {
       const cfg = ps[partKey] || {};
-      const effStyle = (cfg.style && cfg.style !== 'inherit' && EMPH_MODES[cfg.style]) ? cfg.style : genStyle;
+      const isOptionalPart = (partKey === 'role' || partKey === 'meta');
+      const rawSt = cfg.style || (isOptionalPart ? 'none' : 'inherit');
+      const effStyle = (rawSt !== 'inherit' && EMPH_MODES[rawSt]) ? rawSt : genStyle;
       const isTwoColor = effStyle !== 'none' && effStyle !== 'simple';
       const colorMode = (cfg.colorMode === 'bg') ? 'bg' : 'both';
       const bgHex = cfg.bg || defFg;
@@ -2781,7 +2956,9 @@
     return (
       buildPartCSS('bold', BOLD_SEL, BOLD_ALL, P.boldCol, 'font-weight: 700 !important;') +
       buildPartCSS('quote', QUOTE_SEL, QUOTE_ALL, P.quoteCol, `font-weight: ${qWeight} !important;`) +
-      buildPartCSS('em', IT_SEL, IT_ALL, P.emCol, 'font-style: italic !important;') + `
+      buildPartCSS('em', IT_SEL, IT_ALL, P.emCol, 'font-style: italic !important;') +
+      buildPartCSS('role', ROLE_SEL, ROLE_ALL, CFG.customRoleColor || P.boldCol, `font-weight: ${rWeight} !important;`) +
+      buildPartCSS('meta', META_SEL, META_ALL, CFG.customMetaColor || P.muted, `font-weight: ${mWeight} !important;`) + `
       .pico-quote[data-q-part="start"] {
         border-right: none !important;
         border-top-right-radius: 0 !important;
@@ -2811,7 +2988,6 @@
   const SKIN_REGISTRY = {};
   function registerSkin(def) { SKIN_REGISTRY[def.id] = def; return def; }
   function getSkin(id) { return SKIN_REGISTRY[id || CFG.skin] || SKIN_REGISTRY.grimoire; }
-  function getSkinIds() { return Object.keys(SKIN_REGISTRY); }
 
   // Khởi tạo toàn bộ CSS chung (~420 selector) dựa trên gói Skin Token T, giúp mỗi skin mới chỉ cần ~15-30 KB!
   function buildSharedBaseCSS(P, T) {
@@ -2890,15 +3066,19 @@
       .bottom-container::before, .bottom-container::after,
       .prompt-input-wrapper-container::before, .prompt-input-wrapper-container::after,
       ms-prompt-box::before, ms-prompt-box::after, footer::before, footer::after, ms-chat-bottom-overlay { display: none !important; content: none !important; background: none !important; box-shadow: none !important; opacity: 0 !important; }
-      html body ms-chat-turn:not(.pico-thought-only):not(.pico-pruned):not(.grim-collapsed),
-      html body ms-chat-turn:not(.pico-thought-only):not(.pico-pruned):not(.grim-collapsed) > *,
-      html body ms-chat-turn:not(.pico-thought-only):not(.pico-pruned):not(.grim-collapsed) .turn-content,
-      html body ms-chat-turn:not(.pico-thought-only):not(.pico-pruned):not(.grim-collapsed) ms-text-chunk,
-      html body ms-chat-turn:not(.pico-thought-only):not(.pico-pruned):not(.grim-collapsed) ms-cmark-node,
-      html body .chat-turn-container, html body .turn-wrapper, html body ms-autoscroll-container > div {
-        content-visibility: visible !important; contain: none !important; contain-intrinsic-size: none !important;
+      html body ms-chat-turn:not(.pico-thought-only):not(.pico-pruned):not(.grim-collapsed) {
+        content-visibility: visible !important; contain: style !important; contain-intrinsic-size: none !important;
         overflow: visible !important; overflow-x: visible !important; overflow-y: visible !important; clip-path: none !important;
       }
+      html body .chat-turn-container, html body .turn-wrapper {
+        overflow: visible !important; clip-path: none !important;
+      }
+      html body ms-chat-turn.grim-turn-active,
+      html body ms-chat-turn.grim-turn-editing,
+      html body ms-chat-turn:focus-within {
+        content-visibility: visible !important; contain: none !important;
+      }
+      html[data-grim-turnno="0"] .grim-turn-no { display: none !important; }
       ${T.autoscrollPadTop ? `ms-autoscroll-container > div { padding-top: ${T.autoscrollPadTop} !important; }` : ''}
       ms-autoscroll-container {
         width: 100% !important; max-width: 100% !important; padding-left: 0 !important; padding-right: 0 !important;
@@ -2923,7 +3103,7 @@
 
       /* 3. TOPBAR (CHỈ ÁP DỤNG ĐÚNG 1 HEADER PLAYGROUND ĐÃ ĐỊNH DANH), SIDEBARS, SYSTEM INSTRUCTIONS & HISTORY */
       [data-pico-pc="topbar"] {
-        z-index: 40 !important;
+        z-index: 12 !important;
         background: ${T.chromeGlassBg} !important; background-color: ${T.chromeGlassBg} !important; background-image: none !important;
         -webkit-backdrop-filter: blur(${T.blurPx}px) saturate(130%) !important; backdrop-filter: blur(${T.blurPx}px) saturate(130%) !important;
         border: none !important; border-radius: 0 !important; box-shadow: none !important;
@@ -3019,6 +3199,10 @@
       html[data-grim-layout="mobile"] ms-chat-turn .actions-container:not(ms-code-block *) .actions.hover-or-edit,
       html[data-grim-layout="mobile"] ms-chat-turn .actions-container:not(ms-code-block *) .actions {
         margin: 0 -8px 0 auto !important;
+      }
+      html[data-grim-layout="mobile"][data-grim-scrubber="1"] ms-chat-turn .actions-container:not(ms-code-block *) .actions.hover-or-edit,
+      html[data-grim-layout="mobile"][data-grim-scrubber="1"] ms-chat-turn .actions-container:not(ms-code-block *) .actions {
+        margin: 0 22px 0 auto !important;
       }
       ms-chat-turn:hover .actions-container:not(ms-code-block *) .actions,
       ms-chat-turn:focus-within .actions-container:not(ms-code-block *) .actions,
@@ -3119,71 +3303,6 @@
         fill: none !important; stroke-width: 2 !important; stroke-linecap: round !important; stroke-linejoin: round !important;
       }
       .grim-nat-mi.is-on svg { fill: ${rgba(P.acc, 0.26)} !important; }
-      .grim-turn-head { display: none !important; }
-      .grim-head-wrap { position: relative !important; display: inline-flex !important; align-items: center !important; pointer-events: auto !important; }
-      .grim-head-pill {
-        display: inline-flex !important; align-items: center !important; gap: 2px !important;
-        padding: 3px 5px !important; border-radius: 999px !important;
-        background: ${rgba(P.bgCard, P.dark ? 0.90 : 0.94)} !important;
-        border: 1.25px solid ${rgba(P.border, 0.68)} !important;
-        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
-        backdrop-filter: blur(12px) saturate(135%) !important; -webkit-backdrop-filter: blur(12px) saturate(135%) !important;
-        font-family: var(--font-code) !important;
-      }
-      .grim-head-btn {
-        display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 3px !important;
-        min-width: 24px !important; height: 24px !important; padding: 0 6px !important; border-radius: 999px !important;
-        border: none !important; background: transparent !important; color: ${P.text} !important;
-        font-family: var(--font-code) !important; font-size: 9.5px !important; font-weight: 700 !important; letter-spacing: 0.1px !important;
-        cursor: pointer !important; touch-action: manipulation !important; transition: all 0.14s ease !important;
-      }
-      .grim-head-btn.is-icon-only { width: 22px !important; padding: 0 !important; }
-      .grim-head-btn:hover, .grim-head-btn.is-on, .grim-turn-head.is-menu-open .grim-head-more, #grim-tap-act.is-menu-open .grim-head-more {
-        background: ${rgba(P.pri, 0.24)} !important; color: ${P.text} !important;
-      }
-      .grim-head-btn.is-del:hover { background: rgba(239, 68, 68, 0.22) !important; color: #FCA5A5 !important; }
-      .grim-head-btn svg {
-        width: 11.5px !important; height: 11.5px !important; flex: none !important; stroke: currentColor !important;
-        fill: none !important; stroke-width: 1.95 !important; stroke-linecap: round !important; stroke-linejoin: round !important;
-      }
-      .grim-head-done {
-        display: none !important; align-items: center !important; padding: 0 7px !important; height: 20px !important;
-        border-radius: 999px !important; border: 1px solid ${P.acc} !important;
-        background: ${rgba(P.pri, 0.28)} !important; color: ${P.text} !important;
-        font-family: var(--font-code) !important; font-size: 9.2px !important; font-weight: 800 !important;
-        cursor: pointer !important; margin-right: 2px !important;
-      }
-      ms-chat-turn.grim-turn-editing .grim-head-done { display: inline-flex !important; }
-      ms-chat-turn.grim-turn-editing .grim-head-edit { display: none !important; }
-      .grim-head-menu {
-        display: none !important; position: absolute !important; top: 28px !important; right: 0 !important; z-index: 60 !important;
-        min-width: 138px !important; padding: 3px !important; border-radius: 9px !important; box-sizing: border-box !important;
-        flex-direction: column !important; gap: 1px !important;
-        background: ${rgba(P.bgCard, P.dark ? 0.95 : 0.97)} !important;
-        border: 1.25px solid ${rgba(P.border, 0.68)} !important;
-        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5) !important;
-        backdrop-filter: blur(14px) saturate(135%) !important; -webkit-backdrop-filter: blur(14px) saturate(135%) !important;
-      }
-      .grim-turn-head.is-menu-open .grim-head-menu, #grim-tap-act.is-menu-open .grim-head-menu { display: flex !important; }
-      #grim-tap-act.is-menu-up .grim-head-menu { top: auto !important; bottom: 28px !important; }
-      .grim-head-mi {
-        display: flex !important; align-items: center !important; gap: 7px !important; width: 100% !important;
-        padding: 5px 8px !important; border-radius: 6px !important; border: none !important;
-        background: transparent !important; color: ${P.text} !important;
-        font-family: var(--font-code) !important; font-size: 10.2px !important; font-weight: 700 !important;
-        text-align: left !important; cursor: pointer !important; white-space: nowrap !important; transition: background 0.12s ease !important;
-      }
-      .grim-head-mi:hover, .grim-head-mi.is-on { background: ${rgba(P.pri, 0.22)} !important; color: ${P.boldCol} !important; }
-      .grim-head-mi svg {
-        width: 12px !important; height: 12px !important; flex: none !important; stroke: currentColor !important;
-        fill: none !important; stroke-width: 1.95 !important; stroke-linecap: round !important; stroke-linejoin: round !important;
-      }
-      #grim-tap-act {
-        position: fixed !important; z-index: 2147482040 !important; display: none !important; align-items: center !important;
-        user-select: none !important; pointer-events: auto !important; animation: grimTapPop 0.12s ease-out !important;
-      }
-      #grim-tap-act.is-open { display: inline-flex !important; }
-      @keyframes grimTapPop { from { opacity: 0; transform: translateY(4px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
       .grim-fdd { position: relative !important; margin-bottom: 6px !important; }
       .grim-fdd-lbl { font-size: 10px !important; font-weight: 800 !important; opacity: 0.82 !important; margin-bottom: 3px !important; display: block !important; }
       .grim-fdd-trig {
@@ -3268,96 +3387,6 @@
 
       ${buildEmphCSS(P)}
 
-      /* 6. SHORTCUT, KHO LỆNH & KAOMOJI */
-      .pico-qa-fab {
-        position: fixed !important; left: 16px; top: ${initOocY}px; z-index: 2147482005 !important;
-        width: 38px !important; height: 38px !important; padding: 0 !important;
-        cursor: grab !important; touch-action: none !important; user-select: none !important;
-        display: none !important; align-items: center !important; justify-content: center !important;
-        background: ${T.qaFabBg} !important; color: ${T.qaFabText} !important; ${T.blurCSS}
-        ${T.uiBtnStyle}
-        opacity: ${clamp(typeof CFG.fabOpacity === 'number' ? CFG.fabOpacity : 0.9, 0.2, 1)} !important;
-        transition: opacity 0.16s ease, transform 0.14s ease !important;
-        font-family: var(--font-code) !important; font-size: 15px !important; font-weight: 900 !important;
-      }
-      .pico-qa-fab:hover, .pico-qa-fab:active { opacity: 1 !important; }
-      .pico-qa-badge {
-        position: absolute !important; top: -5px !important; right: -5px !important; min-width: 16px !important; height: 16px !important; padding: 0 4px !important;
-        border-radius: ${T.qaBadgeRad || '999px'} !important; background: ${T.qaBadgeBg} !important; color: #FFFFFF !important;
-        font-family: var(--font-code) !important; font-size: 9.5px !important; font-weight: 800 !important; line-height: 16px !important;
-      }
-      .pico-qa-panel {
-        position: fixed !important; z-index: 2147482010 !important;
-        display: none !important; flex-direction: column !important; gap: 8px !important;
-        width: min(356px, calc(100vw - 24px)) !important; max-height: min(60vh, 450px) !important; padding: 11px !important;
-        box-sizing: border-box !important; overflow: hidden !important; color: ${T.uiText} !important;
-        background: ${T.uiBg} !important; border: ${T.uiBdr} !important; ${T.uiOutline ? `outline: ${T.uiOutline} !important;` : ''}
-        border-radius: ${T.uiRad} !important; box-shadow: ${T.uiShadow} !important;
-      }
-      .pico-qa-panel.is-open { display: flex !important; }
-      .pico-ooc-head { flex: 0 0 auto !important; display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 6px !important; cursor: grab !important; touch-action: none !important; user-select: none !important; }
-      .pico-ooc-title { font-family: var(--font-code) !important; font-size: 11px !important; font-weight: 900 !important; color: ${T.uiTitleCol} !important; }
-      .pico-ooc-tools { display: flex !important; align-items: center !important; gap: 4px !important; }
-      .pico-ib {
-        width: 26px !important; height: 26px !important; padding: 0 !important;
-        display: inline-flex !important; align-items: center !important; justify-content: center !important;
-        background: ${T.uiCardBg} !important; color: ${T.uiText} !important; ${T.uiBtnStyle}
-        font-family: var(--font-code) !important; font-size: 12px !important; font-weight: 800 !important; cursor: pointer !important;
-      }
-      .pico-ib.active { background: ${T.uiBtnOnBg} !important; color: ${T.uiBtnOnText} !important; }
-      .pico-ooc-chips { display: flex !important; flex-wrap: wrap !important; gap: 6px !important; overflow-y: auto !important; max-height: 30vh !important; }
-      .pico-chip { display: inline-flex !important; align-items: center !important; background: ${T.uiCardBg} !important; border: 1.5px solid ${T.uiLine} !important; border-radius: ${T.uiChipRad} !important; }
-      .pico-chip.is-on { background: ${T.uiChipOnBg} !important; border-color: ${T.uiBtnOnBdr} !important; }
-      .pico-chip.is-on .pico-chip-btn { color: ${T.uiChipOnText} !important; }
-      .pico-chip-btn { background: transparent !important; border: none !important; color: ${T.uiText} !important; padding: 5px 10px !important; font-family: var(--font-ui) !important; font-size: 12px !important; font-weight: 700 !important; cursor: pointer !important; }
-      .pico-chip-del { width: 18px !important; height: 18px !important; margin-right: 4px !important; padding: 0 !important; border-radius: ${T.uiChipRad} !important; border: 1px solid ${T.uiLine} !important; background: ${T.uiPageBg} !important; color: ${T.uiChipDelCol} !important; font-size: 10px !important; cursor: pointer !important; }
-      .pico-subtabs { flex: 0 0 auto !important; display: flex !important; gap: 5px !important; }
-      .pico-subtab {
-        flex: 1 !important; padding: 5px 6px !important; border-radius: ${T.uiBtnRad} !important; white-space: nowrap !important;
-        border: 1.5px solid ${T.uiLine} !important; background: ${T.uiCardBg} !important;
-        color: ${T.uiMuted} !important; font-family: var(--font-ui) !important; font-size: 11px !important; font-weight: 700 !important; cursor: pointer !important; text-align: center !important;
-      }
-      .pico-subtab.is-on { background: ${T.uiBtnOnBg} !important; border-color: ${T.uiBtnOnBdr} !important; color: ${T.uiBtnOnText} !important; font-weight: 900 !important; }
-      .grim-kao-search {
-        flex: 1 1 auto !important; min-width: 0 !important; width: 100% !important; padding: 6px 9px !important; border-radius: ${T.uiInputRad} !important;
-        border: 1.5px solid ${T.uiLine} !important; background: ${T.uiInputBg} !important;
-        color: ${T.uiText} !important; font-family: var(--font-ui) !important; font-size: 11.5px !important; box-sizing: border-box !important;
-      }
-      .grim-kao-cats-bar { flex: 0 0 auto !important; display: flex !important; align-items: center !important; gap: 3px !important; min-width: 0 !important; }
-      .grim-kao-nav {
-        flex: 0 0 22px !important; width: 22px !important; height: 24px !important; padding: 0 !important;
-        border-radius: ${T.uiBtnRad} !important; border: 1.5px solid ${T.uiLine} !important; background: ${T.uiCardBg} !important; color: ${T.uiTitleCol} !important;
-        font-family: var(--font-code) !important; font-size: 13px !important; font-weight: 900 !important; cursor: pointer !important; display: inline-flex !important; align-items: center !important; justify-content: center !important;
-      }
-      .grim-kao-nav:hover { background: ${rgba(P.pri, 0.22)} !important; border-color: ${P.acc} !important; }
-      .grim-kao-cats {
-        flex: 1 1 0 !important; min-width: 0 !important; display: flex !important; flex-wrap: nowrap !important; align-items: center !important;
-        min-height: 30px !important; overflow-x: auto !important; overflow-y: hidden !important; gap: 5px !important; padding: 2px 0 4px 0 !important; scrollbar-width: none !important;
-      }
-      .grim-kao-cats::-webkit-scrollbar { display: none !important; }
-      .grim-kao-cat {
-        flex: 0 0 auto !important; display: inline-flex !important; align-items: center !important; gap: 4px !important;
-        padding: 4px 9px !important; border-radius: ${T.uiChipRad} !important; white-space: nowrap !important; line-height: 1.2 !important;
-        border: 1.5px solid ${T.uiLine} !important; background: ${T.uiCardBg} !important; color: ${T.uiText} !important;
-        font-family: var(--font-ui) !important; font-size: 10.5px !important; font-weight: 700 !important; cursor: pointer !important;
-      }
-      .grim-kao-cat i { width: 6px !important; height: 6px !important; border-radius: 50% !important; display: inline-block !important; flex: none !important; }
-      .grim-kao-cat em { font-style: normal !important; opacity: 0.68 !important; font-size: 9.5px !important; }
-      .grim-kao-cat.is-on { background: ${T.uiBtnOnBg} !important; border-color: ${T.uiBtnOnBdr} !important; color: ${T.uiBtnOnText} !important; }
-      .grim-kao-grid {
-        flex: 1 1 auto !important; min-height: 110px !important; max-height: 30vh !important;
-        display: grid !important; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)) !important;
-        align-content: start !important; gap: 5px !important; overflow-y: auto !important; padding-right: 2px !important;
-      }
-      .grim-kao-item {
-        padding: 7px 5px !important; border-radius: ${T.uiBtnRad} !important; border: 1.5px solid ${T.uiLine} !important;
-        background: ${T.uiCardBg} !important; color: ${T.uiText} !important;
-        font-family: system-ui, -apple-system, sans-serif !important; font-size: 12px !important; line-height: 1.25 !important;
-        text-align: center !important; cursor: pointer !important; word-break: break-word !important; white-space: pre-wrap !important;
-      }
-      .grim-kao-item.is-wide { grid-column: span 2 !important; font-family: var(--font-code) !important; font-size: 11px !important; }
-      .grim-kao-item:hover { background: ${T.hubTileHoverBg} !important; border-color: ${T.hubTileHoverBdr} !important; }
-
       /* 7. SCRUBBER, TOAST, BARS & TURBO */
       html[data-grim-scrubber="1"], html[data-grim-scrubber="1"] body, html[data-grim-scrubber="1"] ms-autoscroll-container,
       html[data-grim-scrubber="1"] ms-autoscroll-container > div, html[data-grim-scrubber="1"] ms-chat-session-view,
@@ -3405,12 +3434,6 @@
       #grim-toast.is-show { opacity: 1 !important; transform: translate(-50%, 0) !important; }
       .grim-th-prog { height: 8px !important; border-radius: ${T.uiChipRad} !important; background: ${rgba(P.pri, 0.22)} !important; border: 1px solid ${T.uiLine} !important; overflow: hidden !important; margin: 6px 0 !important; }
       .grim-th-prog i { display: block !important; height: 100% !important; width: 0% !important; background: ${T.progBarBg} !important; transition: width 0.2s ease !important; }
-      .grim-cmd-list { display: flex !important; flex-direction: column !important; gap: 5px !important; overflow-y: auto !important; max-height: 25vh !important; padding-right: 2px !important; }
-      .grim-cmd-row { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 6px !important; padding: 6px 8px !important; border-radius: ${T.uiBtnRad} !important; border: 1.5px solid ${T.uiLine} !important; background: ${T.uiCardBg} !important; }
-      .grim-cmd-info { min-width: 0 !important; flex: 1 !important; cursor: pointer !important; }
-      .grim-cmd-name { font-family: var(--font-ui) !important; font-size: 11.5px !important; font-weight: 700 !important; color: ${T.uiText} !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
-      .grim-cmd-prev { font-size: 10px !important; color: ${T.uiMuted} !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; margin-top: 1px !important; }
-      .grim-cmd-acts { display: flex !important; align-items: center !important; gap: 4px !important; flex: none !important; }
       #grim-upd-bar, #grim-ann-bar {
         position: fixed !important; top: 10px !important; left: 50% !important; transform: translateX(-50%) !important;
         display: flex !important; align-items: center !important; gap: 7px !important;
@@ -3468,7 +3491,8 @@
       #grim-fab:hover, #grim-fab:active { opacity: 1 !important; }
       #grim-modal-backdrop, .grim-submodal-backdrop {
         position: fixed !important; inset: 0 !important; z-index: 2147483645 !important;
-        background: ${T.uiBackdropBg} !important; backdrop-filter: blur(5px) !important;
+        contain: layout style !important;
+        background: ${T.uiBackdropBg} !important;
         display: none !important; align-items: center !important; justify-content: center !important;
         padding: max(10px, var(--grim-safe-top, 0px)) max(10px, env(safe-area-inset-right, 0px)) max(10px, var(--grim-safe-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px)) !important;
         box-sizing: border-box !important;
@@ -3593,6 +3617,7 @@
       #grim-hub-menu {
         position: fixed !important; left: 50% !important; top: 50% !important; right: auto !important; bottom: auto !important;
         transform: translate(-50%, -50%) !important; z-index: 2147483642 !important;
+        contain: layout style !important;
         width: ${T.hubW || 'min(308px, calc(100vw - 24px))'} !important; max-height: min(86dvh, 540px) !important; box-sizing: border-box !important;
         background: ${T.uiBg} !important; border: ${T.uiBdr} !important; ${T.uiOutline ? `outline: ${T.uiOutline} !important;` : ''}
         border-radius: ${T.uiRad} !important; padding: 7px !important;
@@ -3663,117 +3688,82 @@
         ms-chat-turn.pico-thought-only, ms-chat-turn.grim-is-thought, ms-chat-turn.y2k-is-thought
       ) { display: none !important; }
 
-      /* === v1.5.0: KHUNG THOUGHTS KIỂU GIAO DIỆN CŨ (THUẦN CSS SIÊU NHẸ) === */
-      html[data-grim-old-thoughts="1"]:not([data-grim-paused="1"]) ms-chat-turn.thought-activity-host ms-agent-activity-steps > .agent-activity-steps-container.natural-trace {
-        position: relative !important;
-        display: flex !important;
-        flex-direction: column !important;
-        margin: 10px 0 4px !important;
-        overflow: hidden !important;
-        border: 1px solid ${rgba(P.border, P.dark ? 0.42 : 0.34)} !important;
-        border-radius: 12px !important;
+      /* === v1.5.10: KHUNG THOUGHTS KIỂU GIAO DIỆN CŨ (GIỮ ĐÚNG LỀ TRÁI/PHẢI THEO SKIN ĐỂ TÊN AI & THOUGHTS THẲNG HÀNG VỚI USER) === */
+      html[data-grim-old-thoughts="1"] ms-chat-turn.thought-activity-host {
+        background: transparent !important; background-color: transparent !important; background-image: none !important;
+        border: none !important; outline: none !important; box-shadow: none !important;
+        padding-top: 2px !important; padding-bottom: 2px !important; margin: 4px auto !important;
+        backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+      }
+      html[data-grim-old-thoughts="1"] ms-chat-turn.thought-activity-host::before,
+      html[data-grim-old-thoughts="1"] ms-chat-turn.thought-activity-host::after,
+      html[data-grim-old-thoughts="1"] ms-chat-turn.thought-activity-host .chat-turn-container::after,
+      html[data-grim-old-thoughts="1"] ms-chat-turn.thought-activity-host .anom-foot-host::after,
+      html[data-grim-old-thoughts="1"] ms-chat-turn.thought-activity-host .pico-turn-av {
+        content: none !important; display: none !important;
+      }
+      html[data-grim-old-thoughts="1"] ms-chat-turn.thought-activity-host .natural-trace {
+        position: relative !important; display: flex !important; flex-direction: column !important;
+        margin: 8px 0 4px !important; overflow: hidden !important;
+        border: 1px solid ${rgba(P.border, P.dark ? 0.42 : 0.34)} !important; border-radius: 12px !important;
         background: ${rgba(P.bgCard, P.dark ? 0.68 : 0.86)} !important;
         box-shadow: 0 1px 3px rgba(0, 0, 0, ${P.dark ? '0.24' : '0.08'}) !important;
       }
-      html[data-grim-old-thoughts="1"]:not([data-grim-paused="1"]) ms-chat-turn.thought-activity-host ms-agent-activity-steps > .agent-activity-steps-container.natural-trace::before {
-        content: "" !important;
-        order: 0 !important;
-        display: block !important;
-        flex: none !important;
-        height: 44px !important;
+      html[data-grim-old-thoughts="1"] ms-chat-turn.thought-activity-host .natural-trace::before {
+        content: "" !important; order: 0 !important; display: block !important; flex: none !important; height: 42px !important;
       }
-      html[data-grim-old-thoughts="1"]:not([data-grim-paused="1"]) ms-chat-turn.thought-activity-host ms-agent-activity-steps > .agent-activity-steps-container.natural-trace > .collapsible-wrapper {
-        order: 1 !important;
-      }
-      html[data-grim-old-thoughts="1"]:not([data-grim-paused="1"]) ms-chat-turn.thought-activity-host ms-agent-activity-steps > .agent-activity-steps-container.natural-trace > .steps-header-row {
-        order: 2 !important;
-        position: static !important;
-        display: flex !important;
-        margin: 0 !important;
-        gap: 0 !important;
+      html[data-grim-old-thoughts="1"] ms-chat-turn.thought-activity-host .natural-trace > .collapsible-wrapper { order: 1 !important; }
+      html[data-grim-old-thoughts="1"] ms-chat-turn.thought-activity-host .natural-trace > .steps-header-row {
+        order: 2 !important; position: static !important; display: flex !important; margin: 0 !important; gap: 0 !important;
         border-top: 1px solid ${rgba(P.border, P.dark ? 0.32 : 0.24)} !important;
       }
-      html[data-grim-old-thoughts="1"]:not([data-grim-paused="1"]) ms-chat-turn.thought-activity-host ms-agent-activity-steps > .agent-activity-steps-container.natural-trace > .steps-header-row > button.steps-header {
-        position: static !important;
-        flex: 1 1 auto !important;
-        width: 100% !important;
-        height: 36px !important;
-        margin: 0 !important;
-        padding: 0 18px 0 16px !important;
-        gap: 0 !important;
-        border-radius: 0 !important;
-        justify-content: space-between !important;
-        background: transparent !important;
+      html[data-grim-old-thoughts="1"] ms-chat-turn.thought-activity-host .natural-trace button.steps-header {
+        position: static !important; flex: 1 1 auto !important; width: 100% !important; height: 35px !important;
+        margin: 0 !important; padding: 0 16px !important; gap: 0 !important; border-radius: 0 !important;
+        justify-content: space-between !important; background: transparent !important;
       }
-      html[data-grim-old-thoughts="1"]:not([data-grim-paused="1"]) ms-chat-turn.thought-activity-host ms-agent-activity-steps > .agent-activity-steps-container.natural-trace > .steps-header-row > button.steps-header:hover {
-        background: ${rgba(P.pri, 0.14)} !important;
+      html[data-grim-old-thoughts="1"] ms-chat-turn.thought-activity-host .natural-trace button.steps-header:hover { background: ${rgba(P.pri, 0.14)} !important; }
+      html[data-grim-old-thoughts="1"] ms-chat-turn.thought-activity-host .natural-trace .header-title {
+        flex: 1 1 0 !important; min-width: 0 !important; margin-right: 12px !important; text-align: left !important;
+        font-size: 0 !important; color: ${P.text} !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
       }
-      html[data-grim-old-thoughts="1"]:not([data-grim-paused="1"]) ms-chat-turn.thought-activity-host ms-agent-activity-steps > .agent-activity-steps-container.natural-trace > .steps-header-row .header-title {
-        flex: 1 1 0 !important;
-        min-width: 0 !important;
-        margin-right: 14px !important;
-        text-align: left !important;
-        font-size: 0 !important;
-        color: ${P.text} !important;
-        white-space: nowrap !important;
-        overflow: hidden !important;
-        text-overflow: ellipsis !important;
+      html[data-grim-old-thoughts="1"] ms-chat-turn.thought-activity-host .natural-trace .header-title::before {
+        content: "Expand to view model thoughts" !important; font: 500 13px/20px var(--font-ui) !important; color: ${P.text} !important; opacity: 0.9 !important;
       }
-      html[data-grim-old-thoughts="1"]:not([data-grim-paused="1"]) ms-chat-turn.thought-activity-host ms-agent-activity-steps > .agent-activity-steps-container.natural-trace > .steps-header-row .header-title::before {
-        content: "Expand to view model thoughts" !important;
-        font: 500 13px/20px var(--font-ui) !important;
-        color: ${P.text} !important;
-        opacity: 0.9 !important;
-      }
-      html[data-grim-old-thoughts="1"]:not([data-grim-paused="1"]) ms-chat-turn.thought-activity-host ms-agent-activity-steps > .agent-activity-steps-container.natural-trace > .steps-header-row > button.steps-header[aria-expanded="true"] .header-title::before {
+      html[data-grim-old-thoughts="1"] ms-chat-turn.thought-activity-host .natural-trace button.steps-header[aria-expanded="true"] .header-title::before {
         content: "Collapse to hide model thoughts" !important;
       }
-      html[data-grim-old-thoughts="1"]:not([data-grim-paused="1"]) ms-chat-turn.thought-activity-host ms-agent-activity-steps > .agent-activity-steps-container.natural-trace > .steps-header-row .step-expand-icon {
+      html[data-grim-old-thoughts="1"] ms-chat-turn.thought-activity-host .natural-trace .step-expand-icon {
         flex: none !important; width: 16px !important; height: 16px !important; font-size: 16px !important; line-height: 16px !important;
         opacity: 0.9 !important; color: ${P.text} !important;
       }
-      html[data-grim-old-thoughts="1"]:not([data-grim-paused="1"]) ms-chat-turn.thought-activity-host ms-agent-activity-steps > .agent-activity-steps-container.natural-trace > .steps-header-row .status-icon-container {
-        position: absolute !important; top: 0 !important; left: 16px !important; height: 44px !important; margin: 0 !important;
+      html[data-grim-old-thoughts="1"] ms-chat-turn.thought-activity-host .natural-trace .status-icon-container {
+        position: absolute !important; top: 0 !important; left: 16px !important; height: 42px !important; margin: 0 !important;
         display: flex !important; align-items: center !important; pointer-events: none !important;
       }
-      html[data-grim-old-thoughts="1"]:not([data-grim-paused="1"]) ms-chat-turn.thought-activity-host ms-agent-activity-steps > .agent-activity-steps-container.natural-trace > .steps-header-row .status-icon {
+      html[data-grim-old-thoughts="1"] ms-chat-turn.thought-activity-host .natural-trace .status-icon {
         position: relative !important; flex: none !important; width: 16px !important; height: 16px !important; margin: 0 !important;
         overflow: visible !important; font-size: 0 !important; color: transparent !important; background: none !important;
         animation: none !important; transform: none !important;
       }
-      html[data-grim-old-thoughts="1"]:not([data-grim-paused="1"]) ms-chat-turn.thought-activity-host ms-agent-activity-steps > .agent-activity-steps-container.natural-trace > .steps-header-row .status-icon > * {
-        display: none !important;
-      }
-      html[data-grim-old-thoughts="1"]:not([data-grim-paused="1"]) ms-chat-turn.thought-activity-host ms-agent-activity-steps > .agent-activity-steps-container.natural-trace > .steps-header-row .status-icon::before {
+      html[data-grim-old-thoughts="1"] ms-chat-turn.thought-activity-host .natural-trace .status-icon > * { display: none !important; }
+      html[data-grim-old-thoughts="1"] ms-chat-turn.thought-activity-host .natural-trace .status-icon::before {
         content: "" !important; position: absolute !important; inset: 0 !important;
         background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2360A5FA'/%3E%3Cstop offset='100%25' stop-color='%23818CF8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M12 2C12.9 7.6 16.4 11.1 22 12C16.4 12.9 12.9 16.4 12 22C11.1 16.4 7.6 12.9 2 12C7.6 11.1 11.1 7.6 12 2Z' fill='url(%23g)'/%3E%3C/svg%3E") center / contain no-repeat !important;
       }
-      html[data-grim-old-thoughts="1"]:not([data-grim-paused="1"]) ms-chat-turn.thought-activity-host ms-agent-activity-steps > .agent-activity-steps-container.natural-trace > .steps-header-row .status-icon::after {
+      html[data-grim-old-thoughts="1"] ms-chat-turn.thought-activity-host .natural-trace .status-icon::after {
         content: "Thoughts" !important; position: absolute !important; left: 22px !important; top: 50% !important; transform: translateY(-50%) !important;
         white-space: nowrap !important; font: 600 14px/20px var(--font-ui) !important; color: ${P.text} !important;
       }
-      html[data-grim-old-thoughts="1"]:not([data-grim-paused="1"]) ms-chat-turn.thought-activity-host ms-agent-activity-steps > .agent-activity-steps-container.natural-trace > .steps-header-row .status-running::before {
-        animation: grimThoughtSpin 3s linear infinite !important;
-      }
-      html[data-grim-old-thoughts="1"]:not([data-grim-paused="1"]) ms-chat-turn.thought-activity-host ms-agent-activity-steps > .agent-activity-steps-container.natural-trace > .steps-header-row .status-running::after {
-        content: "Thinking..." !important; opacity: 0.92 !important;
-      }
+      html[data-grim-old-thoughts="1"] ms-chat-turn.thought-activity-host .natural-trace .status-running::before { animation: grimThoughtSpin 3s linear infinite !important; }
+      html[data-grim-old-thoughts="1"] ms-chat-turn.thought-activity-host .natural-trace .status-running::after { content: "Thinking..." !important; opacity: 0.92 !important; }
       @keyframes grimThoughtSpin { to { transform: rotate(360deg); } }
-      html[data-grim-old-thoughts="1"]:not([data-grim-paused="1"]) ms-chat-turn.thought-activity-host ms-agent-activity-steps > .agent-activity-steps-container.natural-trace .steps-list {
-        padding: 12px 18px !important; gap: 0 !important;
-      }
-      html[data-grim-old-thoughts="1"]:not([data-grim-paused="1"]) ms-chat-turn.thought-activity-host ms-agent-activity-steps > .agent-activity-steps-container.natural-trace .steps-list::before {
-        display: none !important;
-      }
-      html[data-grim-old-thoughts="1"]:not([data-grim-paused="1"]) ms-chat-turn.thought-activity-host ms-agent-activity-steps > .agent-activity-steps-container.natural-trace button.tool-summary-row {
-        height: auto !important; margin: 0 0 6px !important; padding: 0 !important; background: transparent !important;
-      }
-      html[data-grim-old-thoughts="1"]:not([data-grim-paused="1"]) ms-chat-turn.thought-activity-host ms-agent-activity-steps > .agent-activity-steps-container.natural-trace button.tool-summary-row :is(.step-icon, .step-status-icon, .step-expand-icon) {
-        display: none !important;
-      }
-      html[data-grim-old-thoughts="1"]:not([data-grim-paused="1"]) ms-chat-turn.thought-activity-host ms-agent-activity-steps > .agent-activity-steps-container.natural-trace .thought-detail-text {
-        max-height: none !important; overflow: visible !important; padding: 0 !important;
-        background: transparent !important; border: 0 !important;
+      html[data-grim-old-thoughts="1"] ms-chat-turn.thought-activity-host .natural-trace .steps-list { padding: 12px 16px !important; gap: 0 !important; }
+      html[data-grim-old-thoughts="1"] ms-chat-turn.thought-activity-host .natural-trace .steps-list::before { display: none !important; }
+      html[data-grim-old-thoughts="1"] ms-chat-turn.thought-activity-host .natural-trace button.tool-summary-row { height: auto !important; margin: 0 0 6px !important; padding: 0 !important; background: transparent !important; }
+      html[data-grim-old-thoughts="1"] ms-chat-turn.thought-activity-host .natural-trace button.tool-summary-row :is(.step-icon, .step-status-icon, .step-expand-icon) { display: none !important; }
+      html[data-grim-old-thoughts="1"] ms-chat-turn.thought-activity-host .natural-trace .thought-detail-text {
+        max-height: none !important; overflow: visible !important; padding: 0 !important; background: transparent !important; border: 0 !important;
         font-size: 12.5px !important; line-height: 1.62 !important; color: ${P.muted} !important;
       }
       html[data-grim-zen="1"] ms-playground-toolbar, html[data-grim-zen="1"] ms-toolbar, html[data-grim-zen="1"] ms-header,
@@ -3893,7 +3883,7 @@
       ms-chat-turn {
         counter-increment: turn !important; position: relative !important; display: block !important; float: none !important;
         box-sizing: border-box !important; width: calc(100% - 14px) !important; max-width: none !important; min-width: 0 !important;
-        margin: ${CFG.cat.showTurnAvatar ? '22px' : '10px'} auto 8px auto !important; margin-inline: auto !important;
+        margin: ${CFG.cat.showTurnAvatar ? '28px' : '10px'} auto 8px auto !important; margin-inline: auto !important;
         align-self: center !important; justify-self: center !important;
       }
       ms-chat-turn.y2k-is-thought { margin-top: 5px !important; margin-bottom: 5px !important; padding: 26px 12px 10px 12px !important; }
@@ -3908,23 +3898,6 @@
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35) !important; pointer-events: none !important;
       }
       ms-chat-turn.pico-user .pico-turn-av { background-image: ${userBadgeImg} !important; border-color: ${P.sec} !important; }
-      .grim-turn-foot { display: none !important; align-items: center !important; justify-content: flex-end !important; margin: 10px 0 4px 0 !important; user-select: none !important; position: relative !important; z-index: 4 !important; }
-      ms-chat-turn.grim-turn-active > .grim-turn-foot, ms-chat-turn.grim-turn-editing > .grim-turn-foot { display: flex !important; }
-      .grim-turn-foot-box {
-        display: inline-flex !important; align-items: center !important; flex-wrap: wrap !important; gap: 5px !important;
-        padding: 4px 9px !important; border-radius: ${isPx ? '6px' : '999px'} !important;
-        background: ${panelSolidBg} !important; border: 2px solid ${P.pri} !important;
-        box-shadow: inset 1px 1px 0 rgba(255,255,255,0.35), 2.5px 2.5px 0 ${P.dark ? '#000000' : rgba('#1E1B4B', 0.32)} !important;
-      }
-      .grim-foot-btn {
-        display: inline-flex !important; align-items: center !important; gap: 3px !important;
-        padding: 3px 8px !important; border-radius: ${isPx ? '4px' : '999px'} !important;
-        background: ${P.bgPanel} !important; color: ${P.text} !important; border: 1.4px solid ${rgba(P.pri, 0.72)} !important;
-        font-family: var(--font-code) !important; font-size: 10px !important; font-weight: 800 !important; line-height: 1.3 !important; cursor: pointer !important; touch-action: manipulation !important;
-      }
-      .grim-foot-btn:hover, .grim-foot-btn.is-on { background: ${P.pri} !important; color: ${P.headerText} !important; border-color: ${P.acc} !important; }
-      .grim-foot-btn.is-del:hover { background: #DC2626 !important; color: #FFFFFF !important; border-color: #FCA5A5 !important; }
-      .grim-foot-btn svg { width: 11px !important; height: 11px !important; stroke: currentColor !important; fill: none !important; stroke-width: 2 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
       ms-chat-turn .chat-turn-container, ms-chat-turn .turn-container, ms-chat-turn .turn-content,
       ms-chat-turn .model-prompt-container, ms-chat-turn .user-prompt-container,
       ms-chat-turn .user-chunk, ms-chat-turn ms-text-chunk, ms-chat-turn ms-cmark-node,
@@ -3936,7 +3909,7 @@
         justify-content: flex-start !important; align-items: stretch !important; text-align: left !important;
       }
       .grim-turn-no {
-        display: ${CFG.showTurnNo ? 'inline-flex' : 'none'} !important; align-items: center !important; justify-content: center !important;
+        display: inline-flex !important; align-items: center !important; justify-content: center !important;
         position: absolute !important; top: -8px !important; right: 14px !important; z-index: 8 !important;
         width: 44px !important; height: 44px !important; border-radius: 50% !important; padding: 3.5px !important; box-sizing: border-box !important;
         background: conic-gradient(from 135deg, ${P.pri}, ${P.sec}, ${P.acc}, #FFFFFF, ${P.pri}) !important;
@@ -3960,11 +3933,6 @@
       ms-prompt-box, .prompt-box, section.prompt-input, ms-chat-dock { padding: 0 6px 6px 6px !important; box-sizing: border-box !important; background: transparent !important; border: none !important; outline: none !important; box-shadow: none !important; }
       ms-prompt-input:has(.prompt-box-container), .prompt-input-wrapper:has(.prompt-box-container) { background: transparent !important; border: none !important; outline: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; overflow: visible !important; }
       .prompt-box-container > div, .prompt-input-wrapper > div, .prompt-box-container form, .prompt-box-container textarea { background: transparent !important; background-color: transparent !important; }
-      .y2k-demo-bubble { position: relative !important; margin-top: 10px !important; padding: 28px 10px 10px 10px !important; background: ${cardBg} !important; ${blurCSS} border: ${CFG.cat.bordered ? `2px solid ${P.pri}` : 'none'} !important; border-radius: ${histRad} !important; box-shadow: ${histSh} !important; color: ${P.text} !important; font-size: 11.5px !important; }
-      .y2k-demo-bar { position: absolute !important; top: 0 !important; left: 0 !important; right: 0 !important; height: 22px !important; background: ${P.pri} !important; color: ${P.headerText} !important; padding: 0 8px !important; border-radius: ${isPx ? '2px 2px 0 0' : '12px 12px 0 0'} !important; display: flex !important; align-items: center !important; justify-content: space-between !important; font-family: var(--font-code) !important; font-size: 9.5px !important; font-weight: 900 !important; }
-      .y2k-demo-codeblk { margin-top: 7px !important; border: ${CFG.cat.bordered ? `1.5px solid ${P.pri}` : 'none'} !important; border-radius: ${isPx ? '4px' : '10px'} !important; background: var(--grim-md-bg) !important; overflow: hidden !important; font-family: var(--font-code) !important; }
-      .y2k-demo-codehd { background: linear-gradient(90deg, ${rgba(P.pri, 0.45)}, ${rgba(P.sec, 0.45)}) !important; color: ${P.text} !important; padding: 2px 8px !important; font-size: 9px !important; font-weight: 900 !important; border-bottom: 1px dashed ${P.pri} !important; }
-      .y2k-demo-codebd { padding: 5px 8px !important; font-size: 10px !important; color: ${P.text} !important; white-space: pre !important; overflow-x: auto !important; }
     `;
     return { css: buildSharedBaseCSS(P, T) + extraCss, bookPage, bookPageCard, bookLine, panelSolidBg };
   }
@@ -3988,7 +3956,7 @@
     const turnBgMap = { solid: ['none', 'auto'], lined: [svg.chatLined, '100% 28px'], grid: [svg.chatGrid, '22px 22px'], dots: [svg.chatDots, '18px 18px'] };
     const [turnBgImg, turnBgSize] = turnBgMap[CFG.y2k.chatBgStyle] || turnBgMap.solid;
     const curAv = getCurrentAvatars(), aiBadgeImg = curAv.a ? `url("${curAv.a}")` : svg.aiDefaultAv, userBadgeImg = curAv.u ? `url("${curAv.u}")` : svg.userDefaultAv;
-    const curNames = getCurrentNames(), aiNameEsc = (curNames.a || 'SYSTEM.EXE // @ai').replace(/"/g, '\\"'), userNameEsc = (curNames.u || 'USER_01 // @player').replace(/"/g, '\\"');
+    const aiNameEsc = 'SYSTEM.EXE // @ai', userNameEsc = 'USER_01 // @player';
     const footTxt = (P.th.foot || 'READY // 100%').replace(/"/g, '\\"');
     let rightBadge = '[─][□][✕]', leftPrefixAI = '🖥️ ' + aiNameEsc, leftPrefixUser = '💻 ' + userNameEsc;
     if (CFG.y2k.frameMode === 'flip_phone') { rightBadge = 'Yıll  🔋 100%'; leftPrefixAI = '📱 ' + aiNameEsc; leftPrefixUser = '✉️ ' + userNameEsc; }
@@ -4026,7 +3994,7 @@
       ms-chat-turn {
         counter-increment: turn !important; position: relative !important; display: block !important; float: none !important;
         box-sizing: border-box !important; width: calc(100% - 10px) !important; max-width: none !important; min-width: 0 !important;
-        margin: ${CFG.y2k.showTurnAvatar ? '22px' : '7px'} auto 8px auto !important; margin-inline: auto !important;
+        margin: ${CFG.y2k.showTurnAvatar ? '26px' : '7px'} auto 8px auto !important; margin-inline: auto !important;
         padding: 38px 14px 12px 14px !important; background-color: ${cardBg} !important; background-image: ${turnBgImg} !important; background-size: ${turnBgSize} !important;
         ${blurCSS} border: ${bdrModel} !important; border-radius: ${rad} !important; box-shadow: ${shModel} !important;
         align-self: center !important; justify-self: center !important; ${CFG.y2k.frameMode === 'widget' ? `border-left: 5px solid ${P.acc} !important;` : ''}
@@ -4068,13 +4036,6 @@
         border: 2.5px solid ${P.pri} !important; outline: 2px solid ${P.dark ? '#090D16' : '#FFFFFF'} !important; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35) !important; pointer-events: none !important;
       }
       ms-chat-turn.pico-user .pico-turn-av { background-image: ${userBadgeImg} !important; border-color: ${P.sec} !important; }
-      .grim-turn-foot { display: none !important; align-items: center !important; justify-content: flex-end !important; margin: 10px 0 4px 0 !important; user-select: none !important; position: relative !important; z-index: 4 !important; }
-      ms-chat-turn.grim-turn-active > .grim-turn-foot, ms-chat-turn.grim-turn-editing > .grim-turn-foot { display: flex !important; }
-      .grim-turn-foot-box { display: inline-flex !important; align-items: center !important; flex-wrap: wrap !important; gap: 5px !important; padding: 4px 8px !important; border-radius: ${rad} !important; background: ${panelSolidBg} !important; border: 2px solid ${P.border} !important; box-shadow: ${bevelLight}, 2.5px 2.5px 0 ${P.dark ? '#000000' : rgba('#0F172A', 0.35)} !important; }
-      .grim-foot-btn { display: inline-flex !important; align-items: center !important; gap: 3px !important; padding: 3px 8px !important; border-radius: 4px !important; background: ${P.bgPanel} !important; color: ${P.text} !important; border: 1.5px solid ${rgba(P.border, 0.7)} !important; font-family: var(--font-code) !important; font-size: 10px !important; font-weight: 800 !important; line-height: 1.3 !important; cursor: pointer !important; touch-action: manipulation !important; }
-      .grim-foot-btn:hover, .grim-foot-btn.is-on { background: ${P.pri} !important; color: ${P.headerText} !important; border-color: ${P.acc} !important; }
-      .grim-foot-btn.is-del:hover { background: #DC2626 !important; color: #FFFFFF !important; border-color: #FCA5A5 !important; }
-      .grim-foot-btn svg { width: 11px !important; height: 11px !important; stroke: currentColor !important; fill: none !important; stroke-width: 2 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
       ms-chat-turn .chat-turn-container, ms-chat-turn .turn-container, ms-chat-turn .turn-content,
       ms-chat-turn .model-prompt-container, ms-chat-turn .user-prompt-container,
       ms-chat-turn .user-chunk, ms-chat-turn ms-text-chunk, ms-chat-turn ms-cmark-node,
@@ -4086,7 +4047,7 @@
         justify-content: flex-start !important; align-items: stretch !important; text-align: left !important;
       }
       .grim-turn-no {
-        display: ${CFG.showTurnNo ? 'inline-flex' : 'none'} !important; align-items: center !important; gap: 6px !important;
+        display: inline-flex !important; align-items: center !important; gap: 6px !important;
         position: absolute !important; top: 37px !important; right: 12px !important; z-index: 6 !important; padding: 3px 4px 3px 7px !important;
         background: linear-gradient(180deg, ${mixHex(P.pri, '#FFFFFF', 0.45)} 0%, ${P.pri} 55%, ${mixHex(P.pri, '#000000', 0.15)} 100%) !important;
         border: 1.8px solid ${P.dark ? '#E2E8F0' : '#0F172A'} !important; border-radius: ${CFG.y2k.rounded ? '7px' : '4px'} !important;
@@ -4122,11 +4083,6 @@
       .prompt-input-wrapper:has(.prompt-box-container)::before, .prompt-input-wrapper:has(.prompt-box-container)::after { content: none !important; display: none !important; }
       .prompt-box-container > div, .prompt-input-wrapper > div, .prompt-box-container form, .prompt-box-container textarea { background: transparent !important; background-color: transparent !important; }
       button.run-button, ms-run-button button { background: ${P.pri} !important; color: ${P.headerText} !important; ${raisedBtnCSS} font-family: var(--font-code) !important; font-size: 11px !important; font-weight: 900 !important; padding: 5px 10px !important; }
-      .y2k-demo-bubble { position: relative !important; margin-top: 12px !important; padding: 28px 10px 10px 10px !important; background: ${cardBg} !important; ${blurCSS} border: 2px solid ${P.pri} !important; border-radius: ${rad} !important; color: ${P.text} !important; font-size: 11.5px !important; }
-      .y2k-demo-bar { position: absolute !important; top: 0 !important; left: 0 !important; right: 0 !important; height: 22px !important; background: ${P.pri} !important; color: ${P.headerText} !important; padding: 0 8px !important; display: flex !important; align-items: center !important; justify-content: space-between !important; font-family: var(--font-code) !important; font-size: 9.5px !important; font-weight: 900 !important; }
-      .y2k-demo-codeblk { margin-top: 7px !important; border: 1.5px solid ${P.border} !important; border-radius: ${rad} !important; background: ${panelBg} !important; overflow: hidden !important; font-family: var(--font-code) !important; }
-      .y2k-demo-codehd { background: ${P.pri} !important; color: ${P.headerText} !important; padding: 2px 8px !important; font-size: 9px !important; font-weight: 900 !important; border-bottom: 1.5px solid ${P.border} !important; }
-      .y2k-demo-codebd { padding: 5px 8px !important; font-size: 10px !important; color: ${P.text} !important; white-space: pre !important; overflow-x: auto !important; }
     `;
     return { css: buildSharedBaseCSS(P, T) + extraCss, bookPage, bookPageCard, bookLine, panelSolidBg };
   }
@@ -4193,17 +4149,6 @@
       ms-chat-turn .chat-turn-container, ms-chat-turn .turn-container, ms-chat-turn .user-prompt-container, ms-chat-turn .model-prompt-container {
         padding-top: 2px !important; padding-bottom: 2px !important; margin-top: 0 !important; margin-bottom: 0 !important; border-top: none !important; border-bottom: none !important;
       }
-      .grim-turn-foot { display: none !important; align-items: center !important; justify-content: flex-end !important; gap: 4px !important; flex-wrap: wrap !important; margin-top: 6px !important; padding-top: 5px !important; border-top: 1px dashed ${rgba(P.border, 0.22)} !important; user-select: none !important; }
-      ms-chat-turn.grim-turn-active > .grim-turn-foot, ms-chat-turn.grim-turn-editing > .grim-turn-foot { display: flex !important; }
-      .grim-foot-btn {
-        display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 3px !important; padding: 3px 8px !important; border-radius: 6px !important;
-        background: ${rgba(P.bgCard, P.dark ? 0.86 : 0.92)} !important; color: ${P.text} !important; border: 1.15px solid ${rgba(P.border, 0.58)} !important;
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22) !important; font-family: var(--font-code) !important; font-size: 9.5px !important; font-weight: 700 !important;
-        line-height: 1.35 !important; letter-spacing: 0.2px !important; cursor: pointer !important; touch-action: manipulation !important; transition: all 0.14s ease !important;
-      }
-      .grim-foot-btn:hover, .grim-foot-btn.is-on { background: ${rgba(P.pri, 0.24)} !important; color: ${P.text} !important; border-color: ${P.acc} !important; }
-      .grim-foot-btn.is-del:hover { background: rgba(239, 68, 68, 0.22) !important; color: #FCA5A5 !important; border-color: rgba(239, 68, 68, 0.65) !important; }
-      .grim-foot-btn svg { width: 10.5px !important; height: 10.5px !important; stroke: currentColor !important; fill: none !important; stroke-width: 1.9 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
       html[data-grim-turbo="1"] ms-chat-turn:hover, html[data-grim-turbo="1"] ms-chat-turn.grim-turn-active, html[data-grim-turbo="1"] ms-chat-turn.grim-turn-editing { content-visibility: visible !important; contain: none !important; }
       .grim-turn-speaker {
         display: ${CFG.showTurnSpeakers ? 'inline-flex' : 'none'} !important; align-items: center !important; gap: 7px !important; margin: 0 0 8px 0 !important;
@@ -4220,7 +4165,7 @@
       ms-chat-turn.pico-user .chat-turn-container, ms-chat-turn.pico-user .turn-container, ms-chat-turn.pico-user .turn-content, ms-chat-turn.pico-user .user-prompt-container {
         justify-content: flex-start !important; align-items: stretch !important; text-align: left !important;
       }
-      .grim-turn-no { display: ${CFG.showTurnNo ? 'inline-block' : 'none'} !important; position: absolute !important; top: -4px !important; right: 14px !important; z-index: 25 !important; background: transparent !important; filter: drop-shadow(2.5px 3px 1.2px rgba(0, 0, 0, ${P.dark ? '0.46' : '0.28'})) !important; pointer-events: none !important; user-select: none !important; }
+      .grim-turn-no { display: inline-block !important; position: absolute !important; top: -4px !important; right: 14px !important; z-index: 25 !important; background: transparent !important; filter: drop-shadow(2.5px 3px 1.2px rgba(0, 0, 0, ${P.dark ? '0.46' : '0.28'})) !important; pointer-events: none !important; user-select: none !important; }
       .grim-turn-no-body {
         position: relative !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: flex-start !important;
         min-width: 44px !important; padding: 8px 9px 17px 9px !important; box-sizing: border-box !important; border-radius: 0 !important;
@@ -4289,7 +4234,6 @@
       .grim-page-head { border-bottom: 2px solid ${bookLine} !important; }
       .grim-page-body { padding: 9px !important; gap: 9px !important; }
       .grim-page-foot { padding: 7px 9px !important; background: ${rgba(P.pri, 0.08)} !important; }
-      .grim-demo-vn { margin-top: 8px !important; padding: 9px 10px !important; background: ${vnBoxBg} !important; ${blurCSS} border: 1.5px solid ${rgba(P.acc, 0.65)} !important; border-radius: 9px !important; font-size: 11px !important; line-height: 1.55 !important; color: ${P.text} !important; }
       .grim-book-stage, .grim-bk-stage { position: relative !important; width: 164px !important; height: 118px !important; margin: 0 auto 14px auto !important; perspective: 620px !important; }
       .grim-bk-base { position: absolute !important; inset: 8px 6px !important; background: #4B237A !important; border: 3px solid #120B1F !important; border-radius: 5px !important; box-shadow: 0 8px 0 rgba(0,0,0,0.45) !important; display: flex !important; }
       .grim-bk-half { flex: 1 !important; margin: 5px 3px !important; background: #F6E6C8 !important; border: 2px solid #2A193D !important; background-image: repeating-linear-gradient(to bottom, transparent 0 11px, rgba(122,92,130,0.28) 11px 13px) !important; }
@@ -4585,7 +4529,7 @@
       ms-chat-turn {
         position: relative !important; display: block !important; float: none !important; box-sizing: border-box !important;
         width: calc(100% - 14px) !important; max-width: min(880px, calc(100% - 14px)) !important; min-width: 0 !important;
-        margin: ${CFG.dreamcore.showTurnAvatar ? '22px' : (CFG.showTurnNo ? '14px' : '9px')} auto 9px auto !important; margin-inline: auto !important;
+        margin: ${CFG.dreamcore.showTurnAvatar ? '28px' : (CFG.showTurnNo ? '14px' : '9px')} auto 9px auto !important; margin-inline: auto !important;
         ${blurCSS} align-self: center !important; justify-self: center !important;
       }
       ms-chat-turn .chat-turn-container, ms-chat-turn .turn-container, ms-chat-turn .turn-content,
@@ -4617,7 +4561,7 @@
 
       /* === BỘ ĐẾM SỐ PHẢN HỒI KIỂU KHUNG NHẬN DIỆN WEIRDCORE ("log?") === */
       .grim-turn-no {
-        display: ${CFG.showTurnNo ? 'inline-flex' : 'none'} !important;
+        display: inline-flex !important;
         flex-direction: column !important; align-items: stretch !important;
         position: absolute !important; top: -24px !important; right: 10px !important; z-index: 12 !important;
         pointer-events: none !important; user-select: none !important;
@@ -4643,13 +4587,6 @@
       }
       html[data-grim-zen="1"] .grim-turn-no, ms-chat-turn.pico-user > .grim-turn-no, ms-chat-turn.grim-is-thought > .grim-turn-no, ms-chat-turn.y2k-is-thought > .grim-turn-no, ms-chat-turn.pico-thought-only > .grim-turn-no { display: none !important; }
 
-      .grim-turn-foot { display: none !important; align-items: center !important; justify-content: flex-end !important; margin: 10px 0 4px 0 !important; user-select: none !important; position: relative !important; z-index: 4 !important; }
-      ms-chat-turn.grim-turn-active > .grim-turn-foot, ms-chat-turn.grim-turn-editing > .grim-turn-foot { display: flex !important; }
-      .grim-turn-foot-box { display: inline-flex !important; align-items: center !important; flex-wrap: wrap !important; gap: 5px !important; padding: 4px 8px !important; border-radius: ${rad} !important; background: ${panelSolidBg} !important; border: 1.8px solid ${P.border} !important; box-shadow: 2.5px 2.5px 0 ${P.pri} !important; }
-      .grim-foot-btn { display: inline-flex !important; align-items: center !important; gap: 3px !important; padding: 3px 8px !important; border-radius: ${rad} !important; background: ${P.bgPanel} !important; color: ${P.text} !important; border: 1.3px solid ${rgba(P.border, 0.72)} !important; font-family: var(--font-code) !important; font-size: 10px !important; font-weight: 800 !important; line-height: 1.3 !important; cursor: pointer !important; }
-      .grim-foot-btn:hover, .grim-foot-btn.is-on { background: ${P.pri} !important; color: ${P.headerText} !important; border-color: ${P.alert} !important; }
-      .grim-foot-btn.is-del:hover { background: #DC2626 !important; color: #FFFFFF !important; }
-      .grim-foot-btn svg { width: 11px !important; height: 11px !important; stroke: currentColor !important; fill: none !important; stroke-width: 2 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
 
       ms-code-block, .code-block:not(ms-code-block .code-block) { display: block !important; margin: 14px 0 !important; overflow: hidden !important; --mat-expansion-container-background-color: transparent !important; }
       ms-code-block .code-block, ms-code-block mat-expansion-panel, ms-code-block mat-expansion-panel-header, ms-code-block .mat-expansion-panel-body, ms-code-block pre, ms-code-block code { background: transparent !important; border: none !important; box-shadow: none !important; }
@@ -4715,36 +4652,38 @@
       html[data-grim-paused="1"] #grim-read-prog,
       html[data-grim-paused="1"] #grim-fab,
       html[data-grim-paused="1"] #grim-hub-menu,
-      html[data-grim-paused="1"] .pico-qa-fab,
-      html[data-grim-paused="1"] .pico-qa-panel,
       html[data-grim-paused="1"] #grim-scrubber,
       html[data-grim-paused="1"] #grim-scrub-tip,
       html[data-grim-paused="1"] #grim-tap-act,
-      html[data-grim-paused="1"] .grim-turn-head,
-      html[data-grim-paused="1"] .grim-turn-foot,
-      html[data-grim-paused="1"] #grim-draft-bar,
       html[data-grim-paused="1"] #grim-search-bar,
-      html[data-grim-paused="1"] #grim-kao-quick-btn,
       html[data-grim-paused="1"] #grim-top-launch,
       html[data-grim-paused="1"] #grim-nav-launch,
       html[data-grim-paused="1"] #grim-prompt-compact-btn,
-      html[data-grim-paused="1"] #grim-resume-pill { display: none !important; }
+      html[data-grim-paused="1"] #grim-tap-act { display: none !important; }
 
 
-      /* === v1.5.2: KHUNG THANH TRÊN NỔI ĐÈ SÁT ĐỈNH (0px VÙNG CẮT BỌC QUANH, GIỮ NGUYÊN FLEX CHO Ô NHẬP DƯỚI) === */
+      /* === v1.5.6: KHUNG THANH TRÊN NỔI ĐÈ SÁT ĐỈNH (z-index 12 DƯỚI 2 THANH BÊN & LỀ AN TOÀN iOS/MOBILE) === */
       html[data-grim-compact-topbar="1"] #anom-ticker { display: none !important; }
       html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-grim-topbar-parent="1"] {
         position: relative !important;
       }
       html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) ms-playground-toolbar:not([data-pico-pc="topbar"]),
       html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-grim-topbar-host="1"]:not([data-pico-pc="topbar"]) {
-        position: absolute !important; top: 0 !important; left: var(--grim-top-left, 0px) !important; right: auto !important; z-index: 40 !important;
+        position: absolute !important; top: 0 !important; left: var(--grim-top-left, 0px) !important; right: auto !important; z-index: 12 !important;
         display: block !important; width: var(--grim-top-width, 100%) !important; max-width: 100% !important; height: auto !important; min-height: 0 !important;
         background: transparent !important; background-color: transparent !important; background-image: none !important;
         border: none !important; box-shadow: none !important;
         backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
-        padding: 6px 8px 0 8px !important; margin: 0 !important; box-sizing: border-box !important;
+        padding: 6px max(12px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px)) !important; margin: 0 !important; box-sizing: border-box !important;
         pointer-events: none !important; overflow: visible !important;
+      }
+      html[data-grim-side-open="1"] [data-grim-topbar-host="1"],
+      html[data-grim-side-open="1"] [data-pico-pc="topbar"] {
+        z-index: 5 !important;
+      }
+      html[data-grim-side-open="1"]:is([data-grim-ios="1"], [data-grim-layout="mobile"]) [data-grim-topbar-host="1"],
+      html[data-grim-side-open="1"]:is([data-grim-ios="1"], [data-grim-layout="mobile"]) [data-pico-pc="topbar"] {
+        pointer-events: none !important;
       }
       html[data-grim-compact-topbar="1"] [data-grim-topbar-host="1"]::before,
       html[data-grim-compact-topbar="1"] [data-grim-topbar-host="1"]::after,
@@ -4760,8 +4699,9 @@
         padding-top: var(--grim-chat-pad-top, 50px) !important;
       }
       html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-pico-pc="topbar"] {
-        position: relative !important; top: auto !important; z-index: 40 !important;
-        width: calc(100% - 14px) !important; max-width: min(860px, calc(100% - 14px)) !important;
+        position: relative !important; top: auto !important; z-index: 12 !important;
+        width: calc(100% - max(24px, env(safe-area-inset-left, 0px) + env(safe-area-inset-right, 0px))) !important;
+        max-width: min(860px, calc(100% - max(24px, env(safe-area-inset-left, 0px) + env(safe-area-inset-right, 0px)))) !important;
         margin: 0 auto !important; padding: 0 10px !important;
         min-height: 38px !important; height: 38px !important;
         border-radius: 999px !important; box-sizing: border-box !important;
@@ -4775,7 +4715,8 @@
       }
       html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-grim-topbar-host="1"][data-pico-pc="topbar"] {
         position: absolute !important; top: 6px !important; left: calc(var(--grim-top-left, 0px) + (var(--grim-top-width, 100%) / 2)) !important; right: auto !important;
-        width: calc(var(--grim-top-width, 100%) - 14px) !important; max-width: min(860px, calc(var(--grim-top-width, 100%) - 14px)) !important;
+        width: calc(var(--grim-top-width, 100%) - max(24px, env(safe-area-inset-left, 0px) + env(safe-area-inset-right, 0px))) !important;
+        max-width: min(860px, calc(var(--grim-top-width, 100%) - max(24px, env(safe-area-inset-left, 0px) + env(safe-area-inset-right, 0px)))) !important;
         transform: translateX(-50%) !important; margin: 0 !important;
       }
       html[data-grim-compact-topbar="1"]:not([data-grim-zen="1"]):not([data-grim-paused="1"]) [data-grim-topbar-host="1"] [data-pico-pc="topbar"] {
@@ -4923,12 +4864,42 @@
         display: none !important; height: 0 !important; margin: 0 !important; padding: 0 !important; border: none !important;
       }
       ms-chat-turn .author-label,
+      ms-chat-turn .turn-label,
       ms-chat-turn .turn-information,
       ms-chat-turn .role-container,
       ms-chat-turn .turn-header {
+        display: flex !important; align-items: center !important; flex-wrap: wrap !important;
+        justify-content: flex-start !important; text-align: left !important;
         margin: 0 0 4px 0 !important; padding: 0 !important;
         min-height: 0 !important; border: none !important; background: transparent !important;
       }
+      ms-chat-turn .author-label[data-grim-custom-role="1"],
+      ms-chat-turn .turn-label[data-grim-custom-role="1"],
+      ms-chat-turn .grim-role-txt {
+        text-transform: none !important;
+      }
+      .grim-role-txt {
+        display: inline-flex !important; align-items: center !important; gap: 3px !important;
+        line-height: 1.3 !important; vertical-align: baseline !important;
+      }
+      .grim-turn-wc {
+        display: inline-flex !important; align-items: center !important; gap: 0 !important;
+        font-size: 0.92em !important; line-height: 1.3 !important; opacity: 0.88 !important;
+        white-space: nowrap !important; pointer-events: none !important; user-select: none !important;
+      }
+      ms-chat-turn .author-label .grim-turn-wc::before,
+      ms-chat-turn .turn-label .grim-turn-wc::before {
+        content: attr(data-sep) !important;
+        margin: 0 0.42em !important; opacity: 0.72 !important;
+      }
+      .grim-turn-wc--footer {
+        display: flex !important; justify-content: flex-start !important;
+        margin-top: 6px !important; font-size: 11px !important; opacity: 0.76 !important;
+      }
+      .grim-turn-wc--footer::before { content: none !important; display: none !important; }
+      html[data-grim-zen="1"] .grim-turn-wc,
+      html[data-grim-zen="1"] .sl-word-counter,
+      html[data-grim-paused="1"] .grim-turn-wc { display: none !important; }
       ms-chat-turn .turn-content > *:first-child,
       ms-chat-turn ms-text-chunk:first-child,
       ms-chat-turn ms-cmark-node:first-child,
@@ -5027,6 +4998,10 @@
       html[data-grim-paused="1"] #grim-pip-dock,
       html[data-grim-kb="1"] #grim-pip-dock,
       html[data-grim-left-open="1"] #grim-pip-dock { display: none !important; }
+      html:is([data-grim-ios="1"], [data-grim-layout="mobile"]) #grim-scroll-bottom-btn,
+      html:is([data-grim-ios="1"], [data-grim-layout="mobile"]) #grim-pip-dock {
+        backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+      }
 
       /* Màn hình Mèo PiP nổi có nút thu gọn sang mép & kéo lên/xuống tự do (hoạt động trên Android/iOS/PC) */
       #grim-pip-edge {
@@ -5152,13 +5127,11 @@
         display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 6px !important;
         padding: 4px 9px !important; border-radius: 999px !important;
         font-family: var(--font-ui) !important; font-size: 10px !important; font-weight: 700 !important;
-        backdrop-filter: blur(8px) !important; -webkit-backdrop-filter: blur(8px) !important;
       }
       .grim-rp-top-l, .grim-rp-top-r { display: inline-flex !important; align-items: center !important; gap: 6px !important; }
       .grim-rp-chip { padding: 1px 6px !important; border-radius: 999px !important; font-family: var(--font-code) !important; font-size: 9px !important; font-weight: 800 !important; opacity: 0.88 !important; }
       .grim-rp-card {
         padding: 8px 10px 6px 10px !important; border-radius: 12px !important;
-        backdrop-filter: blur(8px) !important; -webkit-backdrop-filter: blur(8px) !important;
         font-family: var(--font-ui) !important; font-size: 11px !important; line-height: 1.45 !important;
       }
       .grim-rp-meta { font-size: 9.5px !important; font-weight: 800 !important; opacity: 0.78 !important; margin-bottom: 3px !important; display: flex !important; align-items: center !important; gap: 5px !important; }
@@ -5168,7 +5141,6 @@
       .grim-rp-prompt {
         display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 6px !important;
         padding: 4px 6px 4px 10px !important; border-radius: 999px !important;
-        backdrop-filter: blur(8px) !important; -webkit-backdrop-filter: blur(8px) !important;
         font-size: 10px !important; opacity: 0.94 !important;
       }
       .grim-rp-run { padding: 2px 9px !important; border-radius: 999px !important; font-size: 9.5px !important; font-weight: 800 !important; }
@@ -5469,17 +5441,14 @@
         width: 30px !important; height: 30px !important; border-radius: 999px !important; margin: 0 !important;
       }
       html[data-grim-compact-prompt="1"] [data-grim-p-aux="1"] { display: none !important; }
-      html[data-grim-scrolling="1"] ms-playground-toolbar > ms-header,
-      html[data-grim-scrolling="1"] ms-toolbar,
-      html[data-grim-scrolling="1"] ms-playground-header,
-      html[data-grim-scrolling="1"] [data-pico-pc="topbar"],
-      html[data-grim-scrolling="1"] .prompt-box-container,
-      html[data-grim-scrolling="1"] ms-prompt-input,
-      html[data-grim-scrolling="1"] .prompt-input-wrapper,
-      html[data-grim-scrolling="1"] #grim-pip-dock,
-      html[data-grim-scrolling="1"] #grim-scroll-bottom-btn {
-        -webkit-backdrop-filter: none !important;
-        backdrop-filter: none !important;
+      @media (max-width: 390px) {
+        html[data-grim-compact-prompt="1"] [data-grim-p-run-branch="1"] button.run-button,
+        html[data-grim-compact-prompt="1"] [data-grim-p-run-branch="1"] ms-run-button button,
+        html[data-grim-compact-prompt="1"] button.run-button,
+        html[data-grim-compact-prompt="1"] ms-run-button button {
+          max-width: 82px !important; padding: 0 9px !important; font-size: 10.5px !important;
+          overflow: hidden !important; text-overflow: ellipsis !important;
+        }
       }
       html[data-grim-zen="1"] #grim-top-launch,
       html[data-grim-zen="1"] #grim-prompt-compact-btn { display: none !important; }
@@ -5663,9 +5632,7 @@
       .grim-rp-inline-row { display: flex !important; align-items: center !important; gap: 6px !important; flex-wrap: wrap !important; font-size: 10px !important; padding: 4px 8px !important; border-radius: 8px !important; background: ${rgba(P.bgCard, P.dark ? 0.65 : 0.80)} !important; }
       .grim-rp-note { font-size: 9px !important; opacity: 0.74 !important; text-align: center !important; padding-top: 1px !important; }
       html[data-grim-kb="1"] #grim-fab,
-      html[data-grim-kb="1"] .pico-qa-fab,
       html[data-grim-kb="1"] #grim-scrubber,
-      html[data-grim-kb="1"] #grim-resume-pill,
       html[data-grim-kb="1"] #grim-toast {
         opacity: 0 !important; pointer-events: none !important; transform: translateY(18px) !important;
       }
@@ -5712,79 +5679,6 @@
         padding: 8px 10px !important; border-radius: 8px !important; overflow-x: auto !important;
         background: ${rgba(P.bgPanel, 0.85)} !important; border: 1px solid ${rgba(P.border, 0.5)} !important;
       }
-      .grim-lk-tabs { display: flex !important; gap: 4px !important; margin-bottom: 5px !important; }
-      .grim-lk-tab {
-        flex: 1 !important; padding: 4px 6px !important; border-radius: 7px !important;
-        border: 1.3px solid ${bookLine} !important; background: ${bookPage} !important;
-        color: ${P.muted} !important; font-family: var(--font-ui) !important; font-size: 10.5px !important; font-weight: 800 !important;
-        cursor: pointer !important; text-align: center !important;
-      }
-      .grim-lk-tab.is-on { background: ${P.pri} !important; color: ${P.headerText} !important; border-color: ${P.acc} !important; }
-      .grim-lk-chips { display: flex !important; flex-wrap: nowrap !important; overflow-x: auto !important; gap: 4px !important; padding-bottom: 3px !important; scrollbar-width: none !important; }
-      .grim-lk-chips::-webkit-scrollbar { display: none !important; }
-      .grim-lk-chip {
-        flex: 0 0 auto !important; padding: 2px 8px !important; border-radius: 999px !important;
-        border: 1px solid ${bookLine} !important; background: ${bookPageCard} !important; color: ${P.text} !important;
-        font-family: var(--font-code) !important; font-size: 9.5px !important; font-weight: 700 !important; cursor: pointer !important;
-      }
-      .grim-lk-chip.is-on { background: ${P.pri} !important; color: ${P.headerText} !important; border-color: ${P.acc} !important; }
-      .grim-lk-list { display: flex !important; flex-direction: column !important; gap: 5px !important; overflow-y: auto !important; max-height: 29vh !important; padding-right: 2px !important; }
-      .grim-lk-card {
-        display: flex !important; flex-direction: column !important; gap: 3px !important;
-        padding: 6px 8px !important; border-radius: 8px !important;
-        border: 1.3px solid ${bookLine} !important; background: ${bookPageCard} !important;
-      }
-      .grim-lk-row { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 6px !important; }
-      .grim-lk-main { flex: 1 !important; min-width: 0 !important; text-align: left !important; background: transparent !important; border: none !important; padding: 0 !important; color: ${P.text} !important; cursor: pointer !important; }
-      .grim-lk-ttl { display: block !important; font-family: var(--font-ui) !important; font-size: 11.5px !important; font-weight: 800 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
-      .grim-lk-meta { display: flex !important; flex-wrap: wrap !important; gap: 5px !important; margin-top: 2px !important; font-family: var(--font-code) !important; font-size: 9.2px !important; color: ${P.muted} !important; }
-      .grim-lk-pill { padding: 0 5px !important; border-radius: 4px !important; background: ${rgba(P.pri, 0.2)} !important; color: ${P.boldCol} !important; font-weight: 800 !important; }
-      .grim-lk-snip { font-size: 10px !important; color: ${P.muted} !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; opacity: 0.85 !important; }
-      .grim-lk-acts { display: flex !important; gap: 3px !important; flex: none !important; }
-      #grim-mask-ov {
-        position: fixed !important; inset: 0 !important; z-index: 2147483647 !important;
-        background: #F8FAFC !important; color: #1E293B !important; font-family: system-ui, -apple-system, sans-serif !important;
-        display: none !important; flex-direction: column !important; overflow: hidden !important;
-      }
-      #grim-mask-ov.is-open { display: flex !important; }
-      .grim-mask-bar {
-        display: flex !important; align-items: center !important; justify-content: space-between !important;
-        padding: 10px 18px !important; background: #FFFFFF !important; border-bottom: 1px solid #E2E8F0 !important;
-        font-size: 13px !important; font-weight: 600 !important; color: #334155 !important;
-      }
-      .grim-mask-body { flex: 1 !important; overflow-y: auto !important; padding: 24px 16px !important; display: flex !important; justify-content: center !important; }
-      .grim-mask-paper {
-        width: min(760px, 100%) !important; background: #FFFFFF !important; border: 1px solid #E2E8F0 !important;
-        border-radius: 6px !important; padding: 32px 36px !important; box-shadow: 0 2px 8px rgba(15,23,42,0.06) !important;
-        line-height: 1.75 !important; font-size: 14px !important; color: #1E293B !important; box-sizing: border-box !important;
-      }
-      .grim-mask-exit {
-        padding: 4px 10px !important; border-radius: 5px !important; border: 1px solid #CBD5E1 !important;
-        background: #F1F5F9 !important; color: #475569 !important; font-size: 11px !important; cursor: pointer !important;
-      }
-      #grim-rb-dock {
-        position: fixed !important; left: 50% !important; bottom: calc(82px + var(--grim-safe-bottom, 0px)) !important;
-        transform: translateX(-50%) !important; z-index: 2147483410 !important;
-        display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 6px !important;
-        max-width: min(440px, calc(100vw - 20px)) !important; padding: 8px 11px !important; border-radius: 12px !important;
-        background: ${panelSolidBg} !important; border: 1.8px solid ${P.acc} !important;
-        box-shadow: 0 12px 30px rgba(0,0,0,0.52) !important; color: ${P.text} !important;
-        font-family: var(--font-ui) !important; font-size: 11.5px !important;
-      }
-      .grim-del-pv-list {
-        display: flex !important; flex-direction: column !important; gap: 5px !important;
-        max-height: 28vh !important; overflow-y: auto !important; margin: 6px 0 !important;
-      }
-      .grim-del-pv-item {
-        padding: 6px 8px !important; border-radius: 7px !important; border: 1px solid ${bookLine} !important;
-        background: ${bookPageCard} !important; font-size: 11px !important; line-height: 1.42 !important;
-      }
-      .grim-del-pv-hd {
-        display: flex !important; align-items: center !important; gap: 6px !important; margin-bottom: 3px !important;
-        font-family: var(--font-code) !important; font-size: 9.5px !important; font-weight: 800 !important; color: ${P.boldCol} !important;
-      }
-      .grim-del-pv-item.is-th { opacity: 0.72 !important; border-style: dashed !important; }
-
       /* 4. Dùng dvh có fallback vh + biến --grim-safe-bottom đồng bộ cho Modal, Hub & Popup */
       .grim-book-shell {
         width: min(560px, calc(100vw - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))) !important;
@@ -5797,10 +5691,6 @@
       html[data-grim-layout="mobile"] .grim-page-body {
         max-height: calc(100vh - 180px) !important;
         max-height: calc(100dvh - 180px - var(--grim-safe-top, 0px) - var(--grim-safe-bottom, 0px)) !important;
-      }
-      .pico-qa-panel {
-        max-height: min(60vh, 450px) !important;
-        max-height: min(60dvh, 450px) !important;
       }
       #grim-toast { bottom: calc(88px + var(--grim-safe-bottom, 0px)) !important; }
 
@@ -5870,21 +5760,7 @@
       }
       /* Ẩn tuyệt đối toàn bộ thanh thao tác, nút nổi, Kaomoji & nháp khi ở chế độ Đọc Truyện + thêm đệm đầu trang */
       html[data-grim-zen="1"] #grim-tap-act,
-      html[data-grim-zen="1"] ms-chat-turn > .grim-turn-head,
-      html[data-grim-zen="1"] ms-chat-turn.grim-turn-active > .grim-turn-head,
-      html[data-grim-zen="1"] ms-chat-turn:hover > .grim-turn-head,
-      html[data-grim-zen="1"] .grim-turn-head,
-      html[data-grim-zen="1"] ms-chat-turn > .grim-turn-foot,
-      html[data-grim-zen="1"] ms-chat-turn.grim-turn-active > .grim-turn-foot,
-      html[data-grim-zen="1"] ms-chat-turn:hover > .grim-turn-foot,
-      html[data-grim-zen="1"] .grim-turn-foot,
-      html[data-grim-zen="1"] .pico-qa-fab,
-      html[data-grim-zen="1"] .pico-qa-panel,
-      html[data-grim-zen="1"] #grim-kao-quick-btn,
-      html[data-grim-zen="1"] #grim-kao-panel,
-      html[data-grim-zen="1"] #grim-draft-bar {
-        display: none !important;
-      }
+      html[data-grim-zen="1"] #grim-tap-act { display: none !important; }
       html[data-grim-zen="1"] ms-autoscroll-container > div,
       html[data-grim-zen="1"] ms-chat-session-view {
         padding-top: 46px !important;
@@ -5929,20 +5805,6 @@
         return rules.join('\n      ');
       })()}
 
-      /* Popup Kaomoji độc lập tách riêng khỏi Shortcut */
-      #grim-kao-panel {
-        position: fixed !important; z-index: 2147482012 !important;
-        display: none !important; flex-direction: column !important; gap: 7px !important;
-        width: min(368px, calc(100vw - 20px)) !important; max-height: min(64dvh, 470px) !important; padding: 10px !important;
-        box-sizing: border-box !important; overflow: hidden !important;
-        background: ${panelSolidBg} !important; background-color: ${panelSolidBg} !important;
-        backdrop-filter: blur(18px) saturate(145%) !important; -webkit-backdrop-filter: blur(18px) saturate(145%) !important;
-        border: 1.8px solid ${P.acc} !important; border-radius: 12px !important; box-shadow: 0 14px 36px rgba(0,0,0,0.52) !important;
-      }
-      #grim-kao-panel.is-open { display: flex !important; }
-      html[data-grim-paused="1"] #grim-kao-panel { display: none !important; }
-      .pico-qa-panel { width: min(352px, calc(100vw - 20px)) !important; }
-
       /* 7. Chế độ Tô màu lời thoại (Always / Zen only / Off) */
       html[data-grim-dlg="off"] ms-chat-turn .pico-quote,
       html[data-grim-dlg="off"] ms-chat-turn .pico-quote *,
@@ -5975,85 +5837,6 @@
       .grim-demo-zone:hover { outline: 1.5px dashed ${P.acc} !important; outline-offset: 2px !important; }
       .grim-pulse-hl { animation: grimPulseHl 1.1s ease !important; }
       @keyframes grimPulseHl { 0%, 100% { box-shadow: none; } 35% { box-shadow: 0 0 0 3px ${P.acc}; } }
-
-      /* 10. Kaomoji nâng cấp: Autocomplete tại con trỏ + Nút nhanh cạnh ô nhập + Sửa thái độ */
-      #grim-kao-ac {
-        position: fixed !important; z-index: 2147483600 !important; min-width: 210px !important; max-width: min(320px, calc(100vw - 16px)) !important;
-        padding: 5px !important; border-radius: 12px !important; background: ${panelSolidBg} !important;
-        border: 1.5px solid ${P.acc} !important; box-shadow: 0 12px 30px rgba(0,0,0,0.5) !important;
-        display: none !important; flex-direction: column !important; gap: 2px !important;
-        font-family: var(--font-ui) !important; color: ${P.text} !important;
-      }
-      #grim-kao-ac.is-open { display: flex !important; }
-      .grim-kao-ac-it {
-        display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 8px !important;
-        padding: 6px 9px !important; border: 0 !important; border-radius: 8px !important; background: transparent !important;
-        color: ${P.text} !important; font-size: 13px !important; cursor: pointer !important; text-align: left !important;
-      }
-      .grim-kao-ac-it.is-on, .grim-kao-ac-it:hover { background: ${rgba(P.pri, 0.28)} !important; color: ${P.boldCol} !important; }
-      .grim-kao-ac-it small { font-family: var(--font-code) !important; font-size: 10px !important; opacity: 0.72 !important; }
-      .grim-kao-ac-hint { font-size: 9.5px !important; opacity: 0.68 !important; padding: 3px 6px 1px !important; border-top: 1px dashed ${bookLine} !important; text-align: center !important; }
-      #grim-kao-quick-btn {
-        display: inline-flex !important; align-items: center !important; justify-content: center !important;
-        min-width: 34px !important; height: 34px !important; padding: 0 7px !important; margin: 0 4px !important;
-        border-radius: 999px !important; border: 1.3px solid ${rgba(P.acc, 0.65)} !important;
-        background: ${rgba(P.bgCard, 0.85)} !important; color: ${P.text} !important;
-        font-family: var(--font-ui) !important; font-size: 13px !important; font-weight: 700 !important;
-        cursor: pointer !important; white-space: nowrap !important; flex: 0 0 auto !important;
-        transition: transform 0.12s, background 0.14s !important;
-      }
-      #grim-kao-quick-btn:hover { background: ${rgba(P.pri, 0.25)} !important; border-color: ${P.acc} !important; transform: translateY(-1px) !important; }
-      .grim-kao-tone-bar {
-        font-size: 10.5px !important; line-height: 1.4 !important; padding: 5px 8px !important; border-radius: 8px !important;
-        background: ${rgba(P.pri, 0.14)} !important; border-left: 3px solid ${P.acc} !important; color: ${P.text} !important;
-      }
-      .grim-kao-item.is-own { border-color: ${P.acc} !important; }
-      .grim-kao-item small { display: block !important; font-size: 8.8px !important; opacity: 0.72 !important; margin-top: 2px !important; max-width: 100% !important; overflow: hidden !important; text-overflow: ellipsis !important; }
-
-      /* 11. Draft Recovery Bar & Resume Reading Pill */
-      #grim-draft-bar {
-        position: fixed !important; left: 50% !important; bottom: calc(88px + var(--grim-safe-bottom, 0px)) !important;
-        transform: translateX(-50%) !important; z-index: 2147483400 !important;
-        display: none !important; align-items: center !important; gap: 6px !important; flex-wrap: wrap !important;
-        max-width: min(460px, calc(100vw - 20px)) !important; padding: 7px 11px !important; border-radius: 12px !important;
-        background: ${panelSolidBg} !important; border: 1.5px solid ${P.acc} !important;
-        box-shadow: 0 10px 26px rgba(0,0,0,0.45) !important; color: ${P.text} !important;
-        font-family: var(--font-ui) !important; font-size: 11.5px !important;
-      }
-      #grim-draft-bar.is-show { display: flex !important; }
-      #grim-syscmd-bar {
-        position: fixed !important; left: 50% !important; bottom: calc(92px + var(--grim-safe-bottom, 0px)) !important;
-        transform: translateX(-50%) !important; z-index: 2147483410 !important;
-        display: none !important; align-items: center !important; gap: 6px !important; flex-wrap: wrap !important;
-        max-width: min(460px, calc(100vw - 20px)) !important; padding: 7px 11px !important; border-radius: 12px !important;
-        background: ${panelSolidBg} !important; border: 1.5px solid ${P.acc} !important;
-        box-shadow: 0 10px 26px rgba(0,0,0,0.48) !important; color: ${P.text} !important;
-        font-family: var(--font-ui) !important; font-size: 11.5px !important;
-      }
-      #grim-syscmd-bar.is-show { display: flex !important; }
-      html[data-grim-paused="1"] #grim-syscmd-bar, html[data-grim-zen="1"] #grim-syscmd-bar { display: none !important; }
-      .grim-kao-ac-it.is-sys b { font-family: var(--font-code) !important; font-size: 12px !important; color: ${P.acc} !important; }
-      #grim-draft-status {
-        position: fixed !important; left: 50% !important; top: calc(56px + env(safe-area-inset-top, 0px)) !important;
-        z-index: 2147483390 !important; padding: 3px 10px !important; border-radius: 999px !important;
-        background: ${panelSolidBg} !important; border: 1px solid ${rgba(P.border, 0.55)} !important;
-        color: ${P.muted} !important; font-family: var(--font-code) !important; font-size: 10px !important; font-weight: 700 !important;
-        pointer-events: none !important; opacity: 0 !important; transform: translate(-50%, -4px) !important;
-        transition: opacity 0.18s ease, transform 0.18s ease !important;
-      }
-      #grim-draft-status.is-show { opacity: 0.92 !important; transform: translate(-50%, 0) !important; }
-      #grim-draft-status.is-err { color: #FCA5A5 !important; border-color: rgba(239, 68, 68, 0.65) !important; }
-      html[data-grim-paused="1"] #grim-draft-status, html[data-grim-zen="1"] #grim-draft-status { display: none !important; }
-      #grim-resume-pill {
-        position: fixed !important; left: 50% !important; top: calc(58px + env(safe-area-inset-top, 0px)) !important;
-        transform: translateX(-50%) !important; z-index: 2147483350 !important;
-        display: none !important; align-items: center !important; gap: 7px !important;
-        padding: 6px 12px !important; border-radius: 999px !important;
-        background: ${panelSolidBg} !important; border: 1.5px solid ${P.acc} !important;
-        box-shadow: 0 8px 22px rgba(0,0,0,0.42) !important; color: ${P.text} !important;
-        font-family: var(--font-ui) !important; font-size: 11.5px !important; font-weight: 700 !important;
-      }
-      #grim-resume-pill.is-show { display: inline-flex !important; }
 
       /* 12. Thanh Tìm kiếm trong hội thoại (Ctrl+Shift+F) */
       #grim-search-bar {
@@ -6136,6 +5919,275 @@
     };
   }
 
+  function getRoleDisplayName(isUser) {
+    const id = getChatId();
+    const cur = NAMES_MAP[id] || {};
+    if (isUser) {
+      const sess = (cur.u || '').trim();
+      if (sess) return sess;
+      const defU = (NAMES_DEF && NAMES_DEF.u ? String(NAMES_DEF.u) : '').trim();
+      if (defU && defU !== 'Người lữ hành') return defU;
+      return 'User';
+    }
+    const sess = (cur.a || '').trim();
+    if (sess) return sess;
+    const defA = (NAMES_DEF && NAMES_DEF.a ? String(NAMES_DEF.a) : '').trim();
+    if (defA && defA !== 'Người kể chuyện') return defA;
+    return 'Model';
+  }
+
+  // v1.5.9: KHÔNG bỏ qua .turn-content vì .author-label.turn-label của Google AI Studio có thể nằm bên trong .turn-content;
+  // chỉ bỏ qua nội dung chat & các badge phụ (timestamp, Studio Lab .sl-word-counter, .sl-model-edited-badge)
+  const ROLE_SCOPES_SEL = '.author-label, .turn-label, .turn-author, .author-name, .role-label, .turn-information, .role-container, .turn-header';
+  const ROLE_SKIP_ANC = '[data-pico], ms-text-chunk, ms-cmark-node, ms-agent-activity-steps, ms-code-block, pre, code, .actions-container, .sl-word-counter, .sl-model-edited-badge, .sl-rp-turn-header, .timestamp';
+  const NATIVE_ROLE_RE = /^(\s*)(User|Model)(\s*(?:$|[\u00B7\u2022|•·\-–—:,(]|\d{1,2}:\d{2}).*)$/is;
+
+  function getFormattedRoleText(isUser) {
+    const base = getRoleDisplayName(isUser);
+    const pfx = (CFG.rolePrefix || '').trim();
+    return pfx ? (pfx + ' ' + base) : base;
+  }
+
+  function patchAuthorLabelEl(el, force = false) {
+    if (!el || !el.isConnected || el.closest(ROLE_SKIP_ANC)) return false;
+
+    const uFull = getFormattedRoleText(true);
+    const aFull = getFormattedRoleText(false);
+    const uBase = getRoleDisplayName(true);
+    const aBase = getRoleDisplayName(false);
+
+    // Đường nhanh O(1): giữ TextNode gốc của Angular ở nguyên vị trí (nodeValue='') và hiện tên trong <span class="grim-role-txt"> để cân thẳng lề & chỉnh màu/dấu ấn riêng
+    const cachedTn = el._grimRoleNode;
+    const cachedSp = el._grimRoleSpan;
+    if (cachedTn && cachedTn.isConnected && cachedTn._grimRoleKind) {
+      const k = cachedTn._grimRoleKind;
+      const isU = k === 'u';
+      const wantFull = isU ? uFull : aFull;
+      const wantBase = isU ? uBase : aBase;
+      const baseRole = isU ? 'User' : 'Model';
+      const sig = k + ':' + wantFull;
+      // Nếu Angular vừa reset TextNode gốc về "User"/" Model " thì xóa rỗng lại ngay (không tháo node)
+      if ((cachedTn.nodeValue || '').trim()) {
+        const restM = (cachedTn.nodeValue || '').match(NATIVE_ROLE_RE);
+        cachedTn.nodeValue = restM ? (restM[3] || '').trimStart() : '';
+      }
+      if (cachedSp && cachedSp.isConnected) {
+        if (!force && el.dataset && el.dataset.grimRoleSig === sig && cachedSp.textContent === wantFull) return true;
+        if (cachedSp.textContent !== wantFull) cachedSp.textContent = wantFull;
+        if (el.dataset) el.dataset.grimRoleSig = sig;
+        if (wantBase !== baseRole || (CFG.rolePrefix || '').trim()) el.setAttribute('data-grim-custom-role', '1');
+        else el.removeAttribute('data-grim-custom-role');
+        return true;
+      }
+    }
+
+    const bindRoleNode = (tn, detectedUser, restTxt) => {
+      const kind = detectedUser ? 'u' : 'm';
+      const baseRole = detectedUser ? 'User' : 'Model';
+      const wantFull = detectedUser ? uFull : aFull;
+      const wantBase = detectedUser ? uBase : aBase;
+      tn._grimRoleKind = kind;
+      // Giữ phần đuôi (nếu gộp trong cùng TextNode) hoặc xóa trắng phần User/Model gốc mà vẫn giữ nguyên node cho Angular
+      const cleanRest = (restTxt || '').replace(/^\s+/, ' ');
+      tn.nodeValue = cleanRest.trim() ? cleanRest : '';
+      let sp = el.querySelector(':scope > .grim-role-txt');
+      if (!sp) {
+        sp = document.createElement('span');
+        sp.className = 'grim-role-txt';
+        sp.setAttribute('data-pico', '1');
+        sp.setAttribute('data-role', kind);
+        if (tn.parentNode) tn.parentNode.insertBefore(sp, tn);
+        else el.insertBefore(sp, el.firstChild);
+      }
+      if (sp.textContent !== wantFull) sp.textContent = wantFull;
+      el._grimRoleNode = tn;
+      el._grimRoleSpan = sp;
+      if (el.dataset) el.dataset.grimRoleSig = kind + ':' + wantFull;
+      if (wantBase !== baseRole || (CFG.rolePrefix || '').trim()) el.setAttribute('data-grim-custom-role', '1');
+      else el.removeAttribute('data-grim-custom-role');
+      return true;
+    };
+
+    const tryTextNode = tn => {
+      if (!tn || tn.nodeType !== 3) return false;
+      const p = tn.parentElement;
+      if (p && p !== el && p.closest(ROLE_SKIP_ANC)) return false;
+      const val = tn.nodeValue || '';
+      if (!val.trim()) return false;
+      const m = val.match(NATIVE_ROLE_RE);
+      if (m) return bindRoleNode(tn, /^user$/i.test(m[2]), m[3] || '');
+      return false;
+    };
+
+    for (let n = el.firstChild; n; n = n.nextSibling) {
+      if (n.nodeType === 3 && tryTextNode(n)) return true;
+    }
+    const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
+    let tn;
+    while ((tn = tw.nextNode())) {
+      if (tryTextNode(tn)) return true;
+    }
+    return false;
+  }
+
+  // ==================== 11B. BỘ ĐẾM SỐ TỪ & KÝ TỰ MỖI PHẢN HỒI (TÍCH HỢP SẴN · TỰ NHƯỜNG STUDIO LAB) ====================
+  const _turnWcCache = new WeakMap();
+  const WC_BLOCK_TAGS = /^(?:ADDRESS|ARTICLE|ASIDE|BLOCKQUOTE|BR|DD|DIV|DL|DT|FIGCAPTION|FIGURE|H[1-6]|HR|LI|OL|P|PRE|SECTION|TABLE|TD|TH|TR|UL)$/;
+
+  function readTurnCleanTextForWc(turn) {
+    const chunks = turn.querySelectorAll('ms-text-chunk');
+    if (!chunks.length) return '';
+    const parts = [];
+    const visit = node => {
+      if (node.nodeType === 3) { parts.push(node.nodeValue || ''); return; }
+      if (node.nodeType !== 1 || node.hidden) return;
+      const tag = node.tagName;
+      if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEMPLATE') return;
+      if (node.getAttribute('data-pico') === '1') return;
+      const blk = WC_BLOCK_TAGS.test(tag);
+      if (blk) parts.push(' ');
+      for (let c = node.firstChild; c; c = c.nextSibling) visit(c);
+      if (blk) parts.push(' ');
+    };
+    for (let i = 0; i < chunks.length; i++) {
+      const ch = chunks[i];
+      if (ch.closest(THOUGHT_FAST_SEL) || ch.closest('[data-pico]') || ch.querySelector('ms-text-chunk')) continue;
+      visit(ch);
+      parts.push(' ');
+    }
+    return parts.join('').replace(/\s+/g, ' ').trim();
+  }
+
+  function formatTurnWordCountText(words, chars) {
+    const sep = ' ' + ((CFG.turnMetaSep || '•').trim() || '•') + ' ';
+    const fmt = CFG.turnWordCountFmt || 'en';
+    if (fmt === 'vi') return `${words.toLocaleString('vi-VN')} từ${sep}${chars.toLocaleString('vi-VN')} chữ`;
+    if (fmt === 'short') return `${words}w${sep}${chars}c`;
+    return `${words} words${sep}${chars} chars`;
+  }
+
+  function syncTurnWordCounts(force = false) {
+    if (GRIM_PAUSED || CFG.turnWordCount === false) {
+      document.querySelectorAll('.grim-turn-wc').forEach(el => el.remove());
+      return;
+    }
+    const turns = document.querySelectorAll('ms-chat-turn');
+    const pos = CFG.turnWordCountPos || 'header';
+    const fmt = CFG.turnWordCountFmt || 'en';
+    const sep = (CFG.turnMetaSep || '•').trim() || '•';
+    const cfgSig = pos + '|' + fmt + '|' + sep;
+
+    for (let i = 0; i < turns.length; i++) {
+      const t = turns[i];
+      if (!t || !t.isConnected) continue;
+      if (t.classList.contains('grim-collapsed') || t.classList.contains('pico-pruned') || t.classList.contains('pico-thought-only')) continue;
+
+      const isUser = t.classList.contains('pico-user') || isUserTurnEl(t);
+      const isModel = !isUser;
+      const ownHeader = t.querySelector('.author-label, .turn-label');
+
+      // Nếu đây là lượt Thoughts có .author-label nhưng lượt Model ngay sau đó mới chứa văn bản chính -> để lượt sau gắn số đếm lên header này
+      if (isModel && ownHeader) {
+        const nextT = t.nextElementSibling;
+        if (nextT && nextT.tagName === 'MS-CHAT-TURN' && !nextT.querySelector('.author-label, .turn-label') && !isUserTurnEl(nextT)) {
+          continue;
+        }
+      }
+
+      let targetHost = null;
+      let isFooter = false;
+      if (pos === 'header') {
+        targetHost = ownHeader;
+        if (!targetHost && isModel) {
+          const prevT = t.previousElementSibling;
+          if (prevT && prevT.tagName === 'MS-CHAT-TURN' && !isUserTurnEl(prevT)) {
+            targetHost = prevT.querySelector('.author-label, .turn-label');
+          }
+        }
+      }
+      if (!targetHost) {
+        targetHost = t.querySelector('.turn-content') || t.querySelector('.chat-turn-container') || t;
+        isFooter = true;
+      }
+
+      // Tự động nhường nếu Studio Lab đã gắn .sl-word-counter ở cùng vị trí (tuyệt đối không hiện 2 lần!)
+      const hasStudioLabCounter = !!(targetHost.querySelector('.sl-word-counter') || t.querySelector('.sl-word-counter'));
+      if (hasStudioLabCounter) {
+        const oldOwn = targetHost.querySelector(':scope > .grim-turn-wc');
+        if (oldOwn) oldOwn.remove();
+        const oldInT = t.querySelector('.grim-turn-wc');
+        if (oldInT) oldInT.remove();
+        continue;
+      }
+
+      // O(1) cache theo tổng độ dài textContent & chữ ký cấu hình
+      const rawLen = (t.textContent || '').length;
+      const prevCache = _turnWcCache.get(t);
+      if (!force && prevCache && prevCache.rawLen === rawLen && prevCache.cfgSig === cfgSig && prevCache.host === targetHost && prevCache.badge && prevCache.badge.isConnected) {
+        continue;
+      }
+
+      const cleanTxt = readTurnCleanTextForWc(t);
+      const chars = cleanTxt.length;
+      const words = chars ? cleanTxt.split(/\s+/).length : 0;
+
+      // Dọn badge cũ nếu đổi vị trí (header <-> footer)
+      const strayInT = t.querySelector('.grim-turn-wc');
+      if (strayInT && strayInT.parentElement !== targetHost) strayInT.remove();
+      let badge = targetHost.querySelector(':scope > .grim-turn-wc');
+      if (words === 0 && chars === 0) {
+        if (badge) badge.remove();
+        _turnWcCache.set(t, { rawLen, cfgSig, host: targetHost, badge: null });
+        continue;
+      }
+      if (!badge) {
+        badge = document.createElement('span');
+        badge.setAttribute('data-pico', '1');
+        targetHost.appendChild(badge);
+      }
+      const nextCls = isFooter ? 'grim-turn-wc grim-turn-wc--footer' : 'grim-turn-wc';
+      if (badge.className !== nextCls) badge.className = nextCls;
+      if (badge.getAttribute('data-sep') !== sep) badge.setAttribute('data-sep', sep);
+      const labelTxt = formatTurnWordCountText(words, chars);
+      if (badge.textContent !== labelTxt) badge.textContent = labelTxt;
+      _turnWcCache.set(t, { rawLen, cfgSig, host: targetHost, badge });
+    }
+  }
+
+  function syncNativeRoleName(turn, isUser) {
+    if (!turn || !turn.isConnected) return false;
+    const explicit = turn.querySelectorAll(ROLE_SCOPES_SEL);
+    let patched = false;
+    for (let i = 0; i < explicit.length; i++) {
+      if (patchAuthorLabelEl(explicit[i], false)) patched = true;
+    }
+    return patched;
+  }
+
+  function syncVisibleAuthorLabels(force = false) {
+    if (GRIM_PAUSED) return;
+    const labels = document.querySelectorAll(ROLE_SCOPES_SEL);
+    for (let i = 0; i < labels.length; i++) {
+      patchAuthorLabelEl(labels[i], force);
+    }
+  }
+
+  function syncAllNativeRoleNames() {
+    syncVisibleAuthorLabels(true);
+    const turns = document.querySelectorAll('ms-chat-turn');
+    const names = getCurrentNames();
+    for (let i = 0; i < turns.length; i++) {
+      const t = turns[i];
+      if (!t || !t.isConnected) continue;
+      const spNm = t.querySelector(':scope > .grim-turn-speaker .grim-turn-name');
+      if (spNm) {
+        const isUser = t.classList.contains('pico-user') || isUserTurnEl(t);
+        const txt = isUser ? names.u : names.a;
+        if (spNm.textContent !== txt) spNm.textContent = txt;
+      }
+    }
+  }
+
   let _autoProfTm = 0;
   function scheduleAutoSaveProfile() {
     if (!CFG.autoSaveProfile) return;
@@ -6160,8 +6212,9 @@
     if (!NAMES_MAP[id]) NAMES_MAP[id] = { u: '', a: '' };
     NAMES_MAP[id][role] = String(val || '').slice(0, 42);
     Store.set('picoY2K_names_map', NAMES_MAP);
-    refreshAll();
     updateVNPromptCast();
+    syncAllNativeRoleNames();
+    if (typeof window.__grimSyncPreviewNames === 'function') window.__grimSyncPreviewNames();
     scheduleAutoSaveProfile();
   }
 
@@ -6293,9 +6346,13 @@
     srcNode.stop(start + dur);
   }
 
-  function playSound(stage) {
-    if (!CFG.soundOn) return;
-    const masterVol = clamp(typeof CFG.soundVol === 'number' ? CFG.soundVol : 0.85, 0, 1);
+  function playSound(stage, forcePreview = false) {
+    if (!forcePreview) {
+      if (!CFG.soundOn) return;
+      if (CFG.soundFinishOnly && stage !== 'finish') return;
+    }
+    const rawVol = clamp(typeof CFG.soundVol === 'number' ? CFG.soundVol : 0.85, 0, 1);
+    const masterVol = (forcePreview && rawVol <= 0.01) ? 0.5 : rawVol;
     if (masterVol <= 0.01) return;
     const ctx = getAudio();
     if (!ctx) return;
@@ -6375,7 +6432,11 @@
       } catch (e) {}
     };
     if (ctx.state === 'suspended') {
-      ctx.resume().then(trigger).catch(() => {});
+      const reqAt = Date.now();
+      ctx.resume().then(() => {
+        if (!forcePreview && (Date.now() - reqAt) > 1200) return;
+        trigger();
+      }).catch(() => {});
     } else {
       trigger();
     }
@@ -6541,19 +6602,6 @@
     if (ttsActiveTurn === turn) { stopTts(); return; }
     const md = extractTurnMarkdown(turn);
     speakTextChunks(md, turn);
-  }
-
-  function toggleQuickSpeakLatest() {
-    if (ttsActiveTurn || (TTS_API && TTS_API.speaking)) {
-      stopTts();
-      showToast('⏹ Đã dừng đọc giọng nói');
-      return;
-    }
-    const turns = getNavigableTurns().filter(t => !t.classList.contains('pico-user'));
-    const last = turns[turns.length - 1];
-    if (!last) { showToast('Chưa có phản hồi AI nào để đọc!'); return; }
-    toggleSpeakTurn(last);
-    showToast('🔊 Đang đọc phản hồi mới nhất...');
   }
 
   // ==================== 13. LOADING MỞ SÁCH PIXEL ====================
@@ -6871,7 +6919,8 @@
     return md;
   }
 
-  const THOUGHT_ALL_SEL = 'ms-thought-chunk, ms-thinking-chunk, ms-collapsible-thought-chunk, ms-thought-summary, [data-thought], [class*="thought-chunk" i], [class*="thinking-chunk" i], [class*="thoughts-container" i], [class*="thought-container" i], [class*="thought-panel" i], [class*="thought-wrapper" i], [class*="model-thought" i], [class*="thinking-block" i]';
+  const THOUGHT_FAST_SEL = 'ms-thought-chunk, ms-thinking-chunk, ms-collapsible-thought-chunk, ms-thought-summary, [data-thought], [data-grim-th="1"]';
+  const THOUGHT_ALL_SEL = 'ms-thought-chunk, ms-thinking-chunk, ms-collapsible-thought-chunk, ms-thought-summary, [data-thought], [data-grim-th="1"], [class*="thought-chunk" i], [class*="thinking-chunk" i], [class*="thoughts-container" i], [class*="thought-container" i], [class*="thought-panel" i], [class*="thought-wrapper" i], [class*="model-thought" i], [class*="thinking-block" i]';
 
 
   // ==================== CẬP NHẬT PHIÊN BẢN TỪ GITHUB (GỌN NHẸ) ====================
@@ -7213,52 +7262,92 @@
 
   let thBusy = false;
   const turnKinds = new Map();
+  const _turnKeyMap = new WeakMap();
+  let _turnKeySeq = 0;
 
   function turnKey(turn) {
+    if (!turn) return '';
     if (turn.id) return turn.id;
-    if (!turn.dataset.grimTurnKey) {
-      const txt = (turn.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40);
-      let hv = 0;
-      for (let i = 0; i < txt.length; i++) hv = ((hv << 5) - hv + txt.charCodeAt(i)) | 0;
-      const idx = Array.from(document.querySelectorAll('ms-chat-turn')).indexOf(turn);
-      turn.dataset.grimTurnKey = 't-' + Math.abs(hv).toString(36) + '-' + idx;
+    let k = _turnKeyMap.get(turn);
+    if (!k) {
+      k = (turn.dataset && turn.dataset.grimTurnKey) ? turn.dataset.grimTurnKey : ('t-' + (++_turnKeySeq));
+      _turnKeyMap.set(turn, k);
     }
-    return turn.dataset.grimTurnKey;
+    return k;
+  }
+
+  function isUserTurnEl(t) {
+    if (!t || t.nodeType !== 1) return false;
+    if (t.classList.contains('pico-user') || t.classList.contains('user')) return true;
+    const role = (t.getAttribute('data-turn-role') || '').toLowerCase();
+    if (role === 'user') return true;
+    if (t.matches && t.matches('.chat-turn-container.user, [data-turn-role="User"]')) return true;
+    return !!t.querySelector('.chat-turn-container.user, [data-turn-role="User"], .user-prompt-container, .user-chunk');
+  }
+
+  function isToolActivityTurn(t) {
+    if (!t || t.nodeType !== 1) return false;
+    if (t.classList.contains('tool-activity-host')) return true;
+    if (t.querySelector('ms-function-call-chunk, ms-function-response-chunk, ms-executable-code, ms-code-execution-result, ms-grounding-chunk, ms-search-entry-point, [class*="tool-call" i], [class*="function-call" i], [class*="code-execution" i], [class*="grounding" i], [class*="search-chip" i]')) return true;
+    const act = t.querySelector('ms-agent-activity-steps');
+    if (act && act.querySelector('[class*="search" i], [class*="code-execution" i], [class*="grounding" i], [class*="function-call" i], [class*="tool-call" i]')) return true;
+    return false;
   }
 
   function getThoughtRoot(turn) {
-    if (!turn) return null;
-    if (turn.classList && turn.classList.contains('thought-activity-host') && !turn.classList.contains('tool-activity-host')) {
+    if (!turn || isUserTurnEl(turn) || isToolActivityTurn(turn)) return null;
+    if (turn.classList && turn.classList.contains('thought-activity-host')) {
       return turn.querySelector('ms-agent-activity-steps, .agent-activity-steps-container') || turn;
     }
-    const direct = turn.querySelector(THOUGHT_ALL_SEL);
-    if (direct && !direct.closest('[data-pico]')) return direct;
-    const btns = Array.from(turn.querySelectorAll("mat-expansion-panel-header, summary, button, [role='button']"));
-    for (const b of btns) {
-      if (b.closest('[data-pico], .actions-container, ms-code-block')) continue;
+    const direct = turn.querySelector(THOUGHT_FAST_SEL);
+    if (direct && !direct.closest('[data-pico], ms-cmark-node, ms-code-block, pre')) return direct;
+    const btns = turn.querySelectorAll("mat-expansion-panel-header, summary, button, [role='button']");
+    for (let i = 0; i < btns.length; i++) {
+      const b = btns[i];
+      if (b.closest('[data-pico], .actions-container, ms-code-block, ms-cmark-node, pre')) continue;
       const cleanT = (b.textContent || '')
         .replace(/\b(auto_awesome|spark|sparkles|psychology|lightbulb|tips_and_updates|keyboard_arrow_\w+|expand_\w+|chevron_\w+|arrow_drop_\w+)\b/gi, ' ')
         .replace(/[✦✧⌄⌃▾▴▸◂▼▲]/g, ' ')
         .replace(/\s+/g, ' ').trim();
       if (cleanT.length <= 72 && /^(?:thoughts?(?:\s+for\b.*|\s+\d+(?:\.\d+)?\s*(?:s|sec|seconds|giây))?|thinking(?:\s+process|\s*\.+|\s+for\b.*)?|(?:expand|show|hide)\s+.*(?:thoughts?|thinking)|suy nghĩ.*|đã suy nghĩ.*)$/i.test(cleanT)) {
-        return b.closest('ms-thought-chunk, ms-thinking-chunk, mat-accordion, mat-expansion-panel, details, [class*="thought" i], [class*="thinking" i]') || b.parentElement;
+        const anc = b.closest('ms-thought-chunk, ms-thinking-chunk, ms-agent-activity-steps, mat-accordion, mat-expansion-panel, details');
+        if (anc && !anc.closest('ms-cmark-node')) return anc;
+        return b.parentElement;
       }
     }
     return null;
   }
 
+  function isSafeToDeleteThought(t) {
+    if (!t || !t.isConnected) return false;
+    if (isUserTurnEl(t) || isToolActivityTurn(t)) return false;
+    const thRoot = getThoughtRoot(t);
+    if (!thRoot) return false;
+    const chunks = t.querySelectorAll('ms-text-chunk, ms-cmark-node, ms-code-block, img, video, audio, ms-file-chunk, ms-media-chunk');
+    for (let i = 0; i < chunks.length; i++) {
+      const n = chunks[i];
+      if (n.closest('[data-pico]') || n.closest(THOUGHT_FAST_SEL)) continue;
+      if (thRoot.contains(n)) continue;
+      if (/^(IMG|VIDEO|AUDIO)$/.test(n.tagName) || (n.textContent || '').trim().length > 0) return false;
+    }
+    return true;
+  }
+
   function hasNativeTurnRendered(turn) {
     if (!turn || !turn.isConnected) return false;
     if (getThoughtRoot(turn) || turn.querySelector('ms-chunk-editor, textarea:not([data-pico])')) return true;
-    const chunks = Array.from(turn.querySelectorAll('ms-text-chunk, ms-cmark-node, ms-prompt-chunk, ms-code-block, img, video, audio, ms-file-chunk, ms-media-chunk, .turn-content'));
-    for (const c of chunks) {
+    const chunks = turn.querySelectorAll('ms-text-chunk, ms-cmark-node, ms-prompt-chunk, ms-code-block, img, video, audio, ms-file-chunk, ms-media-chunk, .turn-content');
+    for (let i = 0; i < chunks.length; i++) {
+      const c = chunks[i];
       if (c.closest('[data-pico]')) continue;
       if (/^(IMG|VIDEO|AUDIO)$/.test(c.tagName)) return true;
       if ((c.textContent || '').trim().length > 0) return true;
     }
     const ct = turn.querySelector('.chat-turn-container, .turn-container');
     if (ct) {
-      for (const n of ct.querySelectorAll('div, span, p')) {
+      const ns = ct.querySelectorAll('div, span, p');
+      for (let i = 0; i < ns.length; i++) {
+        const n = ns[i];
         if (n.closest('[data-pico], .author-label, .actions-container')) continue;
         if ((n.textContent || '').trim().length > 0) return true;
       }
@@ -7267,39 +7356,54 @@
   }
 
   function classifyTurn(t) {
-    const isUser = t.matches('.chat-turn-container.user, [data-turn-role="User"]') || !!t.querySelector('.chat-turn-container.user, [data-turn-role="User"]');
-    const thRoot = isUser ? null : getThoughtRoot(t);
+    const isUser = isUserTurnEl(t);
+    const isTool = !isUser && isToolActivityTurn(t);
+    const thRoot = (isUser || isTool) ? null : getThoughtRoot(t);
     const hasThought = !!thRoot;
-    const hasText = Array.from(t.querySelectorAll('ms-text-chunk, ms-cmark-node, ms-code-block, img, video, audio, ms-file-chunk, ms-media-chunk')).some(n => {
-      if (n.closest('[data-pico]') || n.closest(THOUGHT_ALL_SEL)) return false;
-      if (thRoot && thRoot.contains(n)) return false;
-      return /^(IMG|VIDEO|AUDIO)$/.test(n.tagName) || (n.textContent || '').trim().length > 0;
-    });
-    const isThoughtOnly = !isUser && !hasText && hasThought;
+    let hasText = false;
+    const chunks = t.querySelectorAll('ms-text-chunk, ms-cmark-node, ms-code-block, img, video, audio, ms-file-chunk, ms-media-chunk');
+    for (let i = 0; i < chunks.length; i++) {
+      const n = chunks[i];
+      if (n.closest('[data-pico]') || n.closest(THOUGHT_FAST_SEL)) continue;
+      if (thRoot && thRoot.contains(n)) continue;
+      if (/^(IMG|VIDEO|AUDIO)$/.test(n.tagName) || (n.textContent || '').trim().length > 0) {
+        hasText = true;
+        break;
+      }
+    }
+    const isThoughtOnly = !isUser && !isTool && !hasText && hasThought;
     t.classList.toggle('pico-user', isUser);
     t.classList.toggle('grim-is-thought', isThoughtOnly);
-    if (thRoot) thRoot.setAttribute('data-grim-th', '1');
+    if (thRoot && thRoot.getAttribute('data-grim-th') !== '1') thRoot.setAttribute('data-grim-th', '1');
     t.classList.toggle('pico-thought-only', isThoughtOnly && !!CFG.zenMode);
     const key = turnKey(t);
     if (isUser) turnKinds.set(key, 'u');
+    else if (isTool) turnKinds.set(key, 'tool');
     else if (isThoughtOnly) turnKinds.set(key, 't');
     else if (hasText) turnKinds.set(key, 'm');
-    return { isUser, hasText, hasThought, isThoughtOnly, thRoot };
+    return { isUser, isTool, hasText, hasThought, isThoughtOnly, thRoot };
   }
 
   function isTurnThoughtOnly(t, forceRecheck = false) {
     if (!t) return false;
     const key = turnKey(t);
     if (!forceRecheck) {
-      if (t.classList.contains('grim-is-thought') || t.classList.contains('pico-thought-only') || t.classList.contains('y2k-is-thought')) return true;
       const cached = turnKinds.get(key);
       if (cached === 't') return true;
-      if (cached === 'u') return false;
+      if (cached === 'm' || cached === 'u' || cached === 'tool') return false;
+      if (t.classList.contains('grim-is-thought') || t.classList.contains('pico-thought-only') || t.classList.contains('y2k-is-thought')) {
+        turnKinds.set(key, 't');
+        return true;
+      }
     }
-    const isUser = t.matches('.chat-turn-container.user, [data-turn-role="User"]') || !!t.querySelector('.chat-turn-container.user, [data-turn-role="User"]');
-    if (isUser) {
+    if (isUserTurnEl(t)) {
       t.classList.remove('grim-is-thought');
       turnKinds.set(key, 'u');
+      return false;
+    }
+    if (isToolActivityTurn(t)) {
+      t.classList.remove('grim-is-thought');
+      turnKinds.set(key, 'tool');
       return false;
     }
     const thRoot = getThoughtRoot(t);
@@ -7308,12 +7412,7 @@
       if (hasNativeTurnRendered(t)) turnKinds.set(key, 'm');
       return false;
     }
-    const hasText = Array.from(t.querySelectorAll('ms-text-chunk, ms-cmark-node, ms-code-block, img, video, audio, ms-file-chunk, ms-media-chunk')).some(n => {
-      if (n.closest('[data-pico]') || n.closest(THOUGHT_ALL_SEL)) return false;
-      if (thRoot.contains(n)) return false;
-      return /^(IMG|VIDEO|AUDIO)$/.test(n.tagName) || (n.textContent || '').trim().length > 0;
-    });
-    const isTh = !hasText;
+    const isTh = isSafeToDeleteThought(t);
     t.classList.toggle('grim-is-thought', isTh);
     t.classList.toggle('pico-thought-only', isTh && !!CFG.zenMode);
     turnKinds.set(key, isTh ? 't' : 'm');
@@ -7340,11 +7439,17 @@
     const moreBtn = turn.querySelector('ms-chat-turn-options button') ||
       Array.from(turn.querySelectorAll('button')).find(b => !b.closest('[data-pico]') && /more_vert|more options|more actions|tùy chọn/i.test((b.getAttribute('aria-label') || '') + ' ' + (b.textContent || '')));
     if (!moreBtn) { if (fallbackMsg) showToast(fallbackMsg); return false; }
+    const prevPanels = new Set(document.querySelectorAll('.cdk-overlay-container .mat-mdc-menu-panel'));
     moreBtn.click();
     let target = null;
     for (let i = 0; i < 24; i++) {
       await sleep(50);
-      target = Array.from(document.querySelectorAll('.cdk-overlay-container [role="menuitem"], .cdk-overlay-container .mat-mdc-menu-item'))
+      const allPanels = Array.from(document.querySelectorAll('.cdk-overlay-container .mat-mdc-menu-panel'))
+        .filter(p => p.offsetWidth > 0 || p.offsetHeight > 0);
+      const freshPanels = allPanels.filter(p => !prevPanels.has(p));
+      const topPanel = (freshPanels.length ? freshPanels[freshPanels.length - 1] : allPanels[allPanels.length - 1]) || null;
+      if (!topPanel) continue;
+      target = Array.from(topPanel.querySelectorAll('[role="menuitem"], .mat-mdc-menu-item'))
         .find(m => itemRegex.test((m.textContent || '') + ' ' + (m.getAttribute('aria-label') || '')));
       if (target) break;
     }
@@ -7438,21 +7543,25 @@
   let _thAutoBusy = false;
 
   function collectThoughtOnlyTurns() {
-    const all = Array.from(document.querySelectorAll('ms-chat-turn'));
+    const all = document.querySelectorAll('ms-chat-turn');
     const out = [];
     for (let i = 0; i < all.length; i++) {
       const t = all[i];
-      if (!t || !t.isConnected) continue;
-      if (t.classList.contains('pico-user') || t.classList.contains('tool-activity-host')) continue;
-      if (t.classList.contains('thought-activity-host') || isTurnThoughtOnly(t, true)) {
-        out.push(t);
-      }
+      if (isSafeToDeleteThought(t)) out.push(t);
     }
     return out;
   }
 
   async function deleteThoughtTurnSilently(turn) {
-    if (!turn || !turn.isConnected || isModelGenerating()) return false;
+    if (!turn || !turn.isConnected || isModelGenerating(true)) return false;
+    // Kiểm tra an toàn lần 1 TRƯỚC khi cuộn tới lượt
+    if (!isSafeToDeleteThought(turn)) return false;
+    try { turn.scrollIntoView({ behavior: 'instant', block: 'center' }); } catch (e) {
+      try { turn.scrollIntoView({ block: 'center' }); } catch (e2) {}
+    }
+    await sleep(60);
+    // Kiểm tra an toàn lần 2 TRƯỚC khi mở menu & xóa
+    if (!turn.isConnected || isModelGenerating(true) || !isSafeToDeleteThought(turn)) return false;
     const ok = await actionDeleteTurn(turn, false);
     if (!ok) return false;
     for (let w = 0; w < 14; w++) {
@@ -7464,13 +7573,13 @@
 
   async function autoDeleteRecentThoughts() {
     if (_thAutoBusy || _thDelRunning || GRIM_PAUSED || CFG.thoughtsMode !== 'auto_delete') return;
-    if (isModelGenerating()) return;
+    if (isModelGenerating(true)) return;
     _thAutoBusy = true;
     try {
       await sleep(650);
-      if (GRIM_PAUSED || CFG.thoughtsMode !== 'auto_delete' || isModelGenerating()) return;
+      if (GRIM_PAUSED || CFG.thoughtsMode !== 'auto_delete' || isModelGenerating(true)) return;
       const all = Array.from(document.querySelectorAll('ms-chat-turn'));
-      const recent = all.slice(-4).filter(t => t && t.isConnected && !t.classList.contains('pico-user') && !t.classList.contains('tool-activity-host') && (t.classList.contains('thought-activity-host') || isTurnThoughtOnly(t, true)));
+      const recent = all.slice(-4).filter(t => isSafeToDeleteThought(t));
       if (!recent.length) return;
       const sc = findChatScrollerEl();
       const oldTop = sc ? sc.scrollTop : 0;
@@ -7478,7 +7587,7 @@
       de.setAttribute('data-grim-th-deleting', '1');
       try {
         for (let i = recent.length - 1; i >= 0; i--) {
-          if (isModelGenerating() || CFG.thoughtsMode !== 'auto_delete') break;
+          if (isModelGenerating(true) || CFG.thoughtsMode !== 'auto_delete') break;
           await deleteThoughtTurnSilently(recent[i]);
           await sleep(110);
         }
@@ -7693,77 +7802,6 @@
     });
     if (tapActEl && tapActEl !== exceptEl) tapActEl.classList.remove('is-menu-open');
   }
-  function showTapTurnBar(turn, clientX, clientY) {
-    if (!turn || !hasNativeTurnRendered(turn) || CFG.zenMode || CFG.showTurnActions === false || GRIM_PAUSED) return;
-    const isTh = isTurnThoughtOnly(turn, false);
-    const isEditing = !!turn.querySelector('ms-chunk-editor, textarea:not([data-pico])');
-    const isSpk = !!(ttsActiveTurn && ttsActiveTurn === turn);
-    tapActTurn = turn;
-    if (!tapActEl) {
-      tapActEl = h('div', { id: 'grim-tap-act', 'data-pico': '1', role: 'toolbar', 'aria-label': 'Thao tác phản hồi' });
-      document.body.append(tapActEl);
-    }
-    const mkTapBtn = (ico, lbl, title, cls, fn) => h('button', {
-      className: 'grim-head-btn' + (lbl ? '' : ' is-icon-only') + (cls ? ' ' + cls : ''), type: 'button', title, 'aria-label': title,
-      on: { click: e => { e.stopPropagation(); hideTapTurnBar(); fn(); } }
-    }, makeSvgIcon(ico), lbl ? h('span', {}, lbl) : null);
-
-    const mkTapMi = (ico, lbl, cls, fn) => h('button', {
-      className: 'grim-head-mi' + (cls ? ' ' + cls : ''), type: 'button',
-      on: { click: e => { e.stopPropagation(); hideTapTurnBar(); fn(); } }
-    }, makeSvgIcon(ico), h('span', {}, lbl));
-
-    if (isTh) {
-      tapActEl.replaceChildren(
-        h('div', { className: 'grim-head-wrap' },
-          h('div', { className: 'grim-head-pill' },
-            mkTapBtn('trash', 'Xoá', 'Xoá Thought', 'is-del', () => actionDeleteTurn(turn, true))
-          )
-        )
-      );
-    } else {
-      const moreBtn = h('button', {
-        className: 'grim-head-btn is-icon-only grim-head-more', type: 'button', title: 'Thêm tuỳ chọn', 'aria-label': 'Thêm tuỳ chọn',
-        on: {
-          click: e => {
-            e.stopPropagation();
-            const willOpen = !tapActEl.classList.contains('is-menu-open');
-            closeAllTurnMenus(tapActEl);
-            tapActEl.classList.toggle('is-menu-open', willOpen);
-          }
-        }
-      }, makeSvgIcon('more'));
-
-      const pill = h('div', { className: 'grim-head-pill' },
-        mkTapBtn('edit', isEditing ? 'Xong' : 'Sửa', isEditing ? 'Kết thúc chỉnh sửa' : 'Chỉnh sửa', isEditing ? 'is-on' : '', () => actionEditTurn(turn)),
-        mkTapBtn('copy', 'Copy', 'Copy nội dung', '', () => actionCopyTurn(turn)),
-        mkTapBtn('reload', '', 'Tạo lại (Reload)', '', () => actionReloadTurn(turn)),
-        mkTapBtn('trash', '', 'Xoá phản hồi', 'is-del', () => actionDeleteTurn(turn, true)),
-        moreBtn
-      );
-
-      const menu = h('div', { className: 'grim-head-menu', role: 'menu' },
-        TTS_API && CFG.ttsEnabled ? mkTapMi('speaker', isSpk ? 'Dừng đọc' : 'Đọc TTS', isSpk ? 'is-on' : '', () => toggleSpeakTurn(turn)) : null,
-        mkTapMi('branch', 'Rẽ nhánh', '', () => actionBranchTurn(turn))
-      );
-
-      tapActEl.replaceChildren(h('div', { className: 'grim-head-wrap' }, pill, menu));
-    }
-
-    tapActEl.classList.remove('is-menu-open', 'is-menu-up');
-    tapActEl.classList.add('is-open');
-    const vw = window.innerWidth || 360, vh = window.innerHeight || 640;
-    const bw = tapActEl.offsetWidth || 176;
-    const bh = tapActEl.offsetHeight || 28;
-    const x = clamp(Math.round((clientX || vw / 2) - bw / 2), 8, Math.max(8, vw - bw - 8));
-    let y = Math.round((clientY || vh / 2) - bh - 12);
-    if (y < 54) y = Math.round((clientY || vh / 2) + 14);
-    y = clamp(y, 50, Math.max(50, vh - bh - 82));
-    tapActEl.classList.toggle('is-menu-up', y > vh - 190);
-    tapActEl.style.setProperty('left', x + 'px', 'important');
-    tapActEl.style.setProperty('top', y + 'px', 'important');
-  }
-
   let _lastNativeMenuTurn = null, _lastNativeMenuTs = 0;
 
   function makeFeedbackSvg(kind) {
@@ -8056,59 +8094,6 @@
     }
   }
 
-  let lastStepIdx = -1, lastStepTs = 0, lastStepScrollY = -1;
-  function stepTurn(dir) {
-    const turns = getNavigableTurns();
-    if (!turns.length) return;
-    const scroller = getScrollParent(turns[0]);
-    const isDoc = (scroller === document.documentElement || scroller === document.body);
-    const sr = isDoc ? { top: 64, height: window.innerHeight } : scroller.getBoundingClientRect();
-    const curScrollY = isDoc ? window.scrollY : scroller.scrollTop;
-    const anchorY = sr.top + 32;
-
-    let curIdx = -1;
-    // Nếu vừa bấm nút lên/xuống liên tiếp (trong 2.5s) thì bước thẳng từ vị trí vừa nhảy để không bao giờ bị kẹt ở lượt ngắn
-    if (lastStepIdx >= 0 && lastStepIdx < turns.length && (Date.now() - lastStepTs < 2500) && Math.abs(curScrollY - lastStepScrollY) < 900) {
-      curIdx = lastStepIdx;
-    } else {
-      for (let i = 0; i < turns.length; i++) {
-        const r = turns[i].getBoundingClientRect();
-        if (r.height > 6 && r.top <= anchorY + 10 && r.bottom >= anchorY - 6) {
-          curIdx = i;
-          break;
-        }
-      }
-      if (curIdx === -1) {
-        let best = Infinity;
-        for (let i = 0; i < turns.length; i++) {
-          const r = turns[i].getBoundingClientRect();
-          if (r.height <= 0 && r.top === 0) continue;
-          const d = Math.abs(r.top - anchorY);
-          if (d < best) { best = d; curIdx = i; }
-        }
-        if (curIdx === -1) curIdx = turns.length - 1;
-      }
-    }
-
-    let nextIdx = clamp(curIdx + dir, 0, turns.length - 1);
-    // Nếu lượt đích đã nằm ngay tại mép trên (chênh < 14px) thì tự tiến thêm 1 lượt nữa
-    const nr = turns[nextIdx] ? turns[nextIdx].getBoundingClientRect() : null;
-    if (nr && nr.height > 6 && Math.abs(nr.top - (sr.top + 16)) < 14 && nextIdx + dir >= 0 && nextIdx + dir < turns.length) {
-      nextIdx += dir;
-    }
-
-    if (nextIdx === curIdx) {
-      showToast(dir < 0 ? 'Đã ở lượt đầu tiên' : 'Đã ở lượt cuối cùng', 1200);
-      return;
-    }
-
-    lastStepIdx = nextIdx;
-    lastStepTs = Date.now();
-    lastStepScrollY = curScrollY;
-    scrollToTurnEl(turns[nextIdx], scroller);
-    setTimeout(() => { lastStepScrollY = isDoc ? window.scrollY : scroller.scrollTop; }, 350);
-  }
-
   function attachDrag(handleEl, targetEl, getPos, setPos, onTap) {
     let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0, moved = false;
     handleEl.addEventListener('pointerdown', e => {
@@ -8328,55 +8313,59 @@
   const styledLenMap = new WeakMap();
   const lastLenMap = new WeakMap();
 
-  let _genWatchLen = 0, _genWatchTs = 0, _wasRunning = false, _genSilentTicks = 0;
+  let _genWatchLen = 0, _genWatchTs = 0, _wasRunning = false, _genStopSinceTs = 0, _userStoppedGen = false;
+  let _genCacheVal = false, _genCacheTs = 0;
 
-  function isModelGenerating() {
-    const isVis = el => {
-      if (!el || !el.isConnected) return false;
-      const r = el.getBoundingClientRect();
-      if (r.width <= 0 || r.height <= 0) return false;
-      const cs = window.getComputedStyle(el);
-      return cs.display !== 'none' && cs.visibility !== 'hidden' && cs.opacity !== '0';
-    };
+  function isModelGenerating(forceFresh = false) {
+    const now = Date.now();
+    if (!forceFresh && (now - _genCacheTs) < 240) return _genCacheVal;
+    const isVisFast = el => !!(el && el.isConnected && (el.offsetWidth > 0 || el.offsetHeight > 0));
 
+    let running = false;
     const directHits = document.querySelectorAll(
-      'button.run-button.stoppable, ms-run-button button.stoppable, .stoppable-spinner, [data-streaming="true"]'
+      'button.run-button.stoppable, ms-run-button button.stoppable, .stoppable-spinner, [data-streaming="true"], .status-running, .thinking-indicator'
     );
     for (let i = 0; i < directHits.length; i++) {
-      if (isVis(directHits[i])) return true;
+      if (isVisFast(directHits[i])) { running = true; break; }
     }
 
-    const runBtns = document.querySelectorAll('button.run-button, ms-run-button button');
-    for (let i = 0; i < runBtns.length; i++) {
-      const b = runBtns[i];
-      if (!isVis(b)) continue;
-      const txt = (b.textContent || '').trim();
-      const aria = (b.getAttribute('aria-label') || '') + ' ' + (b.getAttribute('mattooltip') || '');
-      if (/\b(Stop|Cancel|Dừng)\b/i.test(txt) || /\b(Stop|Cancel|Dừng)\b/i.test(aria)) return true;
-      const icons = b.querySelectorAll('mat-icon, .material-symbols-outlined, .google-symbols, .material-icons');
-      for (let j = 0; j < icons.length; j++) {
-        if (/^(stop|stop_circle|cancel)$/i.test((icons[j].textContent || '').trim())) return true;
-      }
-      if (Array.from(b.querySelectorAll('.stop-icon, [class*="stop" i]')).some(isVis)) return true;
-    }
-
-    // Dự phòng khi GGAI đổi class nút: chỉ tính đang viết khi độ dài chữ của phản hồi cuối thực sự TĂNG thêm
-    const turns = document.querySelectorAll('ms-chat-turn');
-    if (turns.length) {
-      const last = turns[turns.length - 1];
-      if (last && !last.classList.contains('pico-user')) {
-        const curLen = (last.textContent || '').length;
-        const now = Date.now();
-        if (curLen > _genWatchLen) {
-          if (_genWatchLen > 0) _genWatchTs = now;
-          _genWatchLen = curLen;
-        } else if (curLen < _genWatchLen) {
-          _genWatchLen = curLen;
+    if (!running) {
+      const runBtns = document.querySelectorAll('button.run-button, ms-run-button button');
+      for (let i = 0; i < runBtns.length; i++) {
+        const b = runBtns[i];
+        if (!isVisFast(b)) continue;
+        const txt = (b.textContent || '').trim();
+        const aria = (b.getAttribute('aria-label') || '') + ' ' + (b.getAttribute('mattooltip') || '');
+        if (/\b(Stop|Cancel|Dừng)\b/i.test(txt) || /\b(Stop|Cancel|Dừng)\b/i.test(aria)) { running = true; break; }
+        const icons = b.querySelectorAll('mat-icon, .material-symbols-outlined, .google-symbols, .material-icons');
+        for (let j = 0; j < icons.length; j++) {
+          if (/^(stop|stop_circle|cancel)$/i.test((icons[j].textContent || '').trim())) { running = true; break; }
         }
-        if (_genWatchTs && (now - _genWatchTs) < 1600) return true;
+        if (running) break;
+        const stopIc = b.querySelector('.stop-icon, .stoppable-spinner');
+        if (stopIc && isVisFast(stopIc)) { running = true; break; }
       }
     }
-    return false;
+
+    if (!running) {
+      const turns = document.querySelectorAll('ms-chat-turn');
+      if (turns.length) {
+        const last = turns[turns.length - 1];
+        if (last && !last.classList.contains('pico-user')) {
+          const curLen = (last.textContent || '').length;
+          if (curLen > _genWatchLen) {
+            if (_genWatchLen > 0) _genWatchTs = now;
+            _genWatchLen = curLen;
+          } else if (curLen < _genWatchLen) {
+            _genWatchLen = curLen;
+          }
+          if (_genWatchTs && (now - _genWatchTs) < 1600) running = true;
+        }
+      }
+    }
+    _genCacheVal = running;
+    _genCacheTs = now;
+    return running;
   }
 
   let pipDoneAlertUntil = 0, lastGenDoneTs = 0, pendingFinishStyle = false;
@@ -8392,6 +8381,13 @@
     const info = classifyTurn(last);
     syncTurnSpeaker(last, info.isUser, P, svg);
     syncTurnFooter(last, info);
+    if (info.isThoughtOnly) {
+      last.dataset.grimThDone = '1';
+      styledTurnSet.add(last);
+      pendingFinishStyle = false;
+      return true;
+    }
+    delete last.dataset.grimThDone;
     if (info.isUser) flattenUserBubble(last);
     wrapQuotesInContainer(last, P);
     traverseAndStyleElements(last, P, true);
@@ -8406,42 +8402,48 @@
   function resetGenTimer() {
     pipGenStart = 0;
     _wasRunning = false;
-    _genSilentTicks = 0;
+    _genStopSinceTs = 0;
+    _userStoppedGen = false;
     _genWatchLen = 0;
     _genWatchTs = 0;
+    _genCacheTs = 0;
   }
 
   function checkGenTransition() {
-    const running = isModelGenerating();
+    const running = isModelGenerating(true);
+    const now = Date.now();
     if (running) {
-      _genSilentTicks = 0;
+      _genStopSinceTs = 0;
       if (!_wasRunning) {
         _wasRunning = true;
-        pipGenStart = Date.now();
+        _userStoppedGen = false;
+        pipGenStart = now;
         pipDoneAlertUntil = 0;
         pendingFinishStyle = true;
         startBgKeepAlive();
         playSound('think');
         if (CFG.liveStreamHighlight) scheduleLiveStreamStyle(180);
       } else if (!pipGenStart) {
-        pipGenStart = Date.now();
+        pipGenStart = now;
       }
     } else if (_wasRunning) {
-      _genSilentTicks++;
-      if (_genSilentTicks >= 2) {
+      if (!_genStopSinceTs) _genStopSinceTs = now;
+      const silentNeedMs = document.hidden ? 3500 : 2200;
+      if ((now - _genStopSinceTs) >= silentNeedMs) {
+        const userStopped = _userStoppedGen;
         _wasRunning = false;
-        _genSilentTicks = 0;
+        _genStopSinceTs = 0;
+        _userStoppedGen = false;
         pipGenStart = 0;
-        lastGenDoneTs = Date.now();
-        pipDoneAlertUntil = lastGenDoneTs + 14000;
+        lastGenDoneTs = now;
+        pipDoneAlertUntil = now + 14000;
         pendingFinishStyle = true;
         _lastBadgeSig = '';
-        if (!isPiPActive()) stopBgKeepAlive(4000);
-        playSound('finish');
+        if (!userStopped) playSound('finish');
+        stopBgKeepAlive(userStopped ? 300 : 1800, true);
         safeRun('swipeCommit', commitPendingSwipeAfterGen);
         if (typeof drawPiPFrame === 'function' && isPiPActive()) drawPiPFrame();
-        // Tô màu luôn phản hồi vừa xong + Tự xóa Thoughts nếu người dùng bật
-        setTimeout(() => { styleFinishedLastTurn(); }, 550);
+        setTimeout(() => { styleFinishedLastTurn(); }, 450);
         if (CFG.thoughtsMode === 'auto_delete') setTimeout(() => { autoDeleteRecentThoughts(); }, 800);
       }
     } else if (pipGenStart) {
@@ -8579,24 +8581,11 @@
   function tagRenderedItalics(root) {
     if (!root || !root.querySelectorAll) return;
     const skipSel = 'ms-thought-chunk, ms-code-block, pre, code, button, [data-pico]';
-    const direct = root.querySelectorAll('em, i, .italic, [class*="italic" i], [style*="italic" i]');
+    const direct = root.querySelectorAll('em, i, .italic, [style*="italic"]');
     for (let i = 0; i < direct.length; i++) {
       const el = direct[i];
       if (!el.classList.contains('pico-italic') && !el.closest(skipSel)) el.classList.add('pico-italic');
     }
-    // Gom toàn bộ thao tác đọc getComputedStyle trước rồi mới ghi class (tránh Forced Reflow gây khựng khi lướt)
-    const spans = root.querySelectorAll('span:not(.pico-italic):not(.pico-quote):not(.pico-inline-code)');
-    const toTag = [];
-    for (let i = 0; i < spans.length; i++) {
-      const el = spans[i];
-      if (el.children.length > 0) continue;
-      if (el.closest('ms-thought-chunk, ms-code-block, pre, code, button, [data-pico], .pico-italic, em, i')) continue;
-      const fs = window.getComputedStyle(el).fontStyle;
-      if (fs !== 'italic' && fs !== 'oblique') continue;
-      const pFs = el.parentElement ? window.getComputedStyle(el.parentElement).fontStyle : 'normal';
-      if (pFs !== 'italic' && pFs !== 'oblique') toTag.push(el);
-    }
-    for (let i = 0; i < toTag.length; i++) toTag[i].classList.add('pico-italic');
   }
 
   function traverseAndStyleElements(root, P, allowMutateText) {
@@ -8613,12 +8602,17 @@
   }
 
   const _liveBlockLenMap = new WeakMap();
+  const _liveTurnLenMap = new WeakMap();
   let _liveStreamTm = 0;
 
   function styleStreamingTurnLive(turn, P) {
-    if (!turn || !CFG.liveStreamHighlight || GRIM_PAUSED) return false;
+    if (!turn || !CFG.liveStreamHighlight || GRIM_PAUSED || window.__grimUiOverlayOpen) return false;
     if (turn.classList.contains('pico-user') || turn.classList.contains('grim-turn-editing')) return false;
     if (turn.querySelector('textarea:not([data-pico]), ms-chunk-editor')) return false;
+
+    const totalLen = (turn.textContent || '').length;
+    if (!totalLen || _liveTurnLenMap.get(turn) === totalLen) return false;
+    _liveTurnLenMap.set(turn, totalLen);
 
     traverseAndStyleElements(turn, P, false);
 
@@ -8668,10 +8662,10 @@
   }
 
   function scheduleLiveStreamStyle(delayMs = 180) {
-    if (_liveStreamTm || GRIM_PAUSED || document.hidden || !CFG.liveStreamHighlight) return;
+    if (_liveStreamTm || GRIM_PAUSED || document.hidden || !CFG.liveStreamHighlight || window.__grimUiOverlayOpen) return;
     _liveStreamTm = setTimeout(() => {
       _liveStreamTm = 0;
-      if (GRIM_PAUSED || document.hidden || !CFG.liveStreamHighlight) return;
+      if (GRIM_PAUSED || document.hidden || !CFG.liveStreamHighlight || window.__grimUiOverlayOpen) return;
       if (Date.now() - lastUserScrollTs < 240) {
         scheduleLiveStreamStyle(220);
         return;
@@ -8695,7 +8689,7 @@
     const RAW_SKIP_SEL = 'code, pre, ms-code-block, ms-thought-chunk, ms-thinking-chunk, .grim-turn-speaker, .pico-quote, .pico-inline-code, .pico-italic, .sl-quote, .sl-italic, em, i, button, script, style, [data-pico]';
     const Q_SKIP_SEL = 'pre, ms-code-block, ms-thought-chunk, ms-thinking-chunk, .grim-turn-speaker, .pico-quote, .sl-quote, q, button, script, style, [data-pico]';
     const CODE_SEL = 'code, .pico-inline-code, .sl-inline-code, .inline-code';
-    const STYLED_SEL = 'strong, b, em, i, .italic, [class*="italic" i], [style*="italic" i], .pico-italic, .sl-italic, code, .pico-inline-code, .sl-inline-code, .inline-code';
+    const STYLED_SEL = 'strong, b, em, i, .italic, .pico-italic, .sl-italic, code, .pico-inline-code, .sl-inline-code, .inline-code';
     const BLOCK_SEL = 'p, li, blockquote, dd, dt, td, th, h1, h2, h3, h4, h5, h6';
 
     // Bước 1: Bọc các thẻ `code` và *nghiêng* dạng markdown thô còn sót trước để bước 2 nhận diện thoại xuyên thẻ mượt mà
@@ -8764,14 +8758,12 @@
     }
 
     groups.forEach((nodes, blkEl) => {
-      // Chỉ coi ký tự '\n' là ngắt dòng thật khi khối có white-space: pre / pre-wrap / pre-line;
-      // trong thẻ HTML thường (<p>, <li>...), '\n' do Angular template chèn giữa các node nội dòng chỉ là dấu cách!
-      let preserveNl = false;
-      try {
-        if (blkEl && blkEl.nodeType === 1) {
-          preserveNl = /^pre/i.test(window.getComputedStyle(blkEl).whiteSpace || '');
-        }
-      } catch (e) {}
+      // Kiểm tra nhanh không dùng getComputedStyle để tránh Forced Reflow trên từng đoạn văn
+      const preserveNl = !!(blkEl && blkEl.nodeType === 1 && (
+        blkEl.tagName === 'PRE' ||
+        (blkEl.style && /^pre/i.test(blkEl.style.whiteSpace || '')) ||
+        (blkEl.classList && (blkEl.classList.contains('pre-wrap') || blkEl.classList.contains('whitespace-pre-wrap')))
+      ));
 
       const meta = nodes.map(n => {
         if (n.nodeType !== 3) return { br: true };
@@ -8882,7 +8874,7 @@
       for (let i = 0; i < els.length; i++) {
         const el = els[i];
         if (el.shadowRoot) clean(el.shadowRoot);
-        if (el.closest('[data-pico], .grim-turn-speaker, .actions, .actions-container, .turn-footer, ms-chat-turn-options, button, pre, ms-code-block, blockquote')) continue;
+        if (el.closest('[data-pico], .author-label, .turn-label, .grim-turn-speaker, .actions, .actions-container, .turn-footer, ms-chat-turn-options, button, pre, ms-code-block, blockquote')) continue;
         const cs = window.getComputedStyle(el);
         if (cs.backgroundColor && cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent') {
           el.style.setProperty('background', 'transparent', 'important');
@@ -9113,23 +9105,21 @@
       });
     }
 
-    // 3. Làm trong suốt thanh Menu Google AI Studio bên trái (chỉ nhận phần tử rộng <= 420px, không dính khung toàn trang)
+    // 3. Làm trong suốt thanh Menu Google AI Studio bên trái (cache theo sideGlassBg, không lặp getComputedStyle toàn cây con)
     const leftCandidates = Array.from(document.querySelectorAll('ms-navbar, ms-nav-bar, ms-nav-sidebar, ms-side-nav, mat-sidenav, nav, aside, [data-pico-pc="leftnav"]'));
     const leftNav = leftCandidates.find(el => isSideSized(el, 'left'));
-    if (leftNav) {
-      leftNav.setAttribute('data-pico-pc', 'leftnav');
-      if (window.getComputedStyle(leftNav).position === 'static') leftNav.style.setProperty('position', 'relative', 'important');
-      leftNav.style.setProperty('background', sideGlassBg, 'important');
-      leftNav.style.setProperty('background-color', sideGlassBg, 'important');
-      leftNav.style.setProperty('backdrop-filter', 'blur(16px) saturate(140%)', 'important');
-      leftNav.style.setProperty('-webkit-backdrop-filter', 'blur(16px) saturate(140%)', 'important');
-      leftNav.querySelectorAll('div, nav, aside, ul, footer, section, header').forEach(d => {
+    if (leftNav && leftNav._grimGlassBg !== sideGlassBg) {
+      leftNav._grimGlassBg = sideGlassBg;
+      setAttrIfDiff(leftNav, 'data-pico-pc', 'leftnav');
+      if (window.getComputedStyle(leftNav).position === 'static') setStyleImpIfDiff(leftNav, 'position', 'relative');
+      setStyleImpIfDiff(leftNav, 'background', sideGlassBg);
+      setStyleImpIfDiff(leftNav, 'background-color', sideGlassBg);
+      setStyleImpIfDiff(leftNav, 'backdrop-filter', 'blur(16px) saturate(140%)');
+      setStyleImpIfDiff(leftNav, '-webkit-backdrop-filter', 'blur(16px) saturate(140%)');
+      leftNav.querySelectorAll(':scope > div, :scope > nav, :scope > aside, :scope > ul, :scope > footer, :scope > section, :scope > header').forEach(d => {
         if (d.closest('[data-pico], button, a.active, [aria-current="page"]')) return;
-        const cs = window.getComputedStyle(d);
-        if (cs.backgroundColor && cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent') {
-          d.style.setProperty('background', 'transparent', 'important');
-          d.style.setProperty('background-color', 'transparent', 'important');
-        }
+        setStyleImpIfDiff(d, 'background', 'transparent');
+        setStyleImpIfDiff(d, 'background-color', 'transparent');
       });
     }
 
@@ -9154,6 +9144,7 @@
 
   function syncTurnSpeaker(turn, isUser, P, svg) {
     if (!turn) return;
+    syncNativeRoleName(turn, isUser);
     if (getSkin().hasFramedTurns) {
       const oldSp = turn.querySelector(':scope > .grim-turn-speaker');
       if (oldSp) oldSp.remove();
@@ -9262,6 +9253,7 @@
 
   let _chatBoundsRo = null;
   let _chatBoundsEl = null;
+  let _chatBoundsLastW = -1;
   function syncTopbarMetrics() {
     const de = document.documentElement;
     if (!de || GRIM_PAUSED || CFG.zenMode) return;
@@ -9271,18 +9263,27 @@
       try { if (_chatBoundsRo) _chatBoundsRo.disconnect(); } catch (e) {}
       _chatBoundsRo = null;
       _chatBoundsEl = null;
+      _chatBoundsLastW = -1;
     }
     if (sc && sc.isConnected && sc !== _chatBoundsEl && typeof ResizeObserver === 'function') {
       try {
         if (_chatBoundsRo) _chatBoundsRo.disconnect();
         _chatBoundsEl = sc;
-        _chatBoundsRo = new ResizeObserver(() => {
+        _chatBoundsLastW = Math.round(sc.getBoundingClientRect().width || 0);
+        _chatBoundsRo = new ResizeObserver(entries => {
           if (!_chatBoundsEl || !_chatBoundsEl.isConnected) {
             try { if (_chatBoundsRo) _chatBoundsRo.disconnect(); } catch (e) {}
-            _chatBoundsRo = null; _chatBoundsEl = null;
+            _chatBoundsRo = null; _chatBoundsEl = null; _chatBoundsLastW = -1;
             return;
           }
-          GrimSched.schedule('topMetricsRo', syncTopbarMetrics, { delay: 40 });
+          const nw = Math.round((entries && entries[0] && entries[0].contentRect ? entries[0].contentRect.width : _chatBoundsEl.getBoundingClientRect().width) || 0);
+          if (Math.abs(nw - _chatBoundsLastW) < 2) return;
+          _chatBoundsLastW = nw;
+          if (scrollBotBtnEl) scrollBotBtnEl._lastVw = -1;
+          GrimSched.schedule('topMetricsRo', () => {
+            syncTopbarMetrics();
+            updateScrollBottomBtn();
+          }, { delay: 40 });
         });
         _chatBoundsRo.observe(sc);
       } catch (e) {}
@@ -9300,14 +9301,13 @@
         }
       }
     }
-    de.style.setProperty('--grim-action-top', actTop + 'px');
-    de.style.setProperty('--grim-chat-pad-top', chatPadTop + 'px');
+    setVarIfDiff(de, '--grim-action-top', actTop + 'px');
+    setVarIfDiff(de, '--grim-chat-pad-top', chatPadTop + 'px');
 
-    // Căn chiều ngang thanh trên nổi & ô nhập nổi nằm gọn trong vùng chat trung tâm (tránh đè 2 thanh bên trên PC)
     const applyHostHoriz = (hostEl, varLeft, varWidth) => {
       if (!hostEl || !hostEl.parentElement || !sc || !sc.isConnected) {
-        de.style.removeProperty(varLeft);
-        de.style.removeProperty(varWidth);
+        setVarIfDiff(de, varLeft, '');
+        setVarIfDiff(de, varWidth, '');
         return;
       }
       const pr = hostEl.parentElement.getBoundingClientRect();
@@ -9315,36 +9315,50 @@
       if (pr.width > 120 && sr.width > 160 && sr.width < pr.width - 8) {
         const relL = Math.max(0, Math.round(sr.left - pr.left));
         const relW = Math.min(Math.round(pr.width - relL), Math.round(sr.width));
-        de.style.setProperty(varLeft, relL + 'px');
-        de.style.setProperty(varWidth, relW + 'px');
+        setVarIfDiff(de, varLeft, relL + 'px');
+        setVarIfDiff(de, varWidth, relW + 'px');
       } else {
-        de.style.setProperty(varLeft, '0px');
-        de.style.setProperty(varWidth, '100%');
+        setVarIfDiff(de, varLeft, '0px');
+        setVarIfDiff(de, varWidth, '100%');
       }
     };
     const topHost = document.querySelector('[data-grim-topbar-host="1"]');
     const promptHost = document.querySelector('[data-grim-prompt-host="1"]') || (CFG.compactPrompt ? document.querySelector('footer') : null);
     if (CFG.compactTopbar && topHost) applyHostHoriz(topHost, '--grim-top-left', '--grim-top-width');
-    else { de.style.removeProperty('--grim-top-left'); de.style.removeProperty('--grim-top-width'); }
+    else { setVarIfDiff(de, '--grim-top-left', ''); setVarIfDiff(de, '--grim-top-width', ''); }
     if (CFG.compactPrompt && promptHost) applyHostHoriz(promptHost, '--grim-prompt-left', '--grim-prompt-width');
-    else { de.style.removeProperty('--grim-prompt-left'); de.style.removeProperty('--grim-prompt-width'); }
+    else { setVarIfDiff(de, '--grim-prompt-left', ''); setVarIfDiff(de, '--grim-prompt-width', ''); }
 
-    // Nhận diện thanh menu trái đang mở để ẩn nút PiP góc trái dưới không đè lên icon cài đặt của sidebar
+    // Nhận diện cả thanh bên trái lẫn thanh bên phải đang mở (gắn data-grim-side-open="1" lên <html>)
+    const vw = window.innerWidth || 1024;
+    const vh = window.innerHeight || 640;
     let leftOpen = false;
     const leftCands = document.querySelectorAll('ms-navbar, ms-nav-bar, ms-nav-sidebar, ms-side-nav, mat-sidenav, [data-pico-pc="leftnav"]');
     for (let i = 0; i < leftCands.length; i++) {
       const el = leftCands[i];
       if (!el || !el.isConnected || el.querySelector('ms-autoscroll-container, ms-playground')) continue;
-      const cs = window.getComputedStyle(el);
-      if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') continue;
+      if (el.offsetWidth < 150 || el.offsetHeight < vh * 0.45) continue;
       const r = el.getBoundingClientRect();
-      if (r.width >= 150 && r.height >= window.innerHeight * 0.45 && r.left >= -8 && r.right > 120 && r.right <= window.innerWidth + 8) {
+      if (r.width >= 150 && r.height >= vh * 0.45 && r.left >= -8 && r.right > 120 && r.right <= vw + 8) {
         leftOpen = true;
-        if (cs.position === 'static') el.style.setProperty('position', 'relative', 'important');
         break;
       }
     }
-    de.setAttribute('data-grim-left-open', leftOpen ? '1' : '0');
+    let rightOpen = false;
+    const rightCands = document.querySelectorAll('ms-run-settings, ms-right-side-panel, .right-side-panel, [data-pico-pc="rightpanel"]');
+    for (let i = 0; i < rightCands.length; i++) {
+      const el = rightCands[i];
+      if (!el || !el.isConnected || el.querySelector('ms-autoscroll-container, ms-playground')) continue;
+      if (el.offsetWidth < 150 || el.offsetHeight < vh * 0.45) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width >= 150 && r.height >= vh * 0.45 && r.right >= vw - 16 && r.left < vw - 100) {
+        rightOpen = true;
+        break;
+      }
+    }
+    const backdropOpen = !!document.querySelector('.mat-drawer-backdrop.mat-drawer-shown');
+    setAttrIfDiff(de, 'data-grim-left-open', leftOpen ? '1' : '0');
+    setAttrIfDiff(de, 'data-grim-side-open', (leftOpen || rightOpen || backdropOpen) ? '1' : '0');
   }
 
   function updateTopbarCast(P, svg, names, avs) {
@@ -9392,8 +9406,8 @@
     // 2. Tìm chữ "Playground" trên giao diện thu nhỏ / Mobile (dùng TreeWalker quét mọi thẻ kể cả a/p/button)
     let pgEl = document.querySelector('[data-grim-pg-hidden="1"]');
     if (pgEl && (!pgEl.isConnected || pgEl.closest('[data-pico-pc="leftnav"], nav, mat-sidenav'))) pgEl = null;
-    if (!pgEl) {
-      const scopeRoot = topScope || document.body;
+    if (!pgEl && topScope) {
+      const scopeRoot = topScope;
       const walker = document.createTreeWalker(scopeRoot, NodeFilter.SHOW_TEXT, {
         acceptNode(tn) {
           if (!tn.nodeValue || !/^\s*Playground\s*$/i.test(tn.nodeValue)) return NodeFilter.FILTER_SKIP;
@@ -9629,9 +9643,18 @@
       if (promptRoot) {
         if (isMulti) promptRoot.setAttribute('data-grim-p-multi', '1');
         else promptRoot.removeAttribute('data-grim-p-multi');
-        const prH = Math.ceil(promptRoot.getBoundingClientRect().height || (targetH + 14));
+        const prRect = promptRoot.getBoundingClientRect();
+        const prH = Math.ceil(prRect.height || (targetH + 14));
         const extraPipPad = CFG.pipDock ? 34 : 0;
-        document.documentElement.style.setProperty('--grim-prompt-pad-bot', (prH + 26 + extraPipPad) + 'px');
+        setVarIfDiff(document.documentElement, '--grim-prompt-pad-bot', (prH + 26 + extraPipPad) + 'px');
+        if (CFG.pipDock && pipDockEl && pipDockEl.isConnected && prRect.top > 90) {
+          const isMobNow = getEffectiveLayout() === 'mobile' || (window.innerWidth || 0) < 760;
+          const botPx = Math.max(60, Math.round((window.innerHeight - prRect.top) + (isMobNow ? 10 : 8)));
+          if (Math.abs(botPx - _lastPipBotPx) >= 2) {
+            _lastPipBotPx = botPx;
+            pipDockEl.style.setProperty('bottom', botPx + 'px', 'important');
+          }
+        }
       }
       if (lca) {
         if (isMulti) lca.setAttribute('data-grim-p-multi', '1');
@@ -9945,12 +9968,29 @@
   function syncLaunchTriggers() {
     const pos = ['topbar', 'sidebar', 'fab'].includes(CFG.launchPos) ? CFG.launchPos : 'topbar';
     const fab = document.getElementById('grim-fab');
+    const oldTop = document.getElementById('grim-top-launch');
+    const oldNav = document.getElementById('grim-nav-launch');
+    if (pos === 'topbar' && !CFG.zenMode && oldTop && oldTop.isConnected && oldTop.offsetWidth > 0 && oldTop.closest('[data-pico-pc="topbar"], ms-playground-toolbar, header, ms-toolbar')) {
+      if (oldNav) oldNav.remove();
+      if (fab && !fab.classList.contains('is-dock-hidden')) fab.classList.add('is-dock-hidden');
+      syncNewsBadges();
+      return;
+    }
+    if (pos === 'sidebar' && oldNav && oldNav.isConnected && oldNav.closest('ms-navbar, ms-nav-bar, ms-nav-sidebar, ms-side-nav, mat-sidenav, [data-pico-pc="leftnav"]')) {
+      if (oldTop) oldTop.remove();
+      if (fab && !fab.classList.contains('is-dock-hidden')) fab.classList.add('is-dock-hidden');
+      syncNewsBadges();
+      return;
+    }
+    if (pos === 'fab' && !oldTop && !oldNav && fab && !fab.classList.contains('is-dock-hidden')) {
+      syncNewsBadges();
+      return;
+    }
     const toggleFn = () => { if (typeof window.__grimToggleHub === 'function') window.__grimToggleHub(); };
 
     let mounted = false;
 
     // 1. Thanh trên cùng (Topbar) — mặc định
-    const oldTop = document.getElementById('grim-top-launch');
     if (pos === 'topbar' && !CFG.zenMode) {
       const topScope = findTopbarScope();
       if (topScope) {
@@ -9989,7 +10029,6 @@
     }
 
     // 2. Thanh bên trái — đặt icon vuông bo tròn ngang hàng cụm công cụ đáy (chuông · cài đặt · tìm kiếm · API key)
-    const oldNav = document.getElementById('grim-nav-launch');
     if (pos === 'sidebar') {
       const nav = findLeftNavRoot();
       if (nav) {
@@ -10086,7 +10125,10 @@
   let lastScrollTs = 0, lastUserScrollTs = 0, _lastScrollInputTs = 0, lastTypeTs = 0, lastChromeTs = 0, lastLibTs = 0, lastPathScanned = '';
   const flattenedTurnSet = new WeakSet();
 
+  let _mainDomMo = null;
   function isTurnContentStyled(t) {
+    if (!t) return true;
+    if (t.dataset && t.dataset.grimThDone === '1') return true;
     const curLen = (t.textContent || '').length;
     if (curLen === 0) return false;
     if (styledLenMap.get(t) !== curLen) return false;
@@ -10094,15 +10136,14 @@
     let hasBody = false;
     for (let i = 0; i < nodes.length; i++) {
       const n = nodes[i];
-      if (n.closest(THOUGHT_ALL_SEL) || n.closest('[data-pico]')) continue;
+      if (n.closest(THOUGHT_FAST_SEL) || n.closest('[data-pico]')) continue;
       hasBody = true;
       if (n.dataset.grimStyled !== '1') return false;
     }
-    // Kiểm tra thêm các thẻ đoạn văn bên trong (<p>, <li>, <blockquote>): nếu Angular dựng lại DOM mới (dù giữ nguyên chiều dài chữ), tự bọc lại ngay
     const blocks = t.querySelectorAll('p, li, blockquote');
     for (let i = 0; i < blocks.length; i++) {
       const b = blocks[i];
-      if (b.closest(THOUGHT_ALL_SEL) || b.closest('[data-pico], pre, ms-code-block')) continue;
+      if (b.closest(THOUGHT_FAST_SEL) || b.closest('[data-pico], pre, ms-code-block')) continue;
       hasBody = true;
       if (b.dataset.grimStyled !== '1') return false;
     }
@@ -10114,13 +10155,15 @@
     const nodes = t.querySelectorAll('ms-text-chunk, ms-cmark-node, p, li, blockquote');
     for (let i = 0; i < nodes.length; i++) {
       const n = nodes[i];
-      if (n.closest(THOUGHT_ALL_SEL) || n.closest('[data-pico], pre, ms-code-block')) continue;
+      if (n.closest(THOUGHT_FAST_SEL) || n.closest('[data-pico], pre, ms-code-block')) continue;
       n.dataset.grimStyled = '1';
     }
   }
 
+  let _scanBatchRaf = 0;
   function scanPage(force = false) {
     if (GRIM_PAUSED || document.hidden || thBusy) return;
+    if (!force && window.__grimUiOverlayOpen) { _moDirtyWhileOverlay = true; return; }
     const now = Date.now();
     // Tạm dừng quét DOM nặng khi người dùng đang vuốt cuộn hoặc đang gõ để tránh giật khung hình
     if (!force && (now - lastUserScrollTs < 550 || now - lastTypeTs < 500)) return;
@@ -10128,6 +10171,7 @@
     const curId = getChatId();
     const pathChanged = location.pathname !== lastPathScanned;
     if (curId !== lastKnownChatId) {
+      const prevId = lastKnownChatId;
       lastKnownChatId = curId;
       lastChromeTs = 0;
       lastLibTs = 0;
@@ -10138,7 +10182,15 @@
       _lastBadgeSig = '';
       antiLagSessionAuto = false;
       resetGenTimer();
-      refreshAll();
+      const hasSessCss = id => {
+        const av = AV_MAP[id];
+        return !!(av && (av.u || av.a));
+      };
+      if (!styleNode || hasSessCss(prevId) || hasSessCss(curId)) {
+        refreshAll();
+      }
+      syncAllNativeRoleNames();
+      if (typeof window.__grimSyncPreviewNames === 'function') window.__grimSyncPreviewNames();
     }
     if (pathChanged) {
       lastPathScanned = location.pathname;
@@ -10207,21 +10259,21 @@
     safeRun('scrollBot', updateScrollBottomBtn);
 
     const viewH = window.innerHeight || 800;
-    let wrapBudget = force ? 24 : 16;
-    let remainingUnwrapped = 0;
-    for (let i = 0; i < turns.length; i++) {
-      const t = turns[i];
-      const isLast = (i === turns.length - 1);
-      if (!isLast && isTurnContentStyled(t)) continue;
+    const BATCH_LIMIT = force ? 22 : 18;
+    const totalTurns = turns.length;
+    if (_scanBatchRaf) { cancelAnimationFrame(_scanBatchRaf); _scanBatchRaf = 0; }
 
-      const r = t.getBoundingClientRect();
-      if (!isLast && (r.bottom < -1200 || r.top > viewH + 1200)) continue;
-      if (!isLast && !hasNativeTurnRendered(t)) continue;
-
+    const processTurn = (t, isLast) => {
       const info = classifyTurn(t);
       syncTurnSpeaker(t, info.isUser, P, svg);
       syncTurnFooter(t, info);
-      if (!info.isUser && !info.isThoughtOnly) safeRun('swipeBadge', () => syncTurnSwipeBadge(t));
+      if (info.isThoughtOnly) {
+        t.dataset.grimThDone = '1';
+        styledTurnSet.add(t);
+        return false;
+      }
+      if (t.dataset.grimThDone) delete t.dataset.grimThDone;
+      if (!info.isUser) safeRun('swipeBadge', () => syncTurnSwipeBadge(t));
       if (info.isUser && (!flattenedTurnSet.has(t) || isLast)) {
         flattenUserBubble(t);
         if (!isLast) flattenedTurnSet.add(t);
@@ -10232,30 +10284,75 @@
       const safeToWrap = !isLast || (!generating && hasTurnStoppedGrowing(t));
       const needWrap = !isTurnContentStyled(t) || (curLen !== lastStyledLen);
       if (safeToWrap && needWrap) {
-        if (!isLast && wrapBudget <= 0) { remainingUnwrapped++; continue; }
-        wrapBudget--;
         wrapQuotesInContainer(t, P);
         traverseAndStyleElements(t, P, true);
         collapseTurnTrailingGaps(t);
         styledTurnSet.add(t);
         markTurnContentStyled(t);
         if (isLast) pendingFinishStyle = false;
+        return true;
       } else if (isLast && generating && curLen !== lastStyledLen) {
+        // Chỉ giữ 1 luồng điều phối duy nhất cho Live Stream Highlight (không gọi trùng styleStreamingTurnLive ở đây)
         if (CFG.liveStreamHighlight && !info.isUser) {
-          styleStreamingTurnLive(t, P);
+          scheduleLiveStreamStyle(180);
         } else {
           traverseAndStyleElements(t, P, false);
         }
         styledLenMap.set(t, curLen);
+        return true;
       }
-    }
-    if (remainingUnwrapped > 0) {
-      setTimeout(() => { if (!document.hidden && !GRIM_PAUSED) scanPage(false); }, 180);
-    }
+      return false;
+    };
 
-    syncTurnNumberBadges(turns, force);
+    const runBatch = startIdx => {
+      if (GRIM_PAUSED || document.hidden || thBusy || window.__grimUiOverlayOpen) return;
+      const bT0 = GrimPerf.now();
+      let processed = 0;
+      let nextIdx = -1;
+      let passedViewport = false;
+      const lastIdx = totalTurns - 1;
 
-    syncRunButtonAndPlaceholder(P);
+      for (let i = startIdx; i < lastIdx; i++) {
+        const t = turns[i];
+        if (!t || !t.isConnected) continue;
+        if (t.classList.contains('grim-collapsed') || t.classList.contains('pico-pruned') || t.classList.contains('pico-thought-only')) continue;
+        if (isTurnContentStyled(t)) continue;
+
+        const r = t.getBoundingClientRect();
+        if (r.bottom < -1200) continue;
+        if (r.top > viewH + 1200) { passedViewport = true; break; }
+        if (!hasNativeTurnRendered(t)) continue;
+
+        if (processed >= BATCH_LIMIT) {
+          nextIdx = i;
+          break;
+        }
+        processTurn(t, false);
+        processed++;
+      }
+
+      // Luôn xử lý lượt cuối ở nhịp đầu tiên (hoặc khi hoàn tất)
+      if (startIdx === 0 && lastIdx >= 0) {
+        const lastT = turns[lastIdx];
+        if (lastT && lastT.isConnected) processTurn(lastT, true);
+      }
+
+      if (nextIdx >= 0 && !passedViewport) {
+        _scanBatchRaf = requestAnimationFrame(() => {
+          _scanBatchRaf = 0;
+          runBatch(nextIdx);
+        });
+      } else {
+        syncVisibleAuthorLabels(false);
+        syncTurnWordCounts(force);
+        syncTurnNumberBadges(turns, force);
+        syncRunButtonAndPlaceholder(P);
+        if (_mainDomMo) { try { _mainDomMo.takeRecords(); } catch (e) {} }
+      }
+      GrimPerf.record('scanPage', GrimPerf.now() - bT0);
+    };
+
+    runBatch(0);
   }
 
 
@@ -10362,7 +10459,7 @@
 
   // ==================== 15C. ĐỘNG CƠ CHỐNG ĐƠ CHAT ĐƯỜNG DÀI (TỪ AI STUDIO PROMPT STUDIO) ====================
   let sysTempUnlocked = false;
-  let bgKeepOsc = null, bgKeepGain = null, bgKeepStopTm = 0, bgKeepAudio = null, bgKeepWavUrl = '', bgKeepLockRel = null, bgKeepIdleGuardTm = 0;
+  let bgKeepStopTm = 0, bgKeepLockRel = null, bgKeepIdleGuardTm = 0;
 
   function isPromptStudioActive() {
     const de = document.documentElement;
@@ -10490,27 +10587,6 @@
     );
   }
 
-  function makeKeepAliveWavUrl() {
-    if (bgKeepWavUrl) return bgKeepWavUrl;
-    try {
-      const sr = 8000, secs = 2, n = sr * secs;
-      const buf = new ArrayBuffer(44 + n * 2);
-      const dv = new DataView(buf);
-      const ws = (off, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(off + i, s.charCodeAt(i)); };
-      ws(0, 'RIFF'); dv.setUint32(4, 36 + n * 2, true); ws(8, 'WAVE');
-      ws(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
-      dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
-      ws(36, 'data'); dv.setUint32(40, n * 2, true);
-      // Tín hiệu PCM siêu nhỏ (biên độ 2/32767, tai người không nghe thấy) để trình duyệt Android/Firefox giữ dịch vụ nền & kết nối mạng
-      for (let i = 0; i < n; i++) {
-        const s = Math.round(Math.sin((2 * Math.PI * 180 * i) / sr) * 2);
-        dv.setInt16(44 + i * 2, s, true);
-      }
-      bgKeepWavUrl = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
-    } catch (e) {}
-    return bgKeepWavUrl;
-  }
-
   function acquireBgWebLock() {
     if (bgKeepLockRel) return;
     try {
@@ -10532,82 +10608,39 @@
 
   function startBgKeepAlive(fromSend = false) {
     if (!CFG.bgKeepAlive) return;
+    if (!fromSend && !isModelGenerating() && !_wasRunning) return;
     clearTimeout(bgKeepStopTm);
     bgKeepStopTm = 0;
     clearTimeout(bgKeepIdleGuardTm);
     bgKeepIdleGuardTm = 0;
-    // Lớp 1: HTML <audio loop> không tắt tiếng (âm lượng cực nhỏ) giữ Media Foreground Service trên Firefox/Chrome Android
-    try {
-      const url = makeKeepAliveWavUrl();
-      if (url) {
-        if (!bgKeepAudio) {
-          bgKeepAudio = new Audio(url);
-          bgKeepAudio.loop = true;
-          bgKeepAudio.muted = false;
-          bgKeepAudio.volume = 0.015;
-          bgKeepAudio.playsInline = true;
-          bgKeepAudio.setAttribute('playsinline', '');
-          bgKeepAudio.setAttribute('webkit-playsinline', '');
-        }
-        if (bgKeepAudio.paused) bgKeepAudio.play().catch(() => {});
-      }
-    } catch (e) {}
-    // Lớp 2: WebAudio oscillator siêu nhỏ (hỗ trợ thêm trên iOS Safari)
-    if (!bgKeepOsc) {
-      try {
-        const ctx = getAudio();
-        if (ctx) {
-          const osc = ctx.createOscillator();
-          const g = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.value = 180;
-          g.gain.value = 0.0002;
-          osc.connect(g);
-          g.connect(ctx.destination);
-          osc.start();
-          bgKeepOsc = osc;
-          bgKeepGain = g;
-        }
-      } catch (e) {}
-    }
-    // Lớp 3: Web Lock ngăn trình duyệt đóng băng tab nền + trạng thái MediaSession
+    // Chỉ dùng Web Lock kết hợp pipVideo tắt tiếng (không phát <audio loop>, không tạo OscillatorNode, không chiếm MediaSession)
     acquireBgWebLock();
-    try {
-      if ('mediaSession' in navigator && navigator.mediaSession) {
-        navigator.mediaSession.playbackState = 'playing';
-      }
-    } catch (e) {}
     if (fromSend) {
       bgKeepIdleGuardTm = setTimeout(() => {
         bgKeepIdleGuardTm = 0;
-        if (!isPiPActive() && !isModelGenerating() && !_wasRunning) stopBgKeepAlive(0, true);
+        if (!isModelGenerating() && !_wasRunning) stopBgKeepAlive(0, true);
       }, 14000);
     }
   }
 
   function stopBgKeepAlive(delayMs = 2500, force = false) {
-    if (!force && isPiPActive()) return;
+    if (!force && (isModelGenerating() || _wasRunning)) return;
     clearTimeout(bgKeepStopTm);
     clearTimeout(bgKeepIdleGuardTm);
     bgKeepIdleGuardTm = 0;
     const doStop = () => {
       bgKeepStopTm = 0;
-      if (!force && (isPiPActive() || isModelGenerating())) return;
-      if (bgKeepAudio) {
-        try { bgKeepAudio.pause(); bgKeepAudio.currentTime = 0; } catch (e) {}
-      }
-      if (bgKeepOsc) {
-        try { bgKeepOsc.stop(); bgKeepOsc.disconnect(); } catch (e) {}
-        bgKeepOsc = null;
-      }
-      if (bgKeepGain) {
-        try { bgKeepGain.disconnect(); } catch (e) {}
-        bgKeepGain = null;
-      }
+      if (!force && (isModelGenerating() || _wasRunning)) return;
       releaseBgWebLock();
       try {
         if ('mediaSession' in navigator && navigator.mediaSession) {
           navigator.mediaSession.playbackState = 'none';
+          navigator.mediaSession.metadata = null;
+        }
+      } catch (e) {}
+      try {
+        if (audioCtx && audioCtx.state === 'running') {
+          audioCtx.suspend().catch(() => {});
         }
       } catch (e) {}
     };
@@ -11843,7 +11876,6 @@
       drawPiPFrame();
       if (document.hidden && isPiPActive()) {
         if (pipVideo && pipVideo.paused) pipVideo.play().catch(() => {});
-        if (CFG.bgKeepAlive && bgKeepAudio && bgKeepAudio.paused) bgKeepAudio.play().catch(() => {});
       }
       if (!document.hidden && typeof syncPipSideDock === 'function') syncPipSideDock();
     }, 400);
@@ -11914,16 +11946,15 @@
           if (typeof closeEdgePiP === 'function' && isEdgePiPActive()) closeEdgePiP();
           drawPiPFrame();
           startPiPLoop();
-          startBgKeepAlive();
+          if (isModelGenerating() || _wasRunning) startBgKeepAlive();
           if (pipVideo && pipVideo.paused) pipVideo.play().catch(() => {});
         } else {
           stopPiPLoop();
-          if (!isModelGenerating()) {
+          if (!isModelGenerating() && !_wasRunning) {
             pipGenStart = 0;
-            stopBgKeepAlive(1000, true);
+            stopBgKeepAlive(600, true);
           }
           if (!document.hidden && !pipLeftChat) {
-            // Người dùng chủ động đóng PiP ngay trên tab chat -> tôn trọng thao tác, không nhắc mở lại
             setPipUserWanted(false);
             hidePipRecoverPill();
           } else if (CFG.pipAutoCloseOnReturn !== false && !document.hidden && pipLeftChat) {
@@ -11931,42 +11962,13 @@
             setPipUserWanted(false);
             hidePipRecoverPill();
           } else if (CFG.pipAutoCloseOnReturn === false && !document.hidden && pipLeftChat && pipUserWanted && !isEdgePiPActive()) {
-            // Chỉ hiện nút Khôi phục PiP khi người dùng chọn "Luôn bật PiP" nhưng trình duyệt/OS tự đóng lúc về tab
             setTimeout(() => { if (!isPiPActive() && !isEdgePiPActive() && pipUserWanted) showPipRecoverPill(); }, 350);
           }
         }
         updateHubTileStates();
         if (typeof syncPipSideDock === 'function') syncPipSideDock();
       };
-      try {
-        if ('mediaSession' in navigator && navigator.mediaSession) {
-          if (typeof MediaMetadata === 'function') {
-            navigator.mediaSession.metadata = new MediaMetadata({ title: 'Cat Painting · Giữ phiên', artist: GRIM_AUTHOR });
-          }
-          navigator.mediaSession.setActionHandler('play', () => {
-            try { pipVideo && pipVideo.play().catch(() => {}); } catch (e) {}
-            drawPiPFrame();
-            if (isPiPActive()) startPiPLoop();
-          });
-          try {
-            navigator.mediaSession.setActionHandler('enterpictureinpicture', () => {
-              if (!isPiPActive() && pipVideo && typeof pipVideo.requestPictureInPicture === 'function') {
-                drawPiPFrame();
-                pipVideo.play().catch(() => {});
-                pipVideo.requestPictureInPicture().then(() => {
-                  startPiPLoop();
-                  startBgKeepAlive();
-                  updateHubTileStates();
-                }).catch(() => {});
-              }
-            });
-          } catch (err) {}
-        }
-      } catch (e) {}
-      pipVideo.addEventListener('play', () => {
-        drawPiPFrame();
-        if (isPiPActive()) { startPiPLoop(); startBgKeepAlive(); }
-      });
+      // Chỉ giữ sự kiện chuyển chế độ PiP (không bắt 'pause' và không chiếm MediaSession)
       pipVideo.addEventListener('enterpictureinpicture', onChange);
       pipVideo.addEventListener('leavepictureinpicture', onChange);
       pipVideo.addEventListener('webkitpresentationmodechanged', onChange);
@@ -12027,7 +12029,7 @@
       pipVideo.requestPictureInPicture().then(() => {
         pipBusy = false;
         startPiPLoop();
-        startBgKeepAlive();
+        if (isModelGenerating() || _wasRunning) startBgKeepAlive();
         if (isEdgePiPActive()) closeEdgePiP();
         updateHubTileStates();
         if (typeof syncPipSideDock === 'function') syncPipSideDock();
@@ -12070,7 +12072,7 @@
         }
         if (entered) {
           startPiPLoop();
-          startBgKeepAlive();
+          if (isModelGenerating() || _wasRunning) startBgKeepAlive();
           setTimeout(() => {
             pipBusy = false;
             updateHubTileStates();
@@ -12676,7 +12678,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     const old = document.getElementById('grim-top-tok-pill');
     const oldTBtn = document.getElementById('grim-top-title-btn');
     const showTitle = getEffectiveCompactTopbarTitleVisible();
-    document.documentElement.setAttribute('data-grim-top-title', showTitle ? '1' : '0');
+    setAttrIfDiff(document.documentElement, 'data-grim-top-title', showTitle ? '1' : '0');
     if (!CFG.compactTopbar || GRIM_PAUSED || CFG.zenMode) {
       detachTopOrderObserver();
       if (old) old.remove();
@@ -12821,8 +12823,8 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
   function syncTopbarAndCleanerAttrs() {
     const de = document.documentElement;
     if (!de) return;
-    de.setAttribute('data-grim-compact-topbar', CFG.compactTopbar ? '1' : '0');
-    de.setAttribute('data-grim-clean-ads', CFG.hideDisclaimers !== false ? '1' : '0');
+    setAttrIfDiff(de, 'data-grim-compact-topbar', CFG.compactTopbar ? '1' : '0');
+    setAttrIfDiff(de, 'data-grim-clean-ads', CFG.hideDisclaimers !== false ? '1' : '0');
     syncCompactTopbarTokenPill();
     syncTopbarMetrics();
     if (CFG.hideDisclaimers !== false) {
@@ -13639,6 +13641,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     let fxRafId = 0;
     const shouldRunFx = () => {
       if (GRIM_PAUSED || document.hidden || !CFG.fxEnabled || !Array.isArray(CFG.fxList) || !CFG.fxList.length) return false;
+      if (window.__grimUiOverlayOpen || window.__grimModalOpen) return false;
       if (isReducedMotionActive()) return false;
       return true;
     };
@@ -13717,9 +13720,6 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
   function normViKey(str) {
     return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/[^a-z0-9\s]/g, '').trim();
   }
-  function normViSlug(str) {
-    return normViKey(str).replace(/\s+/g, '');
-  }
 
   // --- 16B.1. Responsive Profile, Reduced Motion & Smart Keyboard Guard ---
   const IS_IOS = /iPad|iPhone|iPod/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1);
@@ -13738,28 +13738,21 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
   }
   function syncResponsiveState() {
     const de = document.documentElement;
-    const w = window.innerWidth || 1024;
-    const bp = w < 600 ? 'sm' : (w <= 900 ? 'md' : 'lg');
     const layout = getEffectiveLayout();
     const fxm = getEffectiveFxMode();
-    de.setAttribute('data-grim-layout', layout);
-    de.setAttribute('data-grim-ios', IS_IOS ? '1' : '0');
-    de.setAttribute('data-grim-bp', bp);
-    de.setAttribute('data-grim-density', CFG.density || 'standard');
-    de.setAttribute('data-grim-ctrl', CFG.ctrlSize || 'standard');
-    de.setAttribute('data-grim-fxmode', CFG.fxMode === 'full' ? 'full' : fxm);
-    de.setAttribute('data-grim-rm', isReducedMotionActive() ? '1' : '0');
-    de.setAttribute('data-grim-dlg', CFG.dialogueHighlight || 'always');
-    de.setAttribute('data-grim-turnact', CFG.showTurnActions === false ? '0' : '1');
-    de.setAttribute('data-grim-turnpos', CFG.turnActPos || 'tap');
-    de.setAttribute('data-grim-turnno', CFG.showTurnNo ? '1' : '0');
-    de.setAttribute('data-grim-turnhover', CFG.turnActHover ? '1' : '0');
-    de.setAttribute('data-grim-paused', GRIM_PAUSED ? '1' : '0');
-    de.setAttribute('data-grim-compact-prompt', CFG.compactPrompt ? '1' : '0');
-    de.setAttribute('data-grim-old-thoughts', (!GRIM_PAUSED && CFG.oldThoughts) ? '1' : '0');
-    de.setAttribute('data-grim-hide-thoughts', (!GRIM_PAUSED && CFG.thoughtsMode === 'hide') ? '1' : '0');
+    setAttrIfDiff(de, 'data-grim-layout', layout);
+    setAttrIfDiff(de, 'data-grim-ios', IS_IOS ? '1' : '0');
+    setAttrIfDiff(de, 'data-grim-ctrl', CFG.ctrlSize || 'standard');
+    setAttrIfDiff(de, 'data-grim-fxmode', CFG.fxMode === 'full' ? 'full' : fxm);
+    setAttrIfDiff(de, 'data-grim-rm', isReducedMotionActive() ? '1' : '0');
+    setAttrIfDiff(de, 'data-grim-dlg', CFG.dialogueHighlight || 'always');
+    setAttrIfDiff(de, 'data-grim-turnno', CFG.showTurnNo ? '1' : '0');
+    setAttrIfDiff(de, 'data-grim-paused', GRIM_PAUSED ? '1' : '0');
+    setAttrIfDiff(de, 'data-grim-compact-prompt', CFG.compactPrompt ? '1' : '0');
+    setAttrIfDiff(de, 'data-grim-old-thoughts', (!GRIM_PAUSED && CFG.oldThoughts) ? '1' : '0');
+    setAttrIfDiff(de, 'data-grim-hide-thoughts', (!GRIM_PAUSED && CFG.thoughtsMode === 'hide') ? '1' : '0');
     const prog = document.getElementById('grim-read-prog');
-    if (prog) prog.style.setProperty('display', CFG.readingProgress && !GRIM_PAUSED ? 'block' : 'none', 'important');
+    if (prog) setStyleImpIfDiff(prog, 'display', CFG.readingProgress && !GRIM_PAUSED ? 'block' : 'none');
   }
 
   let _baseInnerH = window.innerHeight || 800;
@@ -14203,20 +14196,68 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       _readStatTm = setTimeout(() => updateReadingStatsUI(false), 1400);
     }
   }
-  function computeReadingStats() {
-    const all = Array.from(document.querySelectorAll('ms-chat-turn')).filter(t => !t.classList.contains('pico-thought-only') && !t.classList.contains('grim-is-thought'));
+  let _readStatsCacheSig = '';
+  let _readStatsCacheObj = null;
+  let _readStatsAsyncGen = 0;
+
+  function countWordsInTurnFast(turn) {
+    if (!turn || turn.classList.contains('pico-thought-only') || turn.classList.contains('grim-is-thought')) return 0;
     let words = 0;
-    for (let i = 0; i < all.length; i++) {
-      const nodes = all[i].querySelectorAll('ms-text-chunk, ms-cmark-node');
-      for (let j = 0; j < nodes.length; j++) {
-        if (nodes[j].closest(THOUGHT_ALL_SEL) || nodes[j].closest('[data-pico]')) continue;
-        const t = (nodes[j].textContent || '').trim();
+    // Ưu tiên duyệt ms-text-chunk để tránh đếm trùng thẻ ms-cmark-node lồng bên trong
+    const textChunks = turn.querySelectorAll('ms-text-chunk');
+    if (textChunks.length) {
+      for (let j = 0; j < textChunks.length; j++) {
+        const n = textChunks[j];
+        if (n.closest(THOUGHT_FAST_SEL) || n.closest('[data-pico]')) continue;
+        const t = (n.textContent || '').trim();
         if (t) words += t.split(/\s+/).length;
       }
+      return words;
+    }
+    const cmarks = turn.querySelectorAll('ms-cmark-node');
+    for (let j = 0; j < cmarks.length; j++) {
+      const n = cmarks[j];
+      if (n.closest(THOUGHT_FAST_SEL) || n.closest('[data-pico]')) continue;
+      if (n.parentElement && n.parentElement.closest('ms-cmark-node')) continue;
+      const t = (n.textContent || '').trim();
+      if (t) words += t.split(/\s+/).length;
+    }
+    return words;
+  }
+
+  function getReadStatsSig(turns) {
+    const len = turns ? turns.length : 0;
+    if (!len) return '0:0';
+    const last = turns[len - 1];
+    return len + ':' + ((last && last.textContent) ? last.textContent.length : 0);
+  }
+
+  function computeReadingStats() {
+    const all = document.querySelectorAll('ms-chat-turn');
+    const sig = getReadStatsSig(all);
+    if (sig === _readStatsCacheSig && _readStatsCacheObj) return _readStatsCacheObj;
+    let words = 0, validTurns = 0;
+    for (let i = 0; i < all.length; i++) {
+      const t = all[i];
+      if (t.classList.contains('pico-thought-only') || t.classList.contains('grim-is-thought')) continue;
+      validTurns++;
+      words += countWordsInTurnFast(t);
     }
     const mins = Math.max(1, Math.round(words / 250));
-    return { words, mins, turns: all.length };
+    _readStatsCacheSig = sig;
+    _readStatsCacheObj = { words, mins, turns: validTurns };
+    return _readStatsCacheObj;
   }
+
+  function applyReadingStatsText(st) {
+    if (!st) return;
+    _lastReadStatsText = `${st.words.toLocaleString('vi-VN')} từ · ~${st.mins} phút`;
+    const z = document.getElementById('grim-zen-stat');
+    if (z) { z.style.display = ''; z.textContent = _lastReadStatsText; }
+    const hf = document.getElementById('grim-hub-stat');
+    if (hf) hf.textContent = _lastReadStatsText;
+  }
+
   function updateReadingStatsUI(force = false) {
     if (!CFG.readingStats) {
       const z = document.getElementById('grim-zen-stat');
@@ -14226,12 +14267,40 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     const hubEl = document.getElementById('grim-hub-menu');
     const hubVis = !!(hubEl && hubEl.classList.contains('is-open'));
     if (!force && !CFG.zenMode && !hubVis) return;
-    const st = computeReadingStats();
-    _lastReadStatsText = `${st.words.toLocaleString('vi-VN')} từ · ~${st.mins} phút`;
-    const z = document.getElementById('grim-zen-stat');
-    if (z) { z.style.display = ''; z.textContent = _lastReadStatsText; }
-    const hf = document.getElementById('grim-hub-stat');
-    if (hf) hf.textContent = _lastReadStatsText;
+
+    const all = Array.from(document.querySelectorAll('ms-chat-turn'));
+    const sig = getReadStatsSig(all);
+    if (sig === _readStatsCacheSig && _readStatsCacheObj) {
+      applyReadingStatsText(_readStatsCacheObj);
+      return;
+    }
+    // Đếm chia lô bất đồng bộ (~15 lượt/nhịp) để mở HUD không bao giờ khựng trên hội thoại dài
+    const gen = ++_readStatsAsyncGen;
+    let idx = 0, words = 0, validTurns = 0;
+    const CHUNK = 15;
+    const sched = (typeof window.requestIdleCallback === 'function')
+      ? fn => window.requestIdleCallback(fn, { timeout: 120 })
+      : fn => setTimeout(fn, 16);
+
+    const step = () => {
+      if (gen !== _readStatsAsyncGen || !CFG.readingStats) return;
+      const end = Math.min(all.length, idx + CHUNK);
+      for (; idx < end; idx++) {
+        const t = all[idx];
+        if (!t || !t.isConnected || t.classList.contains('pico-thought-only') || t.classList.contains('grim-is-thought')) continue;
+        validTurns++;
+        words += countWordsInTurnFast(t);
+      }
+      if (idx < all.length) {
+        sched(step);
+      } else {
+        const mins = Math.max(1, Math.round(words / 250));
+        _readStatsCacheSig = sig;
+        _readStatsCacheObj = { words, mins, turns: validTurns };
+        applyReadingStatsText(_readStatsCacheObj);
+      }
+    };
+    sched(step);
   }
 
   // ==================== 16C. ĐỔI SKIN TỨC THÌ (4 TRONG 1) ====================
@@ -14716,7 +14785,56 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     loadFontGroup('body');
   }
 
-  function refreshAll() {
+  function applyLiveCssVarsOnly() {
+    const de = document.documentElement;
+    if (!de) return;
+    setVarIfDiff(de, '--pico-fs', CFG.fontSize + 'px');
+    setVarIfDiff(de, '--pico-code-scale', String(clamp(typeof CFG.codeFontScale === 'number' ? CFG.codeFontScale : 0.80, 0.65, 1)));
+    setVarIfDiff(de, '--pico-lh', String(CFG.lineHeight));
+    setVarIfDiff(de, '--pico-ls', (CFG.letterSpacing || 0) + 'px');
+    setVarIfDiff(de, '--pico-pg', CFG.paraGap + 'em');
+    const bgEl = document.getElementById('grim-bg-layer');
+    if (bgEl && CFG.skin === 'grimoire') {
+      setStyleImpIfDiff(bgEl, 'filter', (CFG.bgBlur || 0) > 0 ? `blur(${CFG.bgBlur}px)` : 'none');
+    }
+    const fabEl = document.getElementById('grim-fab');
+    if (fabEl) {
+      setStyleImpIfDiff(fabEl, 'opacity', String(clamp(typeof CFG.fabOpacity === 'number' ? CFG.fabOpacity : 0.9, 0.2, 1)));
+    }
+  }
+
+  function scheduleRefreshAll(delayMs = 180) {
+    clearTimeout(_debouncedRefreshTm);
+    _debouncedRefreshTm = setTimeout(() => {
+      _debouncedRefreshTm = 0;
+      _pendingRefreshAfterDrag = false;
+      refreshAll(true);
+    }, Math.max(16, delayMs));
+  }
+
+  function flushPendingSliderCommit() {
+    clearTimeout(_debouncedRefreshTm);
+    _debouncedRefreshTm = 0;
+    if (_pendingSaveAfterDrag) {
+      _pendingSaveAfterDrag = false;
+      Store.set(LS_CFG, CFG);
+    }
+    if (_pendingRefreshAfterDrag) {
+      _pendingRefreshAfterDrag = false;
+      refreshAll(true);
+    }
+  }
+
+  function refreshAll(forceImmediate = false) {
+    if (!forceImmediate && _sliderDraggingDepth > 0) {
+      _pendingRefreshAfterDrag = true;
+      applyLiveCssVarsOnly();
+      scheduleRefreshAll(180);
+      return;
+    }
+    clearTimeout(_debouncedRefreshTm);
+    _debouncedRefreshTm = 0;
+    _pendingRefreshAfterDrag = false;
     _cachedPal = computePalette();
     if (!document.getElementById('grim-bg-layer')) {
       document.documentElement.prepend(h('div', { id: 'grim-bg-layer', 'data-pico': '1', 'aria-hidden': 'true' }));
@@ -14740,6 +14858,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
 
   function buildGrimoireModal() {
     let activeTab = 'tab1';
+    const modalUiState = { phCustomMode: false, runCustomMode: false };
     const backdrop = h('div', { id: 'grim-modal-backdrop', 'data-pico': '1' });
     const pageTitle = h('span', {}, '📖 Trang 1 · Ảnh Nền & Bộ Màu');
     const bodyBox = h('div', { className: 'grim-page-body' });
@@ -14750,7 +14869,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       ['tab3', '', 'Chữ & Thoại', '3 · Font, Cỡ Chữ, Lời Thoại & Bóng Chữ'],
       ['tab2', '', 'Hồ sơ', '4 · Tên, Avatar & Thư Viện Hồ Sơ'],
       ['tabAudio', '', 'Âm thanh', '5 · Âm Báo & Giọng Đọc (TTS)'],
-      ['tabRead', '', 'Đọc Truyện', '6 · Đọc Truyện, Thoughts, PiP & Hiệu Năng']
+      ['tabRead', '', 'Cài đặt', '6 · Cài Đặt Chung, Thoughts, PiP & Hiệu Năng']
     ];
     const sideBtns = {};
     const topTabsBar = h('div', { className: 'grim-top-tabs', role: 'tablist' });
@@ -14775,25 +14894,81 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       h('button', { className: 'grim-tabs-nav', type: 'button', title: 'Cuộn phải', textContent: '›', on: { click: () => topTabsBar.scrollBy({ left: 140, behavior: 'smooth' }) } })
     );
 
+    const tabCache = new Map();
+    let tabCacheSig = '';
+    const invalidateTabCache = (tabs = null) => {
+      if (!tabs) {
+        tabCache.forEach(p => { if (p && p.parentNode) p.remove(); });
+        tabCache.clear();
+        return;
+      }
+      const list = Array.isArray(tabs) ? tabs : [tabs];
+      list.forEach(tk => {
+        const p = tabCache.get(tk);
+        if (p && p.parentNode) p.remove();
+        tabCache.delete(tk);
+      });
+    };
+
     function switchTab(k) {
+      const t0 = GrimPerf.now();
       activeTab = k;
-      if (k === 'tab3') loadAllPreviewFonts();
+      // Không gọi loadAllPreviewFonts() khi chuyển tab3 — chỉ tải font theo nhóm khi mở dropdown .grim-fdd
       const found = tabMeta.find(x => x[0] === k);
       if (found) pageTitle.textContent = found[3];
       Object.entries(sideBtns).forEach(([key, b]) => b.classList.toggle('active', key === k));
-      renderPage();
+      renderPage(false);
+      GrimPerf.record('tabSwitch', GrimPerf.now() - t0);
     }
 
-    function makeStepperRow(label, getVal, setVal, min, max, step, fmt) {
+    function makeStepperRow(label, getVal, setVal, min, max, step, fmt, opts = null) {
       const badge = h('span', { className: 'grim-badge' }, fmt(getVal()));
+      let dragRaf = 0;
+      let latestVal = getVal();
+      let isDragging = false;
+      const commitVal = v => {
+        if (dragRaf) { cancelAnimationFrame(dragRaf); dragRaf = 0; }
+        if (isDragging) {
+          isDragging = false;
+          _sliderDraggingDepth = Math.max(0, _sliderDraggingDepth - 1);
+        }
+        setVal(v);
+        badge.textContent = fmt(getVal());
+        if (opts && typeof opts.onCommit === 'function') opts.onCommit(v);
+        flushPendingSliderCommit();
+      };
       const slider = h('input', {
         type: 'range', min, max, step, value: getVal(),
         style: 'flex:1;min-width:0;width:100%;margin:0;accent-color:#8B7EC8;',
-        on: { input: e => { setVal(parseFloat(e.target.value)); badge.textContent = fmt(getVal()); } }
+        on: {
+          input: e => {
+            latestVal = parseFloat(e.target.value);
+            if (!isDragging) {
+              isDragging = true;
+              _sliderDraggingDepth++;
+            }
+            if (!dragRaf) {
+              dragRaf = requestAnimationFrame(() => {
+                dragRaf = 0;
+                const sT0 = GrimPerf.now();
+                if (opts && typeof opts.onLive === 'function') {
+                  opts.onLive(latestVal);
+                } else {
+                  setVal(latestVal);
+                }
+                badge.textContent = fmt(getVal());
+                GrimPerf.record('slider', GrimPerf.now() - sT0);
+              });
+            }
+          },
+          change: e => { commitVal(parseFloat(e.target.value)); },
+          pointerup: () => { if (isDragging) commitVal(latestVal); }
+        }
       });
       const nudge = delta => {
         const next = clamp(Math.round((getVal() + delta) * 100) / 100, min, max);
-        setVal(next); slider.value = next; badge.textContent = fmt(next);
+        slider.value = next;
+        commitVal(next);
       };
       return h('div', { style: 'display:flex;flex-direction:column;gap:4px;margin-bottom:8px;width:100%;box-sizing:border-box;' },
         h('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px;font-weight:700;' },
@@ -14810,11 +14985,21 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
 
 
     function makeToggleRow(label, isOn, onToggle, sub = '', id = '', noSnd = false) {
-      return h('button', {
-        className: 'grim-sw-row' + (isOn ? ' is-on' : ''),
-        type: 'button', role: 'switch', 'aria-checked': isOn ? 'true' : 'false',
+      let curOn = !!isOn;
+      const btn = h('button', {
+        className: 'grim-sw-row' + (curOn ? ' is-on' : ''),
+        type: 'button', role: 'switch', 'aria-checked': curOn ? 'true' : 'false',
         id: id || undefined, 'data-grim-nosnd': noSnd ? '1' : undefined,
-        on: { click: onToggle }
+        on: {
+          click: e => {
+            const ret = onToggle(btn, e);
+            if (typeof ret === 'boolean') {
+              curOn = ret;
+              btn.classList.toggle('is-on', curOn);
+              btn.setAttribute('aria-checked', curOn ? 'true' : 'false');
+            }
+          }
+        }
       },
         h('span', { className: 'grim-sw-txt' },
           h('span', { className: 'grim-sw-lbl' }, label),
@@ -14824,18 +15009,33 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
           h('span', { className: 'grim-sw-knob' })
         )
       );
+      return btn;
     }
 
     const _openFoldIds = new Set();
-    function makeFoldSection(id, summaryText, contentNodes, defaultOpen = false) {
+    function makeFoldSection(id, summaryText, contentOrFactory, defaultOpen = false) {
       const isOpen = _openFoldIds.has(id) || (defaultOpen && !_openFoldIds.has('!' + id));
+      const bodyWrap = h('div', { className: 'grim-adv-fold-body' });
+      let built = false;
+      const ensureBuilt = () => {
+        if (built) return;
+        built = true;
+        const nodes = typeof contentOrFactory === 'function' ? contentOrFactory() : contentOrFactory;
+        const arr = Array.isArray(nodes) ? nodes : [nodes];
+        bodyWrap.append(...arr.filter(Boolean));
+      };
+      if (isOpen) ensureBuilt();
       const det = h('details', { className: 'grim-adv-fold', id, open: isOpen ? true : undefined },
         h('summary', {}, summaryText),
-        h('div', { className: 'grim-adv-fold-body' }, ...(Array.isArray(contentNodes) ? contentNodes : [contentNodes]))
+        bodyWrap
       );
       det.addEventListener('toggle', () => {
-        if (det.open) { _openFoldIds.add(id); _openFoldIds.delete('!' + id); }
-        else { _openFoldIds.delete(id); _openFoldIds.add('!' + id); }
+        if (det.open) {
+          ensureBuilt();
+          _openFoldIds.add(id); _openFoldIds.delete('!' + id);
+        } else {
+          _openFoldIds.delete(id); _openFoldIds.add('!' + id);
+        }
       });
       return det;
     }
@@ -14890,7 +15090,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
         return acc + ((cv || cb) ? 1 : 0);
       }, 0);
       const foldTitle = `${titleTxt.replace(/:$/, '')}${customCnt ? ` (${customCnt} đang chỉnh)` : ''}`;
-      return makeFoldSection('grim-fold-frame-colors', foldTitle, [
+      return makeFoldSection('grim-fold-frame-colors', foldTitle, () => [
         h('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:6px;' },
           h('span', { style: 'font-size:9.8px;opacity:0.78;' }, 'Chạm từng ô để chỉnh riêng nền & viền'),
           h('button', {
@@ -15214,8 +15414,23 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
           }
         }
       });
-      const hueRng = h('input', { type: 'range', className: 'grim-cp-hue', min: 0, max: 359, value: curH, on: { input: e => { curH = parseInt(e.target.value, 10) || 0; computeFromSliders(); } } });
-      const toneRng = h('input', { type: 'range', className: 'grim-cp-tone', min: 0, max: 100, value: tonePct, on: { input: e => { tonePct = parseInt(e.target.value, 10) || 0; computeFromSliders(); } } });
+      let cpDragRaf = 0;
+      const scheduleSliderColor = () => {
+        if (!cpDragRaf) {
+          cpDragRaf = requestAnimationFrame(() => {
+            cpDragRaf = 0;
+            const sT0 = GrimPerf.now();
+            computeFromSliders(true);
+            GrimPerf.record('slider', GrimPerf.now() - sT0);
+          });
+        }
+      };
+      const commitSliderColor = () => {
+        if (cpDragRaf) { cancelAnimationFrame(cpDragRaf); cpDragRaf = 0; }
+        computeFromSliders(false);
+      };
+      const hueRng = h('input', { type: 'range', className: 'grim-cp-hue', min: 0, max: 359, value: curH, on: { input: e => { curH = parseInt(e.target.value, 10) || 0; scheduleSliderColor(); }, change: commitSliderColor, pointerup: commitSliderColor } });
+      const toneRng = h('input', { type: 'range', className: 'grim-cp-tone', min: 0, max: 100, value: tonePct, on: { input: e => { tonePct = parseInt(e.target.value, 10) || 0; scheduleSliderColor(); }, change: commitSliderColor, pointerup: commitSliderColor } });
       const toneLabel = h('span', { style: 'font-family:var(--font-code);font-size:10px;opacity:0.85;' }, tonePct + '%');
       const swBtns = [];
 
@@ -15243,7 +15458,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
         if (tabBtn1) tabBtn1.classList.toggle('is-on', activeTabIdx === 1);
         syncControlsToHex(getActiveHex());
       }
-      function applyPicked(hex, syncInp = true) {
+      function applyPicked(hex, syncInp = true, isLiveDrag = false) {
         const up = hex.toUpperCase();
         if (activeTabIdx === 1 && secCfg) {
           secondaryHex = up;
@@ -15252,20 +15467,24 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
           primaryHex = up;
           setValPrimary(up);
         }
-        saveCurrentModeColorOverride();
-        saveCfg();
-        refreshAll();
         renderPickerPreview();
         if (syncInp) hexInp.value = up;
         toneLabel.textContent = tonePct + '%';
         updateToneTrack();
         swBtns.forEach(b => b.classList.toggle('is-on', b.dataset.hex === up));
+        if (isLiveDrag) {
+          scheduleRefreshAll(180);
+        } else {
+          saveCurrentModeColorOverride();
+          saveCfg(true);
+          refreshAll(true);
+        }
       }
-      function computeFromSliders() {
+      function computeFromSliders(isLiveDrag = false) {
         const t = tonePct / 100;
         const sat = Math.round(darkNow ? (84 - t * 36) : (78 - t * 34));
         const lit = Math.round(lMin + t * (lMax - lMin));
-        applyPicked(hslToHex(curH, sat, lit), true);
+        applyPicked(hslToHex(curH, sat, lit), true, isLiveDrag);
       }
       const swGrid = h('div', { className: 'grim-cp-swatches' },
         ...swatches.map(col => {
@@ -15365,7 +15584,8 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       );
 
       const rpUserBar = h('div', { style: 'display:none;font-family:var(--font-code);font-size:8.8px;font-weight:800;padding:2px 7px;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' });
-      const rpUserMeta = h('div', { className: 'grim-rp-meta' }, h('span', { className: 'grim-rp-uname' }, 'User'), h('small', {}, '7:12 PM'));
+      const rpUserWc = h('small', { className: 'grim-rp-wc' }, '• 8 words • 39 chars');
+      const rpUserMeta = h('div', { className: 'grim-rp-meta' }, h('span', { className: 'grim-rp-uname' }, 'User'), h('small', {}, '· 7:12 PM'), rpUserWc);
       const rpUser = h('div', { className: 'grim-rp-card grim-rp-zone', title: 'Chạm chỉnh màu Khung tin User', on: { click: e => { e.stopPropagation(); openComponentColorPicker(CFG.skin === 'grimoire' ? 'text' : 'userBg'); } } },
         rpUserBar, rpUserMeta,
         h('div', {},
@@ -15375,7 +15595,8 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       );
 
       const rpModelBar = h('div', { style: 'display:none;font-family:var(--font-code);font-size:8.8px;font-weight:800;padding:2px 7px;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' });
-      const rpModelMeta = h('div', { className: 'grim-rp-meta' }, h('span', { className: 'grim-rp-aname' }, 'Model'), h('small', {}, '7:13 PM'));
+      const rpModelWc = h('small', { className: 'grim-rp-wc' }, '• 128 words • 640 chars');
+      const rpModelMeta = h('div', { className: 'grim-rp-meta' }, h('span', { className: 'grim-rp-aname' }, 'Model'), h('small', {}, '· 7:13 PM'), rpModelWc);
       const rpModelFoot = h('div', { style: 'display:none;font-family:var(--font-code);font-size:8.2px;opacity:0.75;margin-top:4px;padding-top:3px;border-top:1px dashed currentColor;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' });
       const rpModel = h('div', { className: 'grim-rp-card grim-rp-zone', title: 'Chạm chỉnh màu Khung phản hồi AI', on: { click: e => { e.stopPropagation(); openComponentColorPicker(CFG.skin === 'grimoire' ? 'text' : 'aiBg'); } } },
         rpModelBar, rpModelMeta,
@@ -15480,8 +15701,18 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
         rpRun.style.border = cc.runBd ? `1.5px solid ${cc.runBd}` : 'none';
         rpPhSpan.textContent = (CFG.compactPrompt ? '+ ' : '') + getEffectivePromptPlaceholder(np);
 
-        rpUserMeta.querySelector('.grim-rp-uname').textContent = curN.u || 'User';
-        rpModelMeta.querySelector('.grim-rp-aname').textContent = curN.a || 'Model';
+        rpUserMeta.querySelector('.grim-rp-uname').textContent = getFormattedRoleText(true);
+        rpModelMeta.querySelector('.grim-rp-aname').textContent = getFormattedRoleText(false);
+        const showWcPrev = CFG.turnWordCount !== false;
+        const sepPrev = (CFG.turnMetaSep || '•').trim() || '•';
+        rpUserWc.style.display = showWcPrev ? 'inline' : 'none';
+        rpModelWc.style.display = showWcPrev ? 'inline' : 'none';
+        if (showWcPrev) {
+          rpUserWc.textContent = `${sepPrev} ${formatTurnWordCountText(8, 39)}`;
+          rpModelWc.textContent = `${sepPrev} ${formatTurnWordCountText(128, 640)}`;
+        }
+        rpUserMeta.style.display = 'flex';
+        rpModelMeta.style.display = 'flex';
         rpTicker.style.display = 'none';
         rpUserBar.style.display = 'none';
         rpModelBar.style.display = 'none';
@@ -15515,16 +15746,16 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
         rpCode.style.color = effText;
 
         if (skId === 'grimoire') {
-          rpUserMeta.style.display = CFG.showTurnSpeakers ? 'flex' : 'none';
-          rpModelMeta.style.display = CFG.showTurnSpeakers ? 'flex' : 'none';
+          rpUserMeta.style.display = 'flex';
+          rpModelMeta.style.display = 'flex';
           rpCodeHd.style.background = 'transparent';
           rpCodeHd.style.borderBottom = `1px dashed ${cc.codeBd || rgba(effBorder, 0.45)}`;
           rpCodeHd.querySelector('.grim-rp-code-ttl').textContent = '< > Markdown';
         } else if (skId === 'cat') {
           const isSimple = tk.isSimple;
           const isPx = tk.isPx;
-          rpUserMeta.style.display = isSimple ? 'flex' : 'none';
-          rpModelMeta.style.display = isSimple ? 'flex' : 'none';
+          rpUserMeta.style.display = 'flex';
+          rpModelMeta.style.display = 'flex';
           if (!isSimple && np.th) {
             rpUserBar.style.display = 'block';
             rpUserBar.textContent = (np.dark ? np.th.uTagDark : np.th.uTagLight) || np.th.uTag || 'USER';
@@ -15550,8 +15781,8 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
           rpCodeHd.style.borderBottom = `1px dashed ${cc.codeBd || rgba(effBorder, 0.55)}`;
           rpCodeHd.querySelector('.grim-rp-code-ttl').textContent = CAT_CODE_HDRS[CFG.cat.codeStyle] || '< > Code';
         } else if (skId === 'y2k') {
-          rpUserMeta.style.display = 'none';
-          rpModelMeta.style.display = 'none';
+          rpUserMeta.style.display = 'flex';
+          rpModelMeta.style.display = 'flex';
           const ySvg = getY2kPixelSVGs(np);
           const yPatMap = { solid: ['none', 'auto'], lined: [ySvg.chatLined, '100% 24px'], grid: [ySvg.chatGrid, '18px 18px'], dots: [ySvg.chatDots, '14px 14px'] };
           const [yBgImg, yBgSz] = yPatMap[CFG.y2k.chatBgStyle] || yPatMap.solid;
@@ -15565,11 +15796,11 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
           }
           const badgeR = CFG.y2k.frameMode === 'flip_phone' ? 'Yıll 🔋' : (CFG.y2k.frameMode === 'winamp' ? '44kHz ▶' : (CFG.y2k.frameMode === 'widget' ? '✦ LIVE' : (CFG.y2k.frameMode === 'console' ? 'STAGE_01 ♥' : (CFG.y2k.frameMode === 'picochat' ? 'ROOM_A ☂' : '[─][□][✕]'))));
           rpUserBar.style.display = 'block';
-          rpUserBar.textContent = `💻 ${curN.u || 'USER_01'}   ${badgeR}`;
+          rpUserBar.textContent = `💻 USER_01 // @player   ${badgeR}`;
           rpUserBar.style.background = CFG.y2k.frameMode === 'widget' ? rgba(np.sec, 0.25) : np.sec;
           rpUserBar.style.color = CFG.y2k.frameMode === 'widget' ? effText : (getLum(np.sec) > 0.45 ? '#0F172A' : '#FFFFFF');
           rpModelBar.style.display = 'block';
-          rpModelBar.textContent = `🖥️ ${curN.a || 'SYSTEM.EXE'}   ${badgeR}`;
+          rpModelBar.textContent = `🖥️ SYSTEM.EXE // @ai   ${badgeR}`;
           rpModelBar.style.background = CFG.y2k.frameMode === 'widget' ? rgba(np.pri, 0.25) : np.pri;
           rpModelBar.style.color = CFG.y2k.frameMode === 'widget' ? np.boldCol : np.headerText;
           rpModelFoot.style.display = 'block';
@@ -15606,8 +15837,8 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
             rpModel.style.borderLeftWidth = '3.5px';
             rpUser.style.borderRight = `3.5px solid ${rgba(np.pri, 0.8)}`;
           }
-          rpUserMeta.style.display = 'none';
-          rpModelMeta.style.display = 'none';
+          rpUserMeta.style.display = 'flex';
+          rpModelMeta.style.display = 'flex';
           rpUserBar.style.display = 'block';
           rpUserBar.textContent = br.userVariants[0].head;
           rpUserBar.style.background = br.id === 'angel' ? 'transparent' : rgba(np.pri, 0.22);
@@ -15643,10 +15874,46 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       return { wrap, syncPreview, setPreviewTab };
     };
 
-    function renderPage() {
-      bodyBox.replaceChildren();
+    const syncCachedPreviewNames = () => {
+      const pane = tabCache.get('tab1');
+      if (!pane) return;
+      const uName = getRoleDisplayName(true);
+      const aName = getRoleDisplayName(false);
+      pane.querySelectorAll('.grim-rp-uname').forEach(el => {
+        if (el.textContent !== uName) el.textContent = uName;
+      });
+      pane.querySelectorAll('.grim-rp-aname').forEach(el => {
+        if (el.textContent !== aName) el.textContent = aName;
+      });
+    };
+    window.__grimSyncPreviewNames = syncCachedPreviewNames;
+
+    function renderPage(forceRebuild = true) {
       const P = computePalette();
       const { bookPage, bookLine } = getSkin().getBookVars(P);
+      const curSig = `${CFG.skin}:${P.dark ? 'd' : 'l'}`;
+      if (tabCacheSig !== curSig) {
+        tabCacheSig = curSig;
+        invalidateTabCache();
+      }
+      if (forceRebuild) invalidateTabCache(activeTab);
+
+      tabCache.forEach((pane, key) => {
+        if (pane) pane.style.display = (key === activeTab) ? 'flex' : 'none';
+      });
+      const existingPane = tabCache.get(activeTab);
+      if (existingPane && existingPane.isConnected) {
+        if (activeTab === 'tab1') syncCachedPreviewNames();
+        return;
+      }
+
+      const tabPane = h('div', {
+        className: 'grim-tab-pane', 'data-tab': activeTab,
+        style: 'display:flex;flex-direction:column;gap:8px;width:100%;'
+      });
+      // Tạm dùng tabPane để gom DOM của tab hiện tại mà không xóa DOM các tab khác
+      const _origAppend = bodyBox.append;
+      bodyBox.append = (...args) => tabPane.append(...args);
 
       try {
       if (activeTab === 'tab1') {
@@ -15756,7 +16023,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
                     if (t.defHead) CFG.headFont = t.defHead;
                     if (t.defCodeFont) CFG.codeFont = t.defCodeFont;
                     if (CFG.fxEnabled && t.defFx) CFG.fxList = [t.defFx];
-                    saveCfg(); refreshAll(); scanPage(true); renderPage();
+                    saveCfg(); refreshAll(); syncRunButtonAndPlaceholder(getPalette()); invalidateTabCache(['tab1', 'tab3']); renderPage(true);
                   }
                 }
               })
@@ -16012,7 +16279,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
           h('div', { style: 'margin-bottom:6px;' },
             h('select', {
               className: 'grim-select',
-              on: { change: e => { saveLookSnapshot('Đổi theme Y2K'); CFG.y2k.theme = e.target.value; const yt = Y2K_THEMES.find(x => x.id === CFG.y2k.theme); if (yt) { if (yt.defFont) CFG.bodyFont = yt.defFont; if (yt.defHead) CFG.headFont = yt.defHead; if (yt.defCode) CFG.codeFont = yt.defCode; } if (CFG.fxEnabled) CFG.fxList = [getY2kDefFx(CFG.y2k.theme)]; saveCurrentModeColorOverride(); saveCfg(); refreshAll(); scanPage(true); renderPage(); } }
+              on: { change: e => { saveLookSnapshot('Đổi theme Y2K'); CFG.y2k.theme = e.target.value; const yt = Y2K_THEMES.find(x => x.id === CFG.y2k.theme); if (yt) { if (yt.defFont) CFG.bodyFont = yt.defFont; if (yt.defHead) CFG.headFont = yt.defHead; if (yt.defCode) CFG.codeFont = yt.defCode; } if (CFG.fxEnabled) CFG.fxList = [getY2kDefFx(CFG.y2k.theme)]; saveCurrentModeColorOverride(); saveCfg(); refreshAll(); syncRunButtonAndPlaceholder(getPalette()); invalidateTabCache(['tab1', 'tab3']); renderPage(true); } }
             }, ...Y2K_THEMES.map(t => h('option', { value: t.id, selected: CFG.y2k.theme === t.id, textContent: `${t.group} · ${t.name}` })))
           ),
           h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:6px;' },
@@ -16373,7 +16640,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
                 }
                 if (CFG.fxEnabled) CFG.fxList = [getGrimDefFx(CFG.theme)];
                 saveCurrentModeColorOverride();
-                saveCfg(); refreshAll(); scanPage(true); renderPage();
+                saveCfg(); refreshAll(); syncRunButtonAndPlaceholder(getPalette()); invalidateTabCache(['tab1', 'tab3']); renderPage(true);
               }
             }
           }, ...THEMES.map(t => h('option', { value: t.id, selected: CFG.theme === t.id, textContent: t.name }))),
@@ -16386,7 +16653,105 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
 
           skinBodyCards = [h('div', { className: 'grim-pc-2col' }, themeCard, bgCard)];
         }
-        bodyBox.append(activeSkinBar, ...skinBodyCards);
+        const uiAdvCard = h('div', { className: 'grim-card', id: 'grim-sec-ui-adv', style: 'padding:6px 8px !important;' },
+          makeFoldSection('grim-fold-ui-adv', '⚙️ Cài đặt nâng cao: Đếm từ/ký tự & Dấu ấn tên', () => {
+            const pfxList = ['', '✦', '❖', '♡', '★', '🐾', '🌙', '▸'];
+            const pfxInp = h('input', {
+              className: 'grim-input', style: 'margin-top:4px;',
+              placeholder: 'Hoặc tự nhập ký hiệu dấu ấn trước tên (vd: ✧, 🦊, ◈)...',
+              value: CFG.rolePrefix || '',
+              on: {
+                input: e => {
+                  CFG.rolePrefix = String(e.target.value || '').slice(0, 12);
+                  saveCfg(); syncVisibleAuthorLabels(true);
+                  if (typeof window.__grimSyncPreviewNames === 'function') window.__grimSyncPreviewNames();
+                }
+              }
+            });
+            return [
+              h('div', { className: 'grim-sw-list', style: 'margin-bottom:7px;' },
+                makeToggleRow(
+                  'Đếm số từ & ký tự trong phản hồi',
+                  CFG.turnWordCount !== false,
+                  () => {
+                    CFG.turnWordCount = CFG.turnWordCount === false;
+                    saveCfg(); syncTurnWordCounts(true);
+                    if (typeof window.__grimSyncPreviewNames === 'function') window.__grimSyncPreviewNames();
+                    showToast(CFG.turnWordCount ? '✓ Đã bật đếm từ & ký tự mỗi phản hồi.' : 'Đã tắt đếm từ & ký tự mỗi phản hồi.');
+                    return CFG.turnWordCount !== false;
+                  },
+                  'Bật mặc định cho bạn không dùng Studio Lab (tự nhường nếu Studio Lab đang bật)'
+                )
+              ),
+              h('div', { style: 'margin-bottom:7px;' },
+                h('div', { className: 'grim-fdd-lbl' }, 'Kiểu hiển thị đếm từ / ký tự:'),
+                h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:4px;' },
+                  [['en', 'words • chars'], ['vi', 'từ • chữ'], ['short', 'w · c gọn']].map(([fk, flbl]) =>
+                    h('button', {
+                      className: 'grim-btn' + ((CFG.turnWordCountFmt || 'en') === fk ? ' on' : ''), type: 'button',
+                      style: 'padding:4px 4px;font-size:10px;', textContent: flbl,
+                      on: { click: () => { CFG.turnWordCountFmt = fk; saveCfg(); syncTurnWordCounts(true); if (typeof window.__grimSyncPreviewNames === 'function') window.__grimSyncPreviewNames(); renderPage(true); } }
+                    })
+                  )
+                )
+              ),
+              h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:7px;' },
+                h('div', {},
+                  h('div', { className: 'grim-fdd-lbl' }, 'Vị trí bộ đếm:'),
+                  h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:4px;' },
+                    [['header', 'Cạnh tên'], ['footer', 'Chân tin']].map(([pk, plbl]) =>
+                      h('button', {
+                        className: 'grim-btn' + ((CFG.turnWordCountPos || 'header') === pk ? ' on' : ''), type: 'button',
+                        style: 'padding:4px 4px;font-size:10px;', textContent: plbl,
+                        on: { click: () => { CFG.turnWordCountPos = pk; saveCfg(); syncTurnWordCounts(true); renderPage(true); } }
+                      })
+                    )
+                  )
+                ),
+                h('div', {},
+                  h('div', { className: 'grim-fdd-lbl' }, 'Dấu phân cách:'),
+                  h('div', { style: 'display:grid;grid-template-columns:repeat(5,1fr);gap:3px;' },
+                    ['•', '·', '✦', '|', '—'].map(sp =>
+                      h('button', {
+                        className: 'grim-btn' + ((CFG.turnMetaSep || '•') === sp ? ' on' : ''), type: 'button',
+                        style: 'padding:4px 2px;font-size:10.5px;', textContent: sp,
+                        on: { click: () => { CFG.turnMetaSep = sp; saveCfg(); syncTurnWordCounts(true); if (typeof window.__grimSyncPreviewNames === 'function') window.__grimSyncPreviewNames(); renderPage(true); } }
+                      })
+                    )
+                  )
+                )
+              ),
+              h('div', { style: `padding-top:6px;border-top:1px dashed ${bookLine};margin-bottom:7px;` },
+                h('div', { className: 'grim-fdd-lbl' }, 'Ký hiệu dấu ấn trước tên User / AI:'),
+                h('div', { style: 'display:grid;grid-template-columns:repeat(4,1fr);gap:4px;' },
+                  pfxList.map(pf =>
+                    h('button', {
+                      className: 'grim-btn' + ((CFG.rolePrefix || '') === pf ? ' on' : ''), type: 'button',
+                      style: 'padding:4px 4px;font-size:10.5px;', textContent: pf || 'Không',
+                      on: { click: () => { CFG.rolePrefix = pf; saveCfg(); syncVisibleAuthorLabels(true); if (typeof window.__grimSyncPreviewNames === 'function') window.__grimSyncPreviewNames(); renderPage(true); } }
+                    })
+                  )
+                ),
+                pfxInp
+              ),
+              h('button', {
+                className: 'grim-btn on', type: 'button', style: 'width:100%;font-size:10.5px;',
+                textContent: '🎨 Chỉnh màu chữ & kiểu dấu ấn Tên / Đếm từ (Chữ & Thoại) →',
+                on: {
+                  click: () => {
+                    window.__grimNextPartTab = 'role';
+                    switchTab('tab3');
+                    setTimeout(() => {
+                      const el = document.getElementById('grim-sec-colors');
+                      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('grim-pulse-hl'); setTimeout(() => el.classList.remove('grim-pulse-hl'), 1200); }
+                    }, 80);
+                  }
+                }
+              })
+            ];
+          }, false)
+        );
+        bodyBox.append(activeSkinBar, ...skinBodyCards, uiAdvCard);
       }
 
       if (activeTab === 'tabTheme') {
@@ -16406,7 +16771,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
               h('button', {
                 className: 'grim-btn' + (CFG.skin === skId ? ' on' : ''), type: 'button',
                 style: 'padding:7px 4px;font-size:11px;', textContent: meta.label, title: meta.title,
-                on: { click: () => { if (CFG.skin !== skId) { switchSkin(skId); renderPage(); showToast('✓ Đã chuyển sang ' + meta.label); } } }
+                on: { click: () => { if (CFG.skin !== skId) { switchSkin(skId); invalidateTabCache(); renderPage(true); showToast('✓ Đã chuyển sang ' + meta.label); } } }
               })
             )
           ),
@@ -16429,65 +16794,146 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
           )
         );
 
+        const isFabPos = (CFG.launchPos || 'topbar') === 'fab';
         const layoutCard = h('div', { className: 'grim-card', id: 'grim-sec-layout' },
           h('div', { className: 'grim-card-title' },
             h('span', {}, `📱 BỐ CỤC PC / MOBILE (Đang dùng: ${getEffectiveLayout().toUpperCase()})`),
-            h('button', { className: 'grim-btn', style: 'padding:2px 7px;font-size:10px;', type: 'button', textContent: '↺ Reset nút nổi', on: { click: resetFloatingPositions } })
+            isFabPos
+              ? h('button', { className: 'grim-btn', style: 'padding:2px 7px;font-size:10px;', type: 'button', textContent: '↺ Reset nút nổi', on: { click: resetFloatingPositions } })
+              : null
           ),
           mkSegRow('Vị trí nút mở bảng điều khiển:', CFG.launchPos || 'topbar', [['topbar', 'Thanh trên'], ['sidebar', 'Thanh bên'], ['fab', 'Tự do']], v => { setLaunchPos(v); }),
           mkSegRow('Chế độ giao diện:', CFG.uiMode, [['auto', 'Tự động'], ['pc', '🖥️ PC'], ['mobile', '📱 Mobile']], v => { CFG.uiMode = v; }),
           mkSegRow('Cỡ nút thao tác:', CFG.ctrlSize, [['standard', 'Tiêu chuẩn'], ['large', 'Lớn (dễ chạm)']], v => { CFG.ctrlSize = v; }),
-          h('div', { className: 'grim-sw-list' },
-            makeToggleRow('Thanh tiến độ đọc 2px', !!CFG.readingProgress, () => { CFG.readingProgress = !CFG.readingProgress; saveCfg(); syncResponsiveState(); renderPage(); }, 'Hiện dải mảnh trên đỉnh màn hình theo vị trí cuộn'),
-            makeToggleRow('Đếm từ & phút đọc', !!CFG.readingStats, () => { CFG.readingStats = !CFG.readingStats; saveCfg(); updateReadingStatsUI(); renderPage(); }, 'Hiển thị thống kê nhỏ ở chân bảng Hub')
-          ),
-          makeFoldSection('grim-fold-layout-adv', '⚙ Tùy chỉnh nâng cao (Thanh trên · Mật độ · Nút nổi)', [
-            mkSegRow('Tên phiên trên thanh trên nổi:', CFG.compactTopbarTitle || 'auto', [['auto', 'Tự động (PC hiện)'], ['show', 'Luôn hiện'], ['hide', 'Ẩn gọn']], v => { CFG.compactTopbarTitle = v; syncCompactTopbarTokenPill(); syncTopbarMetrics(); }),
-            mkSegRow('Mật độ điều khiển:', CFG.density, [['minimal', 'Tối giản'], ['standard', 'Tiêu chuẩn'], ['full', 'Đầy đủ']], v => { CFG.density = v; }),
+          isFabPos ? h('div', { style: `margin-top:6px;padding-top:6px;border-top:1px dashed ${bookLine};` },
             makeStepperRow('🫧 Độ đục nút Sổ tay nổi:', () => Math.round((typeof CFG.fabOpacity === 'number' ? CFG.fabOpacity : 0.9) * 100), v => { CFG.fabOpacity = clamp(v / 100, 0.2, 1); saveCfg(); refreshAll(); }, 20, 100, 5, v => v + '%'),
             h('button', { className: 'grim-btn', type: 'button', style: 'width:100%;font-size:10.5px;', textContent: `Nút nổi tự do: Neo cạnh ${CFG.fabSide === 'right' ? 'Phải' : 'Trái'}`, on: { click: () => { CFG.fabSide = CFG.fabSide === 'right' ? 'left' : 'right'; resetFloatingPositions(); renderPage(); } } })
-          ], false)
+          ) : null
         );
 
-        // === v1.4.3: TÙY CHỈNH Ô NHẬP (PLACEHOLDER · MẪU NỘI DUNG) & TÊN NÚT RUN (CÓ CHỮ GỐC GOOGLE AI STUDIO) ===
+        // === v1.5.6: THU GỌN PLACEHOLDER & TÊN NÚT RUN THÀNH Ô CHỌN THẢ XUỐNG (.grim-fdd) ===
+        const makeCompactDropdown = (curVal, opts, onPick) => {
+          const curOpt = opts.find(o => o.val === curVal) || opts[0];
+          const wrap = h('div', { className: 'grim-fdd', style: 'margin-bottom:5px;' });
+          const chev = h('span', { className: 'grim-fdd-chev' }, '⌄');
+          const nameEl = h('span', { className: 'grim-fdd-name', style: 'font-size:11.5px;' }, curOpt.lbl);
+          const metaEl = h('span', {}, curOpt.sub || '');
+          const listEl = h('div', { className: 'grim-fdd-list' });
+          const fill = () => {
+            listEl.replaceChildren(...opts.map(o => {
+              const isSel = o.val === curVal;
+              return h('button', {
+                className: 'grim-fdd-opt' + (isSel ? ' is-on' : ''), type: 'button',
+                on: {
+                  click: () => {
+                    wrap.classList.remove('is-open');
+                    chev.textContent = '⌄';
+                    onPick(o.val);
+                  }
+                }
+              },
+                h('span', { style: 'font-size:11.5px;' }, (isSel ? '✓ ' : '') + o.lbl),
+                o.sub ? h('small', {}, o.sub) : null
+              );
+            }));
+          };
+          const trig = h('button', {
+            className: 'grim-fdd-trig', type: 'button',
+            on: {
+              click: () => {
+                const willOpen = !wrap.classList.contains('is-open');
+                bodyBox.querySelectorAll('.grim-fdd.is-open').forEach(x => {
+                  x.classList.remove('is-open');
+                  const c = x.querySelector('.grim-fdd-chev');
+                  if (c) c.textContent = '⌄';
+                });
+                if (willOpen) { fill(); wrap.classList.add('is-open'); chev.textContent = '⌃'; }
+              }
+            }
+          }, nameEl, h('span', { className: 'grim-fdd-meta' }, metaEl, chev));
+          wrap.append(trig, listEl);
+          return wrap;
+        };
+
         const phKey = getPlaceholderKey();
         const defPh = (getSkin().getPromptPlaceholder ? getSkin().getPromptPlaceholder(P) : 'Viết tiếp trang truyện của bạn tại đây... ✦');
         const rawCustomPh = (CFG.customPlaceholders && CFG.customPlaceholders[phKey]) || '';
         const isPhSkin = rawCustomPh === SKIN_PH_SENTINEL;
         const isPhNative = !rawCustomPh || rawCustomPh === NATIVE_SENTINEL;
+        const isPhCustom = (!isPhNative && !isPhSkin) || !!modalUiState.phCustomMode;
+        const phMode = isPhCustom ? 'custom' : (isPhSkin ? 'skin' : 'native');
+
         const phInp = h('input', {
-          className: 'grim-input',
-          placeholder: isPhNative ? NATIVE_GOOGLE_PH : defPh,
+          className: 'grim-input', id: 'grim-ph-custom-inp', style: 'margin-bottom:3px;',
+          placeholder: defPh,
           value: (isPhNative || isPhSkin) ? '' : rawCustomPh,
           on: {
             input: e => {
               CFG.customPlaceholders[phKey] = e.target.value;
+              modalUiState.phCustomMode = true;
               saveCfg();
               syncRunButtonAndPlaceholder(getPalette());
             }
           }
         });
+        const phDropdown = makeCompactDropdown(phMode, [
+          { val: 'native', lbl: '🌐 Mặc định Google AI', sub: 'Gốc' },
+          { val: 'skin', lbl: '🎨 Gợi ý theo Skin', sub: CFG.skin },
+          { val: 'custom', lbl: '✏️ Tự nhập chữ riêng...', sub: (!isPhNative && !isPhSkin) ? 'Đang dùng' : '' }
+        ], v => {
+          if (v === 'native') {
+            modalUiState.phCustomMode = false;
+            delete CFG.customPlaceholders[phKey];
+            saveCfg(); syncRunButtonAndPlaceholder(getPalette()); renderPage();
+          } else if (v === 'skin') {
+            modalUiState.phCustomMode = false;
+            CFG.customPlaceholders[phKey] = SKIN_PH_SENTINEL;
+            saveCfg(); syncRunButtonAndPlaceholder(getPalette()); renderPage();
+          } else {
+            modalUiState.phCustomMode = true;
+            if (isPhNative || isPhSkin) delete CFG.customPlaceholders[phKey];
+            renderPage();
+            setTimeout(() => { const el = bodyBox.querySelector('#grim-ph-custom-inp'); if (el) el.focus(); }, 20);
+          }
+        });
 
         const defRun = getSkin().runText ? getSkin().runText(P) : '✦ Gửi';
-        const isRunNative = CFG.customRunLabel === NATIVE_SENTINEL;
-        const runPresets = [
-          ['', `Theo Skin (${defRun})`],
-          [NATIVE_SENTINEL, 'Gốc Google (Run)'],
-          ['Gửi', 'Gửi'],
-          ['Tiếp tục', 'Tiếp tục'],
-          ['Viết tiếp', 'Viết tiếp'],
-          ['Generate', 'Generate']
-        ];
+        const curRunRaw = CFG.customRunLabel || '';
+        const knownRunVals = ['', NATIVE_SENTINEL, 'Gửi', 'Tiếp tục', 'Viết tiếp', 'Generate'];
+        const isRunCustom = (curRunRaw !== '' && !knownRunVals.includes(curRunRaw)) || !!modalUiState.runCustomMode;
+        const runMode = isRunCustom ? '__CUSTOM__' : curRunRaw;
+
         const runInp = h('input', {
-          className: 'grim-input',
-          placeholder: isRunNative ? 'Đang dùng chữ gốc Google AI Studio (Run)' : `Tên tự nhập (mặc định: ${defRun})`,
-          value: isRunNative ? '' : (CFG.customRunLabel || ''),
+          className: 'grim-input', id: 'grim-run-custom-inp', style: 'margin-bottom:2px;',
+          placeholder: `Nhập tên nút Run riêng (mặc định: ${defRun})`,
+          value: (curRunRaw === NATIVE_SENTINEL) ? '' : curRunRaw,
           on: {
             input: e => {
               CFG.customRunLabel = e.target.value;
+              modalUiState.runCustomMode = true;
               saveCfg();
               syncRunButtonAndPlaceholder(getPalette());
             }
+          }
+        });
+        const runDropdown = makeCompactDropdown(runMode, [
+          { val: '', lbl: '🎨 Theo Skin', sub: defRun },
+          { val: NATIVE_SENTINEL, lbl: '🌐 Gốc Google (Run)', sub: 'Run' },
+          { val: 'Gửi', lbl: 'Gửi', sub: 'Ngắn gọn' },
+          { val: 'Tiếp tục', lbl: 'Tiếp tục', sub: 'Đọc truyện' },
+          { val: 'Viết tiếp', lbl: 'Viết tiếp', sub: 'Đọc truyện' },
+          { val: 'Generate', lbl: 'Generate', sub: 'English' },
+          { val: '__CUSTOM__', lbl: '✏️ Tự nhập chữ riêng...', sub: isRunCustom && curRunRaw ? curRunRaw : '' }
+        ], v => {
+          if (v === '__CUSTOM__') {
+            modalUiState.runCustomMode = true;
+            if (CFG.customRunLabel === NATIVE_SENTINEL) CFG.customRunLabel = '';
+            renderPage();
+            setTimeout(() => { const el = bodyBox.querySelector('#grim-run-custom-inp'); if (el) el.focus(); }, 20);
+          } else {
+            modalUiState.runCustomMode = false;
+            CFG.customRunLabel = v;
+            saveCfg(); syncRunButtonAndPlaceholder(getPalette()); renderPage();
           }
         });
 
@@ -16510,7 +16956,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
                 className: 'grim-btn on', type: 'button', style: 'padding:3px 8px;font-size:10px;flex:none;', textContent: 'Chèn',
                 on: {
                   click: () => {
-                    backdrop.classList.remove('open');
+                    closeSettingsModal();
                     if (insertAtCursor(tp.text)) {
                       const ta = findActiveInput();
                       if (ta && CFG.compactPrompt) autosizeCompactTextarea(ta);
@@ -16529,33 +16975,33 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
         renderTemplates();
 
         const promptCustomCard = h('div', { className: 'grim-card', id: 'grim-sec-prompt-custom', style: 'padding:6px 8px !important;' },
-          makeFoldSection('grim-fold-prompt-custom', '⌨️ Nâng cao: Placeholder, Mẫu câu & Tên nút Run', [
-          h('div', { style: 'margin-bottom:4px;' },
-            h('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px;' },
-              h('span', { style: 'font-size:10.5px;font-weight:800;' }, `Placeholder gợi ý (lưu riêng cho ${phKey}):`),
+          makeFoldSection('grim-fold-prompt-custom', '⌨️ Nâng cao: Placeholder, Tên nút Run & Mẫu câu', () => [
+          h('div', { style: 'margin-bottom:8px;' },
+            h('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;' },
+              h('span', { style: 'font-size:10.5px;font-weight:800;' }, `Placeholder ô nhập (${phKey}):`),
               h('button', {
                 className: 'grim-btn', type: 'button', style: 'padding:2px 7px;font-size:9.5px;', textContent: '↺ Mặc định',
-                on: { click: () => { delete CFG.customPlaceholders[phKey]; phInp.value = ''; saveCfg(); syncRunButtonAndPlaceholder(getPalette()); renderPage(); showToast('✓ Đã trả Placeholder về mặc định Google AI.'); } }
+                on: { click: () => { modalUiState.phCustomMode = false; delete CFG.customPlaceholders[phKey]; saveCfg(); syncRunButtonAndPlaceholder(getPalette()); renderPage(); showToast('✓ Đã trả Placeholder về mặc định Google AI.'); } }
               })
             ),
-            h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:6px;' },
-              h('button', {
-                className: 'grim-btn' + (isPhNative ? ' on' : ''), type: 'button', style: 'padding:4px 7px;font-size:10px;',
-                textContent: '🌐 Mặc định Google AI',
-                on: { click: () => { delete CFG.customPlaceholders[phKey]; saveCfg(); syncRunButtonAndPlaceholder(getPalette()); renderPage(); } }
-              }),
-              h('button', {
-                className: 'grim-btn' + (isPhSkin ? ' on' : ''), type: 'button', style: 'padding:4px 7px;font-size:10px;',
-                textContent: '🎨 Gợi ý theo Skin',
-                on: { click: () => { CFG.customPlaceholders[phKey] = SKIN_PH_SENTINEL; saveCfg(); syncRunButtonAndPlaceholder(getPalette()); renderPage(); } }
-              })
-            ),
-            phInp,
-            h('div', { style: 'font-size:9.5px;opacity:0.72;margin-top:3px;' }, 'Chỉ hiện khi ô nhập trống — tuyệt đối không ghi đè nội dung bạn đang soạn.')
+            phDropdown,
+            isPhCustom ? phInp : null,
+            h('div', { style: 'font-size:9.5px;opacity:0.72;margin-top:2px;' }, 'Chỉ hiện khi ô nhập trống — tuyệt đối không ghi đè nội dung bạn đang soạn.')
           ),
-          h('div', { style: `margin-bottom:9px;padding-top:7px;border-top:1px dashed ${bookLine};` },
+          h('div', { style: `margin-bottom:8px;padding-top:7px;border-top:1px dashed ${bookLine};` },
+            h('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;' },
+              h('span', { style: 'font-size:10.5px;font-weight:800;' }, 'Đổi tên nút Run (không đụng trạng thái Stop):'),
+              h('button', {
+                className: 'grim-btn', type: 'button', style: 'padding:2px 7px;font-size:9.5px;', textContent: '↺ Mặc định',
+                on: { click: () => { modalUiState.runCustomMode = false; CFG.customRunLabel = ''; saveCfg(); syncRunButtonAndPlaceholder(getPalette()); renderPage(); showToast('✓ Đã trả tên nút Run về mặc định theo Skin.'); } }
+              })
+            ),
+            runDropdown,
+            isRunCustom ? runInp : null
+          ),
+          h('div', { style: `padding-top:7px;border-top:1px dashed ${bookLine};` },
             h('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px;' },
-              h('span', { style: 'font-size:10.5px;font-weight:800;' }, 'Mẫu nội dung chèn nhanh (Templates):'),
+              h('span', { style: 'font-size:10.5px;font-weight:800;' }, 'Mẫu câu chèn nhanh (Templates):'),
               h('button', {
                 className: 'grim-btn on', type: 'button', style: 'padding:2px 8px;font-size:10px;', textContent: '+ Thêm mẫu',
                 on: {
@@ -16573,23 +17019,6 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
               })
             ),
             tplListBox
-          ),
-          h('div', { style: `padding-top:7px;border-top:1px dashed ${bookLine};` },
-            h('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px;' },
-              h('span', { style: 'font-size:10.5px;font-weight:800;' }, 'Đổi tên nút Run (không đụng trạng thái Stop):'),
-              h('button', {
-                className: 'grim-btn', type: 'button', style: 'padding:2px 7px;font-size:9.5px;', textContent: '↺ Mặc định',
-                on: { click: () => { CFG.customRunLabel = ''; runInp.value = ''; saveCfg(); syncRunButtonAndPlaceholder(getPalette()); renderPage(); showToast('✓ Đã trả tên nút Run về mặc định theo Skin.'); } }
-              })
-            ),
-            h('div', { style: 'display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;' },
-              ...runPresets.map(([val, lbl]) => h('button', {
-                className: 'grim-btn' + ((CFG.customRunLabel || '') === val ? ' on' : ''), type: 'button',
-                style: 'padding:4px 8px;font-size:10px;flex:1 1 auto;', textContent: lbl,
-                on: { click: () => { CFG.customRunLabel = val; runInp.value = val; saveCfg(); syncRunButtonAndPlaceholder(getPalette()); renderPage(); } }
-              }))
-            ),
-            runInp
           )
           ], false)
         );
@@ -16606,7 +17035,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
         const inpA = h('input', { className: 'grim-input', placeholder: NAMES_DEF.a, value: curN.rawA, on: { input: e => setSessionName('a', e.target.value) } });
         const chkDefName = h('input', {
           type: 'checkbox', checked: isDefName,
-          on: { change: e => { if (e.target.checked) { const n = getCurrentNames(); NAMES_DEF = { u: n.u, a: n.a }; Store.set('picoY2K_names_def', NAMES_DEF); refreshAll(); updateVNPromptCast(); } } }
+          on: { change: e => { if (e.target.checked) { const n = getCurrentNames(); NAMES_DEF = { u: n.u, a: n.a }; Store.set('picoY2K_names_def', NAMES_DEF); updateVNPromptCast(); syncAllNativeRoleNames(); syncCachedPreviewNames(); } } }
         });
 
         const makeAvCell = (role, label) => {
@@ -16712,7 +17141,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
                     AV_MAP[id] = { u: pf.avU || '', a: pf.avA || '' };
                     Store.set('picoY2K_names_map', NAMES_MAP);
                     Store.set('picoY2K_av_map', AV_MAP);
-                    refreshAll(); updateVNPromptCast(); renderPage();
+                    refreshAll(); updateVNPromptCast(); syncAllNativeRoleNames(); syncCachedPreviewNames(); renderPage(true);
                     showToast(`✓ Đã áp dụng hồ sơ: ${pf.title}`);
                   }
                 }
@@ -16763,7 +17192,8 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
 
       if (activeTab === 'tab3') {
         let openFontMenu = '';
-        let activePartTab = 'quote';
+        let activePartTab = window.__grimNextPartTab || 'quote';
+        window.__grimNextPartTab = '';
 
         const makeFontDropdown = (group, label, cfgKey) => {
           const curObj = getFontObj(group, CFG[cfgKey]);
@@ -16832,6 +17262,11 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
         };
 
         const previewBox = h('div', { className: 'grim-preview' },
+          h('div', { style: 'display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:11.5px;margin:0 0 6px 0;opacity:0.92;' },
+            h('span', { className: 'grim-role-txt' }, getFormattedRoleText(false)),
+            h('span', { style: 'opacity:0.65;' }, `${(CFG.turnMetaSep || '•').trim() || '•'} 3:39 PM`),
+            h('span', { className: 'grim-turn-wc', 'data-sep': (CFG.turnMetaSep || '•').trim() || '•' }, formatTurnWordCountText(1550, 6993))
+          ),
           h('h4', { style: `margin:0 0 6px 0;font-family:var(--font-display);color:${P.boldCol};` }, 'Chương I · Dưới Ánh Trăng Bạc'),
           h('p', { style: 'margin:0 0 6px 0;' },
             'Cô gấp sách lại: ',
@@ -16861,10 +17296,10 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
           makeFontDropdown('head', 'Tiêu đề (heading)', 'headFont'),
           makeFontDropdown('code', 'Ô Code & Nút nhỏ (code)', 'codeFont'),
           h('div', { style: 'margin-top:8px;' },
-            makeStepperRow('Cỡ chữ:', () => CFG.fontSize, v => { CFG.fontSize = v; saveCfg(); refreshAll(); }, 11, 22, 0.5, v => v + 'px'),
-            makeStepperRow('Cỡ chữ ô Code:', () => Math.round((typeof CFG.codeFontScale === 'number' ? CFG.codeFontScale : 0.80) * 100), v => { CFG.codeFontScale = clamp(v / 100, 0.65, 1); saveCfg(); refreshAll(); }, 65, 100, 5, v => `${v}% (${Math.round(CFG.fontSize * v / 10) / 10}px)`),
-            makeStepperRow('Giãn dòng:', () => CFG.lineHeight, v => { CFG.lineHeight = v; saveCfg(); refreshAll(); }, 1.3, 2.3, 0.05, v => v.toFixed(2)),
-            makeStepperRow('Khoảng chữ:', () => CFG.letterSpacing || 0, v => { CFG.letterSpacing = v; saveCfg(); refreshAll(); }, -0.5, 2.5, 0.1, v => v.toFixed(1) + 'px')
+            makeStepperRow('Cỡ chữ:', () => CFG.fontSize, v => { CFG.fontSize = v; applyLiveCssVarsOnly(); saveCfg(); }, 11, 22, 0.5, v => v + 'px', { onLive: v => { CFG.fontSize = v; applyLiveCssVarsOnly(); }, onCommit: () => { saveCfg(true); scheduleRefreshAll(120); } }),
+            makeStepperRow('Cỡ chữ ô Code:', () => Math.round((typeof CFG.codeFontScale === 'number' ? CFG.codeFontScale : 0.80) * 100), v => { CFG.codeFontScale = clamp(v / 100, 0.65, 1); applyLiveCssVarsOnly(); saveCfg(); }, 65, 100, 5, v => `${v}% (${Math.round(CFG.fontSize * v / 10) / 10}px)`, { onLive: v => { CFG.codeFontScale = clamp(v / 100, 0.65, 1); applyLiveCssVarsOnly(); }, onCommit: () => { saveCfg(true); scheduleRefreshAll(120); } }),
+            makeStepperRow('Giãn dòng:', () => CFG.lineHeight, v => { CFG.lineHeight = v; applyLiveCssVarsOnly(); saveCfg(); }, 1.3, 2.3, 0.05, v => v.toFixed(2), { onLive: v => { CFG.lineHeight = v; applyLiveCssVarsOnly(); }, onCommit: () => { saveCfg(true); scheduleRefreshAll(120); } }),
+            makeStepperRow('Khoảng chữ:', () => CFG.letterSpacing || 0, v => { CFG.letterSpacing = v; applyLiveCssVarsOnly(); saveCfg(); }, -0.5, 2.5, 0.1, v => v.toFixed(1) + 'px', { onLive: v => { CFG.letterSpacing = v; applyLiveCssVarsOnly(); }, onCommit: () => { saveCfg(true); scheduleRefreshAll(120); } })
           ),
           h('div', { style: 'margin-top:8px;' },
             h('div', { className: 'grim-fdd-lbl' }, 'Kiểu nhấn mạnh chung:'),
@@ -16888,13 +17323,28 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
         const renderPartEditor = () => {
           Object.entries(partTabs).forEach(([k, btn]) => btn.classList.toggle('on', k === activePartTab));
           partBody.replaceChildren();
-          const curP = ps[activePartTab];
+          const curP = ps[activePartTab] || (ps[activePartTab] = Object.assign({}, DEFAULT_CFG.partStyle[activePartTab] || DEFAULT_CFG.partStyle.quote));
           const isQ = activePartTab === 'quote';
-          const fgKey = isQ ? 'customQuote' : (activePartTab === 'bold' ? 'customBold' : 'customEm');
-          const fgVal = isQ ? P.quoteCol : (activePartTab === 'bold' ? P.boldCol : P.emCol);
-          const partLbl = isQ ? 'Lời thoại "..."' : (activePartTab === 'bold' ? 'Chữ đậm **' : 'Chữ nghiêng *');
+          const isRole = activePartTab === 'role';
+          const isMeta = activePartTab === 'meta';
+          const fgKey = isQ ? 'customQuote'
+            : (activePartTab === 'bold' ? 'customBold'
+              : (activePartTab === 'em' ? 'customEm'
+                : (isRole ? 'customRoleColor' : 'customMetaColor')));
+          const fgVal = isQ ? P.quoteCol
+            : (activePartTab === 'bold' ? P.boldCol
+              : (activePartTab === 'em' ? P.emCol
+                : (isRole ? (CFG.customRoleColor || P.boldCol) : (CFG.customMetaColor || P.muted))));
+          const partLbl = isQ ? 'Lời thoại "..."'
+            : (activePartTab === 'bold' ? 'Chữ đậm **'
+              : (activePartTab === 'em' ? 'Chữ nghiêng *'
+                : (isRole ? 'Tên User / AI' : 'Đếm từ & chữ')));
+          const sampleStr = isQ ? '“Cậu vẫn ổn chứ?”'
+            : (activePartTab === 'bold' ? 'Khoảnh khắc định mệnh'
+              : (activePartTab === 'em' ? 'Tiếng thở dài khẽ vang lên.'
+                : (isRole ? getFormattedRoleText(false) : formatTurnWordCountText(1550, 6993))));
           const bgVal = curP.bg || fgVal;
-          const curStyleVal = curP.style || 'inherit';
+          const curStyleVal = curP.style || ((isRole || isMeta) ? 'none' : 'inherit');
           const effStyle = curStyleVal === 'inherit' ? (CFG.emphStyle || 'simple') : curStyleVal;
           const isTwoColor = effStyle !== 'none' && effStyle !== 'simple';
           const cMode = curP.colorMode === 'bg' ? 'bg' : 'both';
@@ -16911,12 +17361,16 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
           );
 
           if (effStyle === 'none') {
-            partBody.append(h('div', { style: 'font-size:10.5px;opacity:0.74;' }, 'Đang để chế độ Không (giữ nguyên màu nội dung, không tô nhấn mạnh).'));
+            partBody.append(h('div', { style: 'font-size:10.5px;opacity:0.74;' },
+              (isRole || isMeta)
+                ? 'Đang để chế độ Không (giữ màu tự nhiên của giao diện). Chọn "Đơn giản" để đổi màu chữ hoặc chọn các kiểu dấu ấn khác ở trên.'
+                : 'Đang để chế độ Không (giữ nguyên màu nội dung, không tô nhấn mạnh).'
+            ));
           } else if (effStyle === 'simple') {
             partBody.append(
               h('button', {
                 className: 'grim-cp-chip', type: 'button',
-                on: { click: () => openSimpleColorPicker(fgKey, fgVal, `Màu chữ · ${partLbl}`, null, { mode: 'part_fg', partKey: activePartTab, effStyle: 'simple', colorMode: 'both', fgHex: fgVal, bgHex: bgVal, bgAlpha: curP.bgAlpha, weight: curP.weight, sampleText: isQ ? '“Cậu vẫn ổn chứ?”' : (activePartTab === 'bold' ? 'Khoảnh khắc định mệnh' : 'Tiếng thở dài khẽ vang lên.') }) }
+                on: { click: () => openSimpleColorPicker(fgKey, fgVal, `Màu chữ · ${partLbl}`, () => { CFG[fgKey] = ''; }, { mode: 'part_fg', partKey: activePartTab, effStyle: 'simple', colorMode: 'both', fgHex: fgVal, bgHex: bgVal, bgAlpha: curP.bgAlpha, weight: curP.weight, sampleText: sampleStr }) }
               },
                 h('span', { className: 'grim-cp-dot', style: `background:${fgVal} !important;` }),
                 h('span', { style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;' }, `Màu chữ (${partLbl})`)
@@ -16943,7 +17397,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
             if (cMode === 'both') {
               colRow.append(h('button', {
                 className: 'grim-cp-chip', type: 'button',
-                on: { click: () => openSimpleColorPicker(fgKey, fgVal, `Màu chữ · ${partLbl}`, null, { mode: 'part_fg', partKey: activePartTab, effStyle, colorMode: cMode, fgHex: fgVal, bgHex: bgVal, bgAlpha: curP.bgAlpha, weight: curP.weight, sampleText: isQ ? '“Cậu vẫn ổn chứ?”' : (activePartTab === 'bold' ? 'Khoảnh khắc định mệnh' : 'Tiếng thở dài khẽ vang lên.') }) }
+                on: { click: () => openSimpleColorPicker(fgKey, fgVal, `Màu chữ · ${partLbl}`, () => { CFG[fgKey] = ''; }, { mode: 'part_fg', partKey: activePartTab, effStyle, colorMode: cMode, fgHex: fgVal, bgHex: bgVal, bgAlpha: curP.bgAlpha, weight: curP.weight, sampleText: sampleStr }) }
               },
                 h('span', { className: 'grim-cp-dot', style: `background:${fgVal} !important;` }),
                 h('span', { style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;' }, 'Màu chữ')
@@ -16951,7 +17405,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
             }
             colRow.append(h('button', {
               className: 'grim-cp-chip', type: 'button',
-              on: { click: () => openSimpleColorPicker(v => { curP.bg = v; }, bgVal, `${bgLabel} · ${partLbl}`, () => { curP.bg = ''; }, { mode: 'part_bg', partKey: activePartTab, effStyle, colorMode: cMode, fgHex: fgVal, bgHex: bgVal, bgAlpha: curP.bgAlpha, weight: curP.weight, sampleText: isQ ? '“Cậu vẫn ổn chứ?”' : (activePartTab === 'bold' ? 'Khoảnh khắc định mệnh' : 'Tiếng thở dài khẽ vang lên.') }) }
+              on: { click: () => openSimpleColorPicker(v => { curP.bg = v; }, bgVal, `${bgLabel} · ${partLbl}`, () => { curP.bg = ''; }, { mode: 'part_bg', partKey: activePartTab, effStyle, colorMode: cMode, fgHex: fgVal, bgHex: bgVal, bgAlpha: curP.bgAlpha, weight: curP.weight, sampleText: sampleStr }) }
             },
               h('span', { className: 'grim-cp-dot', style: `background:${bgVal} !important;` }),
               h('span', { style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;' }, bgLabel)
@@ -16963,14 +17417,15 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
             }
           }
 
-          if (isQ) {
+          if (isQ || isRole || isMeta) {
             const wOpts = [[400, 'Thường'], [500, 'Vừa'], [600, 'Hơi đậm'], [700, 'In đậm']];
+            const wTitle = isQ ? 'In đậm cho lời thoại "...":' : (isRole ? 'Độ đậm cho Tên User / AI:' : 'Độ đậm cho Đếm từ & chữ:');
             partBody.append(
               h('div', {},
-                h('div', { className: 'grim-fdd-lbl' }, 'In đậm cho lời thoại "...":'),
+                h('div', { className: 'grim-fdd-lbl' }, wTitle),
                 h('div', { style: 'display:grid;grid-template-columns:repeat(4,1fr);gap:4px;' },
                   ...wOpts.map(([wv, wlbl]) => h('button', {
-                    className: 'grim-btn' + ((curP.weight || 600) === wv ? ' on' : ''), type: 'button', style: 'padding:4px 4px;font-size:10px;',
+                    className: 'grim-btn' + ((curP.weight || (isMeta ? 500 : 600)) === wv ? ' on' : ''), type: 'button', style: 'padding:4px 4px;font-size:10px;',
                     textContent: wlbl,
                     on: { click: () => { curP.weight = wv; saveCfg(); refreshAll(); renderPartEditor(); } }
                   }))
@@ -16978,11 +17433,41 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
               )
             );
           }
+
+          if (isRole) {
+            partBody.append(
+              h('div', {},
+                h('div', { className: 'grim-fdd-lbl' }, 'Ký hiệu dấu ấn trước tên (tùy chọn):'),
+                h('div', { style: 'display:grid;grid-template-columns:repeat(4,1fr);gap:4px;' },
+                  ['', '✦', '❖', '♡', '★', '🐾', '🌙', '▸'].map(pf => h('button', {
+                    className: 'grim-btn' + ((CFG.rolePrefix || '') === pf ? ' on' : ''), type: 'button', style: 'padding:4px 4px;font-size:10.5px;',
+                    textContent: pf || 'Không',
+                    on: { click: () => { CFG.rolePrefix = pf; saveCfg(); syncVisibleAuthorLabels(true); if (typeof window.__grimSyncPreviewNames === 'function') window.__grimSyncPreviewNames(); renderPartEditor(); } }
+                  }))
+                )
+              )
+            );
+          }
+
+          if (isMeta) {
+            partBody.append(
+              h('div', {},
+                h('div', { className: 'grim-fdd-lbl' }, 'Dấu phân cách (giờ · từ · chữ):'),
+                h('div', { style: 'display:grid;grid-template-columns:repeat(5,1fr);gap:4px;' },
+                  ['•', '·', '✦', '|', '—'].map(sp => h('button', {
+                    className: 'grim-btn' + ((CFG.turnMetaSep || '•') === sp ? ' on' : ''), type: 'button', style: 'padding:4px 2px;font-size:10.5px;',
+                    textContent: sp,
+                    on: { click: () => { CFG.turnMetaSep = sp; saveCfg(); syncTurnWordCounts(true); if (typeof window.__grimSyncPreviewNames === 'function') window.__grimSyncPreviewNames(); renderPartEditor(); } }
+                  }))
+                )
+              )
+            );
+          }
         };
 
-        [['quote', 'Lời thoại "..."'], ['bold', 'Chữ đậm **'], ['em', 'Chữ nghiêng *']].forEach(([pk, plbl]) => {
+        [['quote', 'Lời thoại "..."'], ['bold', 'Chữ đậm **'], ['em', 'Chữ nghiêng *'], ['role', 'Tên User / AI'], ['meta', 'Đếm từ & chữ']].forEach(([pk, plbl]) => {
           partTabs[pk] = h('button', {
-            className: 'grim-btn' + (pk === activePartTab ? ' on' : ''), type: 'button', style: 'padding:4px 5px;font-size:10.5px;',
+            className: 'grim-btn' + (pk === activePartTab ? ' on' : ''), type: 'button', style: 'padding:4px 5px;font-size:10.2px;',
             textContent: plbl,
             on: { click: () => { activePartTab = pk; renderPartEditor(); } }
           });
@@ -16997,8 +17482,8 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
                 className: 'grim-btn', type: 'button', style: 'padding:2px 6px;font-size:9.5px;', textContent: 'Theo chung',
                 on: {
                   click: () => {
-                    for (const pk of ['quote', 'bold', 'em']) {
-                      ps[pk].style = 'inherit';
+                    for (const pk of ['quote', 'bold', 'em', 'role', 'meta']) {
+                      ps[pk].style = (pk === 'role' || pk === 'meta') ? 'none' : 'inherit';
                       ps[pk].colorMode = 'both';
                       ps[pk].bg = '';
                     }
@@ -17012,6 +17497,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
                   click: () => {
                     CFG.emphStyle = 'simple';
                     CFG.customText = ''; CFG.customBold = ''; CFG.customCode = ''; CFG.customQuote = ''; CFG.customEm = ''; CFG.customMdBorder = '';
+                    CFG.customRoleColor = ''; CFG.customMetaColor = ''; CFG.rolePrefix = '';
                     ['text', 'heading', 'inlineCode'].forEach(k => { CFG.compColors[k] = ''; });
                     CFG.partStyle = JSON.parse(JSON.stringify(DEFAULT_CFG.partStyle));
                     saveCfg(); refreshAll(); renderPage();
@@ -17032,7 +17518,10 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
               )
             )
           ),
-          h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:4px;' }, partTabs.quote, partTabs.bold, partTabs.em),
+          h('div', { style: 'display:flex;flex-direction:column;gap:4px;' },
+            h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:4px;' }, partTabs.quote, partTabs.bold, partTabs.em),
+            h('div', { style: 'display:grid;grid-template-columns:repeat(2,1fr);gap:4px;' }, partTabs.role, partTabs.meta)
+          ),
           partBody,
           h('div', { style: `margin-top:8px;padding-top:7px;border-top:1px dashed ${bookLine};` },
             h('div', { className: 'grim-fdd-lbl' }, 'Màu chữ & Markdown khác:'),
@@ -17092,26 +17581,41 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       }
 
       if (activeTab === 'tabAudio') {
-        const soundCard = h('div', { className: 'grim-card' },
+        const curSoundName = SOUND_ITEMS[CFG.soundType] || SOUND_ITEMS.typewriter;
+        const soundCard = h('div', { className: 'grim-card', id: 'grim-sec-audio' },
           h('div', { className: 'grim-card-title' }, '🔔 ÂM BÁO 3 GIAI ĐOẠN'),
-          makeToggleRow('Bật âm báo bấm phím & hoàn tất', !!CFG.soundOn, () => { CFG.soundOn = !CFG.soundOn; if (CFG.soundOn) playSound('ui'); saveCfg(); renderPage(); }, '', '', true),
-          h('div', { style: 'display:grid;grid-template-columns:repeat(2,1fr);gap:5px;margin-bottom:8px;' },
-            Object.entries(SOUND_ITEMS).map(([k, lbl], idx, arr) =>
-              h('button', {
-                className: 'grim-btn' + (CFG.soundType === k ? ' on' : ''),
-                style: 'font-size:10.5px;' + (arr.length % 2 === 1 && idx === arr.length - 1 ? 'grid-column:1/-1;' : ''),
-                'data-grim-nosnd': '1', textContent: lbl,
-                on: { click: () => { CFG.soundType = k; CFG.soundOn = true; playSound('ui'); setTimeout(() => playSound('finish'), 170); saveCfg(); renderPage(); } }
-              })
-            )
+          makeToggleRow(
+            'Bật âm báo bấm phím & hoàn tất', !!CFG.soundOn,
+            () => { CFG.soundOn = !CFG.soundOn; if (CFG.soundOn) playSound('ui', true); saveCfg(); renderPage(); },
+            !CFG.soundOn ? `Đang tắt · Chuông đã lưu: ${curSoundName} (${Math.round((typeof CFG.soundVol === 'number' ? CFG.soundVol : 0.85) * 100)}%)` : '',
+            '', true
           ),
-          makeStepperRow('🔊 Âm lượng chuông:', () => Math.round((typeof CFG.soundVol === 'number' ? CFG.soundVol : 0.85) * 100), v => { CFG.soundVol = v / 100; saveCfg(); }, 0, 100, 5, v => v + '%'),
-          h('div', { style: 'display:grid;grid-template-columns:repeat(4,1fr);gap:5px;' },
-            h('button', { className: 'grim-btn', type: 'button', 'data-grim-nosnd': '1', textContent: '▶ Phím', on: { click: () => { CFG.soundOn = true; playSound('ui'); } } }),
-            h('button', { className: 'grim-btn', type: 'button', 'data-grim-nosnd': '1', textContent: '▶ Gửi', on: { click: () => { CFG.soundOn = true; playSound('send'); } } }),
-            h('button', { className: 'grim-btn', type: 'button', 'data-grim-nosnd': '1', textContent: '▶ Nghĩ', on: { click: () => { CFG.soundOn = true; playSound('think'); } } }),
-            h('button', { className: 'grim-btn', type: 'button', 'data-grim-nosnd': '1', textContent: '▶ Xong', on: { click: () => { CFG.soundOn = true; playSound('finish'); } } })
-          )
+          CFG.soundOn ? h('div', { style: 'margin-top:4px;' },
+            h('div', { className: 'grim-sw-list', style: 'margin-bottom:7px;' },
+              makeToggleRow(
+                'Chỉ báo khi AI viết xong', !!CFG.soundFinishOnly,
+                () => { CFG.soundFinishOnly = !CFG.soundFinishOnly; saveCfg(); return CFG.soundFinishOnly; },
+                'Tắt tiếng bấm phím, gửi tin và đang nghĩ — chỉ reo chuông khi AI xong'
+              )
+            ),
+            h('div', { style: 'display:grid;grid-template-columns:repeat(2,1fr);gap:5px;margin-bottom:8px;' },
+              Object.entries(SOUND_ITEMS).map(([k, lbl], idx, arr) =>
+                h('button', {
+                  className: 'grim-btn' + (CFG.soundType === k ? ' on' : ''),
+                  style: 'font-size:10.5px;' + (arr.length % 2 === 1 && idx === arr.length - 1 ? 'grid-column:1/-1;' : ''),
+                  'data-grim-nosnd': '1', textContent: lbl,
+                  on: { click: () => { CFG.soundType = k; CFG.soundOn = true; playSound('ui', true); setTimeout(() => playSound('finish', true), 170); saveCfg(); renderPage(); } }
+                })
+              )
+            ),
+            makeStepperRow('🔊 Âm lượng chuông:', () => Math.round((typeof CFG.soundVol === 'number' ? CFG.soundVol : 0.85) * 100), v => { CFG.soundVol = v / 100; saveCfg(); }, 0, 100, 5, v => v + '%'),
+            h('div', { style: 'display:grid;grid-template-columns:repeat(4,1fr);gap:5px;' },
+              h('button', { className: 'grim-btn', type: 'button', 'data-grim-nosnd': '1', textContent: '▶ Phím', on: { click: () => { playSound('ui', true); } } }),
+              h('button', { className: 'grim-btn', type: 'button', 'data-grim-nosnd': '1', textContent: '▶ Gửi', on: { click: () => { playSound('send', true); } } }),
+              h('button', { className: 'grim-btn', type: 'button', 'data-grim-nosnd': '1', textContent: '▶ Nghĩ', on: { click: () => { playSound('think', true); } } }),
+              h('button', { className: 'grim-btn', type: 'button', 'data-grim-nosnd': '1', textContent: '▶ Xong', on: { click: () => { playSound('finish', true); } } })
+            )
+          ) : null
         );
 
         const voices = getSortedTtsVoices();
@@ -17123,9 +17627,9 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
           ...voices.slice(0, 40).map(v => h('option', { value: v.name, selected: CFG.ttsVoice === v.name, textContent: `${v.name} (${v.lang})` }))
         );
 
-        const ttsCard = h('div', { className: 'grim-card' },
+        const ttsCard = h('div', { className: 'grim-card', id: 'grim-sec-tts' },
           h('div', { className: 'grim-card-title' }, '🗣️ ĐỌC GIỌNG NÓI (TTS · 0 TOKEN)'),
-          makeToggleRow('Hiện nút đọc trong menu ⋮', !!CFG.ttsEnabled, () => { CFG.ttsEnabled = !CFG.ttsEnabled; saveCfg(); scanPage(true); renderPage(); }),
+          makeToggleRow('Hiện nút đọc trong menu ⋮', !!CFG.ttsEnabled, () => { CFG.ttsEnabled = !CFG.ttsEnabled; saveCfg(); return CFG.ttsEnabled; }),
           TTS_API ? h('div', {},
             voiceSel,
             makeStepperRow('🔊 Âm lượng đọc:', () => Math.round((typeof CFG.ttsVol === 'number' ? CFG.ttsVol : 1) * 100), v => { CFG.ttsVol = v / 100; saveCfg(); }, 0, 100, 5, v => v + '%'),
@@ -17135,7 +17639,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
               h('button', { className: 'grim-btn on', type: 'button', textContent: '▶ Đọc thử', on: { click: () => speakTextChunks('Xin chào, đây là giọng đọc truyện của Cat Painting.', null) } }),
               h('button', { className: 'grim-btn', type: 'button', textContent: '⏹ Dừng đọc', on: { click: () => stopTts() } })
             ),
-            h('div', { style: 'font-size:10px;opacity:0.75;margin-top:6px;' }, 'Chạm vào khung phản hồi → bấm nút “Đọc” ở góc dưới để nghe đọc trực tiếp.')
+            h('div', { style: 'font-size:10px;opacity:0.75;margin-top:6px;' }, 'Mở menu ⋮ trên góc phải khung phản hồi → bấm “Đọc giọng nói” để nghe đọc trực tiếp.')
           ) : h('div', { style: 'font-size:11px;opacity:0.78;' }, 'Trình duyệt này chưa hỗ trợ Web Speech TTS.')
         );
 
@@ -17146,27 +17650,53 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
         const subLblStyle = 'font-size:10px;font-weight:800;opacity:0.82;margin:0 0 5px 0;letter-spacing:0.2px;';
         const secDivStyle = 'margin-top:8px;padding-top:8px;border-top:1px dashed currentColor;';
 
-        // 1. TÍNH NĂNG ĐỌC TRUYỆN & HIỂN THỊ (dạng công tắc gạt gọn mắt theo phong cách Skin)
+        // 1. TÍNH NĂNG ĐỌC TRUYỆN & HIỂN THỊ
         const readCard = h('div', { className: 'grim-card', id: 'grim-sec-read' },
           h('div', { className: 'grim-card-title' }, '📖 ĐỌC TRUYỆN & TIỆN ÍCH'),
           h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;' },
-            h('button', { className: 'grim-btn on', type: 'button', textContent: '📚 Xuất Truyện', on: { click: () => { backdrop.classList.remove('open'); openExportBookModal(); } } }),
-            h('button', { className: 'grim-btn', type: 'button', textContent: '🔎 Tìm trong truyện', on: { click: () => { backdrop.classList.remove('open'); openChatSearchBar(); } } })
+            h('button', { className: 'grim-btn on', type: 'button', textContent: '📚 Xuất Truyện', on: { click: () => { closeSettingsModal(); openExportBookModal(); } } }),
+            h('button', { className: 'grim-btn', type: 'button', textContent: '🔎 Tìm trong truyện', on: { click: () => { closeSettingsModal(); openChatSearchBar(); } } })
           ),
           h('div', { className: 'grim-sw-list' },
-            makeToggleRow('Chế độ Đọc Truyện (Zen)', !!CFG.zenMode, () => { toggleZenMode(); renderPage(); }, 'Ẩn thanh công cụ để tập trung đọc toàn màn hình'),
+            makeToggleRow('Chế độ Đọc Truyện (Zen)', !!CFG.zenMode, () => { toggleZenMode(); return !!CFG.zenMode; }, 'Ẩn thanh công cụ để tập trung đọc toàn màn hình'),
             makeToggleRow('Tô màu ngay khi AI đang viết', CFG.liveStreamHighlight !== false, () => {
               CFG.liveStreamHighlight = CFG.liveStreamHighlight === false;
-              saveCfg(); renderPage();
+              saveCfg();
               showToast(CFG.liveStreamHighlight ? '🎨 Đã bật tô màu cuốn chiếu ngay khi AI đang viết!' : 'Đã tắt tô ngay — lời thoại sẽ tô sau khi AI viết xong.');
+              return CFG.liveStreamHighlight !== false;
             }, 'Tự tô thoại “...” & chữ nghiêng cuốn chiếu theo từng đoạn'),
-            makeToggleRow('Thu gọn ô nhập (1 dòng)', !!CFG.compactPrompt, () => { toggleCompactPrompt(); renderPage(); }),
-            makeToggleRow('Thu gọn thanh trên (dạng nổi)', !!CFG.compactTopbar, () => { toggleCompactTopbar(); renderPage(); }),
-            makeToggleRow('Bộ đếm phản hồi', !!CFG.showTurnNo, () => { CFG.showTurnNo = !CFG.showTurnNo; saveCfg(); refreshAll(); scanPage(true); updateHubTileStates(); renderPage(); }),
-            makeToggleRow('Đổi phản hồi cũ <1/3>', CFG.swipeEnabled !== false, () => { CFG.swipeEnabled = CFG.swipeEnabled === false; saveCfg(); scanPage(true); renderPage(); }),
-            makeToggleRow('Ẩn câu quảng cáo Google AI', CFG.hideDisclaimers !== false, () => { CFG.hideDisclaimers = CFG.hideDisclaimers === false; saveCfg(); syncTopbarAndCleanerAttrs(); renderPage(); }),
-            makeToggleRow('Nút tròn xuống tin cuối', CFG.scrollBottomBtn !== false, () => { CFG.scrollBottomBtn = CFG.scrollBottomBtn === false; saveCfg(); updateScrollBottomBtn(); renderPage(); })
+            makeToggleRow('Thu gọn ô nhập (1 dòng)', !!CFG.compactPrompt, () => { toggleCompactPrompt(); return !!CFG.compactPrompt; }),
+            makeToggleRow('Thu gọn thanh trên (dạng nổi)', !!CFG.compactTopbar, () => { toggleCompactTopbar(); renderPage(true); }),
+            makeToggleRow('Thanh tiến độ đọc 2px', !!CFG.readingProgress, () => { CFG.readingProgress = !CFG.readingProgress; saveCfg(); syncResponsiveState(); return !!CFG.readingProgress; }, 'Hiện dải mảnh trên đỉnh màn hình theo vị trí cuộn'),
+            makeToggleRow('Đếm từ & phút đọc', !!CFG.readingStats, () => { CFG.readingStats = !CFG.readingStats; saveCfg(); updateReadingStatsUI(); return !!CFG.readingStats; }, 'Hiển thị thống kê nhỏ ở chân bảng Hub'),
+            makeToggleRow('Bộ đếm phản hồi', !!CFG.showTurnNo, () => {
+              CFG.showTurnNo = !CFG.showTurnNo;
+              saveCfg(); syncResponsiveState();
+              syncTurnNumberBadges(document.querySelectorAll('ms-chat-turn'), true);
+              updateHubTileStates();
+              return !!CFG.showTurnNo;
+            }),
+            makeToggleRow('Đổi phản hồi cũ <1/3>', CFG.swipeEnabled !== false, () => {
+              CFG.swipeEnabled = CFG.swipeEnabled === false;
+              saveCfg();
+              document.querySelectorAll('ms-chat-turn:not(.pico-user)').forEach(t => safeRun('swipeToggle', () => syncTurnSwipeBadge(t)));
+              return CFG.swipeEnabled !== false;
+            }),
+            makeToggleRow('Ẩn câu quảng cáo Google AI', CFG.hideDisclaimers !== false, () => { CFG.hideDisclaimers = CFG.hideDisclaimers === false; saveCfg(); syncTopbarAndCleanerAttrs(); return CFG.hideDisclaimers !== false; }),
+            makeToggleRow('Nút tròn xuống tin cuối', CFG.scrollBottomBtn !== false, () => { CFG.scrollBottomBtn = CFG.scrollBottomBtn === false; saveCfg(); updateScrollBottomBtn(); return CFG.scrollBottomBtn !== false; })
           ),
+          CFG.compactTopbar ? h('div', { style: secDivStyle },
+            h('div', { style: subLblStyle }, 'Tên phiên trên thanh trên nổi:'),
+            h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:4px;' },
+              [['auto', 'Tự động (PC)'], ['show', 'Luôn hiện'], ['hide', 'Ẩn gọn']].map(([tId, tLbl]) =>
+                h('button', {
+                  className: 'grim-btn' + ((CFG.compactTopbarTitle || 'auto') === tId ? ' on' : ''), type: 'button',
+                  style: 'padding:4px 4px;font-size:10px;', textContent: tLbl,
+                  on: { click: () => { CFG.compactTopbarTitle = tId; saveCfg(); syncCompactTopbarTokenPill(); syncTopbarMetrics(); renderPage(); } }
+                })
+              )
+            )
+          ) : null,
           h('div', { style: secDivStyle },
             h('div', { style: subLblStyle }, 'Thanh trượt nhảy lượt cạnh phải:'),
             h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:4px;' },
@@ -17232,8 +17762,9 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
               h('div', { style: 'display:flex;align-items:center;gap:6px;' }, thStatus, thStopBtn),
               makeToggleRow('Khung Thoughts kiểu giao diện cũ', !!CFG.oldThoughts, () => {
                 CFG.oldThoughts = !CFG.oldThoughts;
-                saveCfg(); syncResponsiveState(); refreshAll(); renderPage();
+                saveCfg(); syncResponsiveState();
                 showToast(CFG.oldThoughts ? '✦ Đã bật khung Thoughts kiểu giao diện cũ!' : 'Đã trả khung Thoughts về mặc định.');
+                return !!CFG.oldThoughts;
               }, 'Hiển thị khung bo tròn 2 tầng kèm nút Expand như AI Studio cũ')
             );
           })()
@@ -17247,7 +17778,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
           ),
           h('div', { style: 'font-size:9.8px;opacity:0.8;line-height:1.38;margin-bottom:6px;' }, '💡 Bấm nút PiP ở góc trái để mở cửa sổ nổi — mặc định tự tắt khi quay lại chat (có thể chọn "Luôn bật PiP" bên dưới). Hành vi thực tế phụ thuộc quyền Hình trong hình của Safari/Chrome.'),
           h('div', { className: 'grim-sw-list', style: 'margin-bottom:6px;' },
-            makeToggleRow('Hiện nút PiP góc trái', CFG.pipDock !== false, () => { CFG.pipDock = CFG.pipDock === false; saveCfg(); syncPipSideDock(); renderPage(); })
+            makeToggleRow('Hiện nút PiP góc trái', CFG.pipDock !== false, () => { CFG.pipDock = CFG.pipDock === false; saveCfg(); syncPipSideDock(); return CFG.pipDock !== false; })
           ),
           h('div', { style: 'display:grid;grid-template-columns:repeat(2,1fr);gap:5px;margin-bottom:5px;' },
             ...[['slim', '▬ Mảnh ngang (2:1)'], ['standard', '▭ Chuẩn ngang (16:9)']].map(([szId, szLbl]) => h('button', {
@@ -17269,108 +17800,141 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
           )
         );
 
-        // 3. HIỆU NĂNG & CHỐNG LAG (gọn mặt tiền + gộp tinh chỉnh sâu vào khung gấp)
+        // 3. HIỆU NĂNG & CHỐNG LAG (gồm nút Xem thử Loading Mở Sách)
         const perfCard = h('div', { className: 'grim-card', id: 'grim-sec-perf' },
           h('div', { className: 'grim-card-title' }, '⚡ HIỆU NĂNG & CHỐNG LAG'),
           h('div', { className: 'grim-sw-list', style: 'margin-bottom:6px;' },
             makeToggleRow('Gọn luồng truyện dài', !!(CFG.antiLag || antiLagSessionAuto), () => {
               const next = !(CFG.antiLag || antiLagSessionAuto);
               CFG.antiLag = next; antiLagSessionAuto = false; antiLagUserDisabled = !next; antiLagExtra = 0; antiLagTempAll = false;
-              saveCfg(); applyAntiLag(); updateHubTileStates(); renderPage();
+              saveCfg(); applyAntiLag(); updateHubTileStates();
+              return next;
             }, 'Thu bớt tin nhắn cũ để cuộn mượt hơn'),
-            makeToggleRow('Chế độ máy yếu', isLowEndMode(), () => { toggleLowEndMode(); renderPage(); }, 'Tắt loading, hiệu ứng hạt & mờ nền (vẫn giữ tô thoại khi đang viết)')
+            makeToggleRow('Chế độ máy yếu', isLowEndMode(), () => { toggleLowEndMode(); if (typeof window.__grimSyncFxLoop === 'function') window.__grimSyncFxLoop(); renderPage(true); }, 'Tắt loading, hiệu ứng hạt & mờ nền (vẫn giữ tô thoại khi đang viết)')
           ),
           makeStepperRow('Giữ mở X tin mới nhất:', () => CFG.antiLagKeep || 8, v => { CFG.antiLagKeep = Math.round(v); antiLagExtra = 0; saveCfg(); applyAntiLag(); }, 4, 30, 2, v => v + ' tin'),
-          makeFoldSection('grim-fold-perf-adv', '🛠️ Tối ưu nâng cao (Tự gọn · Turbo · Pin · Loading)', [
-            h('div', { className: 'grim-sw-list' },
-              makeToggleRow('Tự gọn khi chat > 18 tin', !!CFG.antiLagAuto, () => { CFG.antiLagAuto = !CFG.antiLagAuto; antiLagUserDisabled = false; saveCfg(); applyAntiLag(); renderPage(); }),
-              makeToggleRow('Tự gọn lại khi cuộn về cuối', !!CFG.antiLagAutoFold, () => { CFG.antiLagAutoFold = !CFG.antiLagAutoFold; saveCfg(); renderPage(); }),
-              makeToggleRow('Turbo Render', !!CFG.turboRender, () => { CFG.turboRender = !CFG.turboRender; saveCfg(); applyPerfAttrs(); renderPage(); }),
-              makeToggleRow('Đóng băng System Prompt', !!CFG.freezeSys, () => { CFG.freezeSys = !CFG.freezeSys; sysTempUnlocked = false; saveCfg(); syncSysPromptFreeze(); renderPage(); }),
-              makeToggleRow('Giữ tab chạy nền', !!CFG.bgKeepAlive, () => { CFG.bgKeepAlive = !CFG.bgKeepAlive; if (!CFG.bgKeepAlive) stopBgKeepAlive(0, true); saveCfg(); renderPage(); }),
-              makeToggleRow('Ngủ đông khi đứng yên đọc', !!CFG.idleSleep, () => { CFG.idleSleep = !CFG.idleSleep; saveCfg(); renderPage(); }),
-              makeToggleRow('Loading mở sách khi vào trang', !!CFG.introOn, () => { CFG.introOn = !CFG.introOn; saveCfg(); renderPage(); })
-            )
+          makeFoldSection('grim-fold-perf-adv', '🛠️ Tối ưu nâng cao (Tự gọn · Turbo · Pin · Loading)', () => [
+            h('div', { className: 'grim-sw-list', style: 'margin-bottom:6px;' },
+              makeToggleRow('Tự gọn khi chat > 18 tin', !!CFG.antiLagAuto, () => { CFG.antiLagAuto = !CFG.antiLagAuto; antiLagUserDisabled = false; saveCfg(); applyAntiLag(); return !!CFG.antiLagAuto; }),
+              makeToggleRow('Tự gọn lại khi cuộn về cuối', !!CFG.antiLagAutoFold, () => { CFG.antiLagAutoFold = !CFG.antiLagAutoFold; saveCfg(); return !!CFG.antiLagAutoFold; }),
+              makeToggleRow('Turbo Render', !!CFG.turboRender, () => { CFG.turboRender = !CFG.turboRender; saveCfg(); applyPerfAttrs(); return !!CFG.turboRender; }),
+              makeToggleRow('Đóng băng System Prompt', !!CFG.freezeSys, () => { CFG.freezeSys = !CFG.freezeSys; sysTempUnlocked = false; saveCfg(); syncSysPromptFreeze(); return !!CFG.freezeSys; }),
+              makeToggleRow('Giữ tab chạy nền', !!CFG.bgKeepAlive, () => { CFG.bgKeepAlive = !CFG.bgKeepAlive; if (!CFG.bgKeepAlive) stopBgKeepAlive(0, true); saveCfg(); return !!CFG.bgKeepAlive; }),
+              makeToggleRow('Ngủ đông khi đứng yên đọc', !!CFG.idleSleep, () => { CFG.idleSleep = !CFG.idleSleep; saveCfg(); return !!CFG.idleSleep; }),
+              makeToggleRow('Loading mở sách khi vào trang', !!CFG.introOn, () => { CFG.introOn = !CFG.introOn; saveCfg(); return !!CFG.introOn; })
+            ),
+            h('button', { className: 'grim-btn on', type: 'button', style: 'width:100%;font-size:10.5px;', textContent: '📖 Xem thử Loading Mở Sách', on: { click: () => showLoadingIntro(true) } })
           ], false)
         );
 
-        // 4. HIỆU ỨNG HẠT PIXEL & CẬP NHẬT
+        // 4. HIỆU ỨNG HẠT PIXEL (thu gọn hoàn toàn thành 1 dòng khi tắt)
         const fxModeOpts = [
           ['auto', 'Tự động (OS)'],
           ['reduced', 'Giảm chuyển động'],
           ['full', 'Luôn chạy (ghi đè OS)']
         ];
+        const savedFxNames = (CFG.fxList || []).map(k => FX_ITEMS[k]).filter(Boolean);
+        const savedFxSummary = savedFxNames.length
+          ? `Đang tắt · Đã lưu: ${savedFxNames.slice(0, 3).join(', ')}${savedFxNames.length > 3 ? ` (+${savedFxNames.length - 3})` : ''}`
+          : 'Đang tắt · Chưa chọn loại hạt nào';
         const fxCard = h('div', { className: 'grim-card', id: 'grim-sec-fx' },
-          h('div', { className: 'grim-card-title' }, '✨ HIỆU ỨNG HẠT & CẬP NHẬT'),
-          h('div', { className: 'grim-sw-list', style: 'margin-bottom:6px;' },
-            makeToggleRow('Bật hiệu ứng hạt rơi (30 FPS)', !!CFG.fxEnabled, () => { CFG.fxEnabled = !CFG.fxEnabled; if (CFG.fxEnabled && !CFG.fxList.length) CFG.fxList = getSkinDefaultFx(CFG.skin); saveCfg(); refreshAll(); renderPage(); })
-          ),
-          h('div', { style: 'font-size:10px;font-weight:800;opacity:0.86;margin-bottom:4px;' },
-            isPrefersReducedMotion()
-              ? 'Chế độ chuyển động (Hệ điều hành đang bật Giảm chuyển động):'
-              : 'Chế độ chuyển động (Reduced Motion):'
-          ),
-          h('div', { style: 'display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:7px;' },
-            ...fxModeOpts.map(([mId, mLbl]) => h('button', {
-              className: 'grim-btn' + ((CFG.fxMode || 'auto') === mId ? ' on' : ''), type: 'button', style: 'padding:5px 3px;font-size:9.8px;',
-              textContent: mLbl,
-              on: {
-                click: () => {
-                  CFG.fxMode = mId;
-                  CFG.fxModeUserSet = true;
-                  saveCfg(); refreshAll(); renderPage();
-                  showToast(mId === 'auto' ? '✓ Hiệu ứng tự động theo cài đặt hệ điều hành.' : (mId === 'reduced' ? '✓ Đã bật chế độ Giảm chuyển động.' : '✓ Đã bật Luôn chạy hiệu ứng (ghi đè OS).'));
-                }
-              }
-            }))
-          ),
-          h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:8px;' },
-            Object.entries(FX_ITEMS).map(([k, lbl]) =>
-              h('button', {
-                className: 'grim-btn' + (CFG.fxList.includes(k) ? ' on' : ''), type: 'button', textContent: lbl,
-                on: {
-                  click: () => {
-                    const idx = CFG.fxList.indexOf(k);
-                    if (idx >= 0) CFG.fxList.splice(idx, 1); else CFG.fxList.push(k);
-                    CFG.fxEnabled = true;
-                    saveCfg(); refreshAll(); renderPage();
-                  }
-                }
-              })
+          h('div', { className: 'grim-card-title' }, '✨ HIỆU ỨNG HẠT PIXEL'),
+          h('div', { className: 'grim-sw-list', style: CFG.fxEnabled ? 'margin-bottom:6px;' : '' },
+            makeToggleRow(
+              'Bật hiệu ứng hạt rơi (30 FPS)', !!CFG.fxEnabled,
+              () => {
+                CFG.fxEnabled = !CFG.fxEnabled;
+                if (CFG.fxEnabled && !CFG.fxList.length) CFG.fxList = getSkinDefaultFx(CFG.skin);
+                saveCfg();
+                syncResponsiveState();
+                if (typeof window.__grimSyncFxLoop === 'function') window.__grimSyncFxLoop();
+                renderPage();
+              },
+              !CFG.fxEnabled ? savedFxSummary : ''
             )
           ),
-          makeStepperRow('✨ Mật độ:', () => Math.round(CFG.fxDensity * 100), v => { CFG.fxDensity = v / 100; saveCfg(); }, 25, 175, 25, v => v + '%'),
-          h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px;' },
-            h('button', { className: 'grim-btn on', type: 'button', textContent: '📖 Xem Loading Mở Sách', on: { click: () => showLoadingIntro(true) } }),
-            h('button', { className: 'grim-btn', type: 'button', textContent: '🔄 Kiểm tra bản mới', on: { click: () => { backdrop.classList.remove('open'); checkGrimUpdate(false); } } })
-          )
+          CFG.fxEnabled ? h('div', {},
+            h('div', { style: 'font-size:10px;font-weight:800;opacity:0.86;margin-bottom:4px;' },
+              isPrefersReducedMotion()
+                ? 'Chế độ chuyển động (Hệ điều hành đang bật Giảm chuyển động):'
+                : 'Chế độ chuyển động (Reduced Motion):'
+            ),
+            h('div', { style: 'display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:7px;' },
+              ...fxModeOpts.map(([mId, mLbl]) => h('button', {
+                className: 'grim-btn' + ((CFG.fxMode || 'auto') === mId ? ' on' : ''), type: 'button', style: 'padding:5px 3px;font-size:9.8px;',
+                textContent: mLbl,
+                on: {
+                  click: () => {
+                    CFG.fxMode = mId;
+                    CFG.fxModeUserSet = true;
+                    saveCfg(); syncResponsiveState();
+                    if (typeof window.__grimSyncFxLoop === 'function') window.__grimSyncFxLoop();
+                    renderPage();
+                    showToast(mId === 'auto' ? '✓ Hiệu ứng tự động theo cài đặt hệ điều hành.' : (mId === 'reduced' ? '✓ Đã bật chế độ Giảm chuyển động.' : '✓ Đã bật Luôn chạy hiệu ứng (ghi đè OS).'));
+                  }
+                }
+              }))
+            ),
+            h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:8px;' },
+              Object.entries(FX_ITEMS).map(([k, lbl]) =>
+                h('button', {
+                  className: 'grim-btn' + (CFG.fxList.includes(k) ? ' on' : ''), type: 'button', textContent: lbl,
+                  on: {
+                    click: () => {
+                      const idx = CFG.fxList.indexOf(k);
+                      if (idx >= 0) CFG.fxList.splice(idx, 1); else CFG.fxList.push(k);
+                      CFG.fxEnabled = CFG.fxList.length > 0;
+                      saveCfg();
+                      if (typeof window.__grimSyncFxLoop === 'function') window.__grimSyncFxLoop();
+                      renderPage();
+                    }
+                  }
+                })
+              )
+            ),
+            makeStepperRow('✨ Mật độ:', () => Math.round(CFG.fxDensity * 100), v => {
+              CFG.fxDensity = v / 100; saveCfg();
+              if (typeof window.__grimSyncFxLoop === 'function') window.__grimSyncFxLoop();
+            }, 25, 175, 25, v => v + '%')
+          ) : null
         );
 
-        bodyBox.append(readCard, pipCard, perfCard, fxCard);
+        // 5. THANH CẬP NHẬT CUỐI TAB
+        const updFooterBar = h('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 2px;' },
+          h('span', { style: 'font-family:var(--font-code);font-size:10px;opacity:0.75;' }, `🎨 Cat Painting v${APP_VER}`),
+          h('button', { className: 'grim-btn', type: 'button', style: 'padding:5px 12px;font-size:10.5px;', textContent: '🔄 Kiểm tra bản mới', on: { click: () => { closeSettingsModal(); checkGrimUpdate(false); } } })
+        );
+
+        bodyBox.append(readCard, pipCard, perfCard, fxCard, updFooterBar);
       }
       } catch (err) {
-        bodyBox.append(h('div', { className: 'grim-card', style: 'color:#FCA5A5;font-size:11.5px;' }, '⚠️ Lỗi hiển thị tab: ' + (err && err.message ? err.message : err)));
+        tabPane.append(h('div', { className: 'grim-card', style: 'color:#FCA5A5;font-size:11.5px;' }, '⚠️ Lỗi hiển thị tab: ' + (err && err.message ? err.message : err)));
+      } finally {
+        bodyBox.append = _origAppend;
       }
+      tabCache.set(activeTab, tabPane);
+      bodyBox.append(tabPane);
     }
 
     // === v1.5.0: Ô TÌM TÍNH NĂNG NHỎ GỌN (ẨN MẶC ĐỊNH, BẤM 🔍 MỚI HIỆN) ===
     const SETTINGS_SEARCH_INDEX = [
       { lbl: 'Chọn Skin (Grimoire · Cat · Y2K · Dreamcore)', tab: 'tabTheme', sec: 'grim-sec-skin', kw: 'skin theme giao dien grimoire cat y2k dreamcore simple' },
-      { lbl: 'Vị trí nút mở (Thanh trên · Thanh bên · Tự do)', tab: 'tabTheme', sec: 'grim-sec-layout', kw: 'vi tri nut mo thanh ben thanh tren tu do sidebar topbar fab icon' },
-      { lbl: 'Bố cục PC / Mobile & Cỡ nút thao tác', tab: 'tabTheme', sec: 'grim-sec-layout', kw: 'bo cuc pc mobile dien thoai co nut thao tac mat do' },
-      { lbl: 'Ô nhập (Placeholder · Mẫu nhanh) & Tên nút Run', tab: 'tabTheme', sec: 'grim-sec-prompt-custom', kw: 'placeholder mau o nhap ten nut run gui' },
+      { lbl: 'Vị trí nút mở (Thanh trên · Thanh bên · Tự do)', tab: 'tabTheme', sec: 'grim-sec-layout', kw: 'vi tri nut mo thanh ben thanh tren tu do sidebar topbar fab icon nut noi' },
+      { lbl: 'Bố cục PC / Mobile & Cỡ nút thao tác', tab: 'tabTheme', sec: 'grim-sec-layout', kw: 'bo cuc pc mobile dien thoai co nut thao tac' },
+      { lbl: 'Ô nhập (Placeholder · Mẫu nhanh) & Tên nút Run', tab: 'tabTheme', sec: 'grim-sec-prompt-custom', kw: 'placeholder mau o nhap ten nut run gui dropdown' },
       { lbl: 'Bảng màu, chế độ Sáng/Tối & Màu từng khung', tab: 'tab1', sec: 'grim-sec-theme', kw: 'bang mau sang toi dark light mau nen mau vien khung do bong' },
       { lbl: 'Ảnh nền, Họa tiết & Độ mờ nền', tab: 'tab1', sec: 'grim-sec-bg', kw: 'anh nen hinh nen wallpaper hoa tiet do mo blur trong suot' },
       { lbl: 'Font chữ, Cỡ chữ & Giãn dòng', tab: 'tab3', sec: 'grim-sec-font', kw: 'font chu co chu gian dong khoang chu code scale kieu nhan manh' },
-      { lbl: 'Màu lời thoại "...", Chữ đậm, Chữ nghiêng', tab: 'tab3', sec: 'grim-sec-colors', kw: 'loi thoai chu dam chu nghieng mau chu inline code markdown' },
+      { lbl: 'Đếm số từ & ký tự mỗi phản hồi, Dấu ấn tên (Nâng cao Giao diện)', tab: 'tab1', sec: 'grim-sec-ui-adv', kw: 'dem tu ky tu words chars phan hoi nang cao giao dien dau an ky hieu ten' },
+      { lbl: 'Màu & dấu ấn: Lời thoại, Chữ đậm, Nghiêng, Tên User/AI, Đếm từ', tab: 'tab3', sec: 'grim-sec-colors', kw: 'loi thoai chu dam chu nghieng mau chu ten user model ai dem tu ky tu dau an inline code markdown' },
       { lbl: 'Bóng chữ (dễ đọc trên ảnh nền)', tab: 'tab3', sec: 'grim-sec-shadow', kw: 'bong chu text shadow manh vua dam doc de' },
       { lbl: 'Tên nhân vật, Avatar & Thư viện Hồ sơ', tab: 'tab2', sec: 'grim-sec-cast', kw: 'ten nhan vat avatar ho so profile sao luu' },
-      { lbl: 'Âm thanh bấm phím & Giọng đọc TTS', tab: 'tabAudio', sec: '', kw: 'am thanh chuong bao giong doc tts noi may danh chu' },
-      { lbl: 'Đọc Truyện (Zen), Đổi phản hồi <1/3>, Xuất Truyện', tab: 'tabRead', sec: 'grim-sec-read', kw: 'doc truyen zen xuat truyen swipe doi phan hoi thanh truot bo dem to mau khi dang viet thu gon o nhap thanh tren an quang cao' },
-      { lbl: 'Quản lý Thoughts (Tắt · Tự xóa · Tự ẩn · Kiểu cũ)', tab: 'tabRead', sec: 'grim-sec-thoughts', kw: 'thoughts suy nghi tu xoa tu an xoa tat ca khung cu giao dien cu' },
-      { lbl: 'Cửa sổ mèo PiP (Giữ phiên chạy nền)', tab: 'tabRead', sec: 'grim-sec-pip', kw: 'pip giu phien cua so noi chay nen goc trai' },
-      { lbl: 'Gọn luồng, Chống lag & Chế độ máy yếu', tab: 'tabRead', sec: 'grim-sec-perf', kw: 'gon luong chong lag hieu nang may yeu turbo freeze' },
-      { lbl: 'Hiệu ứng hạt rơi & Loading mở sách', tab: 'tabRead', sec: 'grim-sec-fx', kw: 'hieu ung hat roi sao tuyet hoa loading mo sach cap nhat' }
+      { lbl: 'Âm báo hoàn tất, Chỉ báo khi xong & Giọng đọc TTS', tab: 'tabAudio', sec: 'grim-sec-audio', kw: 'am thanh chuong bao chi bao khi ai viet xong giong doc tts noi may danh chu' },
+      { lbl: 'Cài đặt chung, Đọc Truyện (Zen), Tiến độ đọc & Thanh trên nổi', tab: 'tabRead', sec: 'grim-sec-read', kw: 'cai dat doc truyen zen xuat truyen swipe doi phan hoi thanh truot bo dem tien do doc dem tu phut doc ten phien thanh tren to mau khi dang viet thu gon o nhap an quang cao' },
+      { lbl: 'Quản lý Thoughts (Tắt · Tự xóa · Tự ẩn · Kiểu cũ)', tab: 'tabRead', sec: 'grim-sec-thoughts', kw: 'cai dat thoughts suy nghi tu xoa tu an xoa tat ca khung cu giao dien cu' },
+      { lbl: 'Cửa sổ mèo PiP (Giữ phiên chạy nền)', tab: 'tabRead', sec: 'grim-sec-pip', kw: 'cai dat pip giu phien cua so noi chay nen goc trai' },
+      { lbl: 'Gọn luồng, Chống lag, Chế độ máy yếu & Loading Mở Sách', tab: 'tabRead', sec: 'grim-sec-perf', kw: 'cai dat gon luong chong lag hieu nang may yeu turbo freeze loading mo sach' },
+      { lbl: 'Hiệu ứng hạt rơi (30 FPS) & Giảm chuyển động', tab: 'tabRead', sec: 'grim-sec-fx', kw: 'cai dat hieu ung hat roi sao tuyet hoa giam chuyen dong cap nhat' }
     ];
     const searchResBox = h('div', { className: 'grim-set-search-res' });
     const searchInput = h('input', {
@@ -17445,7 +18009,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
             pageTitle,
             h('div', { className: 'grim-head-right' },
               searchToggleBtn,
-              h('button', { className: 'grim-close-x', 'aria-label': 'Đóng cài đặt', textContent: '✕', on: { click: () => { closeSettingsSearch(); backdrop.classList.remove('open'); } } })
+              h('button', { className: 'grim-close-x', 'aria-label': 'Đóng cài đặt', textContent: '✕', on: { click: () => { closeSettingsSearch(); closeSettingsModal(); } } })
             )
           ),
           searchBar,
@@ -17454,15 +18018,22 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
           h('div', { className: 'grim-page-foot' },
             h('button', {
               className: 'grim-save-btn', textContent: '← Lưu & Quay lại Sổ Tay',
-              on: { click: () => { saveCfg(); backdrop.classList.remove('open'); openHub(); } }
+              on: { click: () => { saveCfg(); closeSettingsModal(); openHub(); } }
             })
           )
         )
       )
     );
 
+    const closeSettingsModal = () => {
+      flushPendingSliderCommit();
+      backdrop.classList.remove('open');
+      _grimModalIsOpen = false;
+      syncUiOverlayFlag();
+    };
+    window.__grimCloseSettingsModal = closeSettingsModal;
     backdrop.append(shell);
-    bindSafeBackdropClose(backdrop, () => backdrop.classList.remove('open'));
+    bindSafeBackdropClose(backdrop, closeSettingsModal);
     let _lastUiSndTs = 0;
     document.addEventListener('pointerdown', e => {
       if (!CFG.soundOn || GRIM_PAUSED) return;
@@ -17476,9 +18047,13 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     document.body.append(backdrop);
 
     const openModal = tabKey => {
+      const mT0 = GrimPerf.now();
+      _grimModalIsOpen = true;
+      syncUiOverlayFlag();
       if (tabKey) switchTab(tabKey);
-      else renderPage();
+      else renderPage(false);
       backdrop.classList.add('open');
+      GrimPerf.record('modalOpen', GrimPerf.now() - mT0);
     };
 
     const makeHubSvg = name => {
@@ -17574,7 +18149,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       zen:    { ico: 'zen',    lbl: 'Đọc Truyện',      tip: 'Bật/tắt chế độ Đọc Truyện', toggle: true,  fn: toggleZenMode },
       book:   { ico: 'book',   lbl: 'Xuất Truyện',     tip: 'Xuất Truyện', toggle: false, fn: openExportBookModal },
       pip:    { ico: 'pip',    lbl: 'Giữ phiên',       tip: 'Mở cửa sổ Mèo PiP giữ phiên chạy nền', toggle: true,  fn: togglePiP },
-      turnNo: { ico: 'turnNo', lbl: 'Bộ đếm phản hồi', tip: 'Bật/tắt Bộ đếm phản hồi', toggle: true,  fn: () => { CFG.showTurnNo = !CFG.showTurnNo; saveCfg(); refreshAll(); scanPage(true); updateHubTileStates(); showToast(CFG.showTurnNo ? 'Đã bật Bộ đếm phản hồi.' : 'Đã tắt Bộ đếm phản hồi.'); } },
+      turnNo: { ico: 'turnNo', lbl: 'Bộ đếm phản hồi', tip: 'Bật/tắt Bộ đếm phản hồi', toggle: true,  fn: () => { CFG.showTurnNo = !CFG.showTurnNo; saveCfg(); syncResponsiveState(); syncTurnNumberBadges(document.querySelectorAll('ms-chat-turn'), true); updateHubTileStates(); showToast(CFG.showTurnNo ? 'Đã bật Bộ đếm phản hồi.' : 'Đã tắt Bộ đếm phản hồi.'); } },
       lag:    { ico: 'lag',    lbl: 'Gọn luồng',       tip: 'Bật/tắt Gọn luồng chống lag', toggle: true,  fn: () => { const next = !(CFG.antiLag || antiLagSessionAuto); CFG.antiLag = next; antiLagSessionAuto = false; antiLagUserDisabled = !next; antiLagExtra = 0; antiLagTempAll = false; saveCfg(); applyAntiLag(); updateHubTileStates(); showToast(next ? `Đã gọn luồng, giữ ${CFG.antiLagKeep} tin mới nhất.` : 'Đã tắt Gọn luồng.'); } },
       upd:    { ico: 'upd',    lbl: 'Cập nhật',        tip: 'Kiểm tra bản Cat Painting mới từ GitHub', toggle: false, fn: () => checkGrimUpdate(false) }
     };
@@ -17716,7 +18291,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
           mkHubTile('font', 'font', 'Chữ & Màu', 'Font, cỡ chữ, màu nhấn & thoại', () => openModal('tab3')),
           mkHubTile('cast', 'cast', 'Hồ sơ', 'Tên, avatar & thư viện nhân vật', () => openModal('tab2')),
           mkHubTile('audio', 'audio', 'Âm thanh', 'Chuông báo & đọc giọng nói TTS', () => openModal('tabAudio')),
-          mkHubTile('read', 'tools', 'Đọc Truyện', 'Gọn luồng, PiP, Hiệu ứng & Xuất Truyện', () => openModal('tabRead'))
+          mkHubTile('read', 'tools', 'Cài đặt', 'Cài đặt chung, Gọn luồng, PiP, Hiệu ứng & Xuất Truyện', () => openModal('tabRead'))
         ),
         h('div', { className: 'grim-hub-sec-lbl' }, h('span', {}, 'VỊ TRÍ NÚT CÀI ĐẶT')),
         h('div', { className: 'grim-hub-pos-row' },
@@ -17752,17 +18327,23 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
 
     let hubOpen = false;
     function openHub() {
+      const hT0 = GrimPerf.now();
       hubOpen = true;
-      primePiP();
+      _grimHubIsOpen = true;
+      syncUiOverlayFlag();
       hubMenu.classList.add('is-open');
-      updateReadingStatsUI(true);
       updateHubTileStates();
       requestAnimationFrame(placeHub);
+      setTimeout(() => { if (hubOpen) updateReadingStatsUI(true); }, 120);
+      GrimPerf.record('hudOpen', GrimPerf.now() - hT0);
     }
     function closeHub() {
       hubOpen = false;
       hubMenu.classList.remove('is-open');
+      _grimHubIsOpen = false;
+      syncUiOverlayFlag();
     }
+    window.__grimCloseHub = closeHub;
     function placeHub() {
       hubMenu.style.removeProperty('left');
       hubMenu.style.removeProperty('top');
@@ -17901,25 +18482,33 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     }
   }
 
-  // ==================== 18. KHỞI ĐỘNG HỆ THỐNG (LITE) ====================
+  // ==================== 18. KHỞI ĐỘNG HỆ THỐNG (LITE · FAST BOOT) ====================
   function boot() {
+    // 1. Hiện nền & bơm CSS trước ngay lập tức
+    if (!document.getElementById('grim-bg-layer')) {
+      document.documentElement.prepend(h('div', { id: 'grim-bg-layer', 'data-pico': '1', 'aria-hidden': 'true' }));
+    }
     syncResponsiveState();
     refreshAll();
-    showLoadingIntro(false);
-    initPixelEffects();
-    buildGrimoireModal();
-    clampFloatingPositions();
-    initSmartKeyboardGuard();
     applyZenState();
     syncFullscreenState();
-    safeRun('topCleanBoot', syncTopbarAndCleanerAttrs);
-    safeRun('pipDockBoot', syncPipSideDock);
-    const warmPiPOnce = () => { if (!pipPrimed && !GRIM_PAUSED) primePiP(); };
-    window.addEventListener('pointerdown', warmPiPOnce, { once: true, capture: true, passive: true });
-    window.addEventListener('touchstart', warmPiPOnce, { once: true, capture: true, passive: true });
-    setTimeout(warmPiPOnce, 1200);
-    setTimeout(() => safeRun('scrollBotBoot', updateScrollBottomBtn), 450);
-    setTimeout(() => safeRun('readStats', updateReadingStatsUI), 900);
+    showLoadingIntro(false);
+
+    // 2. Dời khởi tạo Modal, Hiệu ứng hạt & Quét trang sang khung hình tiếp theo
+    requestAnimationFrame(() => {
+      buildGrimoireModal();
+      initPixelEffects();
+      clampFloatingPositions();
+      initSmartKeyboardGuard();
+      safeRun('topCleanBoot', syncTopbarAndCleanerAttrs);
+      safeRun('pipDockBoot', syncPipSideDock);
+      scanPage(true);
+      setTimeout(() => scanPage(true), 250);
+    });
+    setTimeout(() => { safeRun('scrollBotBoot', updateScrollBottomBtn); safeRun('roleLblBoot1', () => { syncVisibleAuthorLabels(true); syncTurnWordCounts(true); }); }, 450);
+    setTimeout(() => { safeRun('readStats', updateReadingStatsUI); safeRun('roleLblBoot2', () => { syncVisibleAuthorLabels(false); syncTurnWordCounts(false); }); }, 900);
+    setTimeout(() => safeRun('roleLblBoot3', () => { syncVisibleAuthorLabels(false); syncTurnWordCounts(false); }), 1600);
+    setTimeout(initUpdateCheck, 1800);
     document.addEventListener('fullscreenchange', syncFullscreenState);
     document.addEventListener('webkitfullscreenchange', syncFullscreenState);
 
@@ -17932,16 +18521,24 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
         scanPage(urgent);
       }, { urgent, delay });
     };
+    let _lastBumpTs = 0;
     const bumpDomGen = () => {
+      if (window.__grimUiOverlayOpen) { _moDirtyWhileOverlay = true; return; }
+      const nowB = Date.now();
       grimDomGen++;
-      // Giữ nhịp quét nhanh (50ms) khi AI đang streaming; dùng biến đếm cached thay vì querySelectorAll trên mỗi mutation
-      const streaming = isModelGenerating();
+      if ((nowB - _lastBumpTs) < 40) return;
+      _lastBumpTs = nowB;
+      // Dùng cờ _wasRunning đã cache (0 truy vấn DOM), giữ nhịp quét nhanh 50ms-80ms
+      const streaming = _wasRunning;
       if (streaming && CFG.liveStreamHighlight) scheduleLiveStreamStyle();
       const delay = streaming ? 50 : (_lastKnownTurnCount > 45 ? 140 : 80);
       triggerCoalescedScan(false, delay);
     };
+    window.__grimWakeAfterOverlay = () => {
+      if (GRIM_PAUSED || document.hidden || window.__grimUiOverlayOpen) return;
+      triggerCoalescedScan(false, 120);
+    };
 
-    // Quản lý tạm dừng / tiếp tục đồng bộ: khi Pause dừng tài nguyên (không tự tắt cửa sổ PiP OS); khi Resume quét lại toàn bộ DOM
     window.__grimSetPaused = paused => {
       const next = !!paused;
       if (GRIM_PAUSED === next) return;
@@ -17950,7 +18547,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       if (GRIM_PAUSED) {
         stopPiPLoop();
         stopBgKeepAlive(0, true);
-        if (window.__grimSyncFxLoop) window.__grimSyncFxLoop();
+        if (typeof window.__grimSyncFxLoop === 'function') window.__grimSyncFxLoop();
         updateHubTileStates();
         if (typeof syncPipSideDock === 'function') syncPipSideDock();
       } else {
@@ -17964,7 +18561,12 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
 
     try {
       const isOwnNode = n => {
-        if (!n || n.nodeType !== 1) return false;
+        if (!n) return false;
+        if (n.nodeType === 3) {
+          const p = n.parentElement;
+          return !!(p && p.closest && p.closest('.pico-quote, .pico-inline-code, .pico-italic, [data-pico], [data-kao], [data-sph]'));
+        }
+        if (n.nodeType !== 1) return false;
         if (n.getAttribute('data-pico') === '1' || n.getAttribute('data-kao') === '1' || n.getAttribute('data-sph') === '1') return true;
         const id = n.id;
         if (id && (id.startsWith('grim-') || id.startsWith('kao-') || id.startsWith('anom-'))) return true;
@@ -17977,8 +18579,9 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
         }
         return true;
       };
-      const mo = new MutationObserver(recs => {
+      _mainDomMo = new MutationObserver(recs => {
         if (GRIM_PAUSED) return;
+        if (window.__grimUiOverlayOpen) { _moDirtyWhileOverlay = true; return; }
         for (let i = 0; i < recs.length; i++) {
           const rec = recs[i];
           const t = rec.target;
@@ -17997,16 +18600,15 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
           break;
         }
       });
-      mo.observe(document.body, { childList: true, subtree: true });
+      _mainDomMo.observe(document.body, { childList: true, subtree: true });
     } catch (e) {}
 
-    let _scrollIdleTm = 0;
     const hasVisibleUnstyledTurn = () => {
       const allT = document.querySelectorAll('ms-chat-turn');
       const vh = window.innerHeight || 800;
       for (let i = 0; i < allT.length; i++) {
         const t = allT[i];
-        if (isTurnContentStyled(t) || t.classList.contains('grim-collapsed') || t.classList.contains('pico-thought-only')) continue;
+        if ((t.dataset && t.dataset.grimThDone === '1') || isTurnContentStyled(t) || t.classList.contains('grim-collapsed') || t.classList.contains('pico-thought-only')) continue;
         const r = t.getBoundingClientRect();
         if (r.bottom >= -400 && r.top <= vh + 400) return true;
       }
@@ -18028,25 +18630,18 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       if (scT instanceof Element && scT.closest('#grim-modal-backdrop, .grim-submodal-backdrop, #grim-hub-menu, #grim-tap-act, #kao-qa-panel, .kao-submodal-backdrop')) return;
       const nowSc = Date.now();
       lastScrollTs = nowSc;
-      // Phân biệt người dùng vuốt/cuộn thật với auto-scroll của AI Studio khi AI đang nhả chữ
-      const isUserScroll = !isModelGenerating() || (nowSc - _lastScrollInputTs) < 1200;
+      // Dùng cờ _wasRunning đã cache (0 truy vấn DOM khi cuộn), không bật/tắt data-grim-scrolling trên <html>
+      const isUserScroll = !_wasRunning || (nowSc - _lastScrollInputTs) < 1200;
       if (isUserScroll) {
         lastUserScrollTs = nowSc;
         if (tapActEl && tapActEl.classList.contains('is-open')) hideTapTurnBar();
-        if (document.documentElement.getAttribute('data-grim-scrolling') !== '1') {
-          document.documentElement.setAttribute('data-grim-scrolling', '1');
-        }
-        clearTimeout(_scrollIdleTm);
-        _scrollIdleTm = setTimeout(() => {
-          document.documentElement.removeAttribute('data-grim-scrolling');
-        }, 320);
         GrimSched.schedule('scrollRefold', () => {
           if (Date.now() - lastUserScrollTs < 480) return;
           const refolded = checkAntiLagAutoRefold();
           if (refolded || hasVisibleUnstyledTurn()) scanPage(!!refolded);
         }, { delay: 560 });
       }
-      GrimSched.schedule('readProg', () => { trackReadingProgress(); updateScrollBottomBtn(); syncTopbarMetrics(); }, { delay: 180 });
+      GrimSched.schedule('readProg', () => { trackReadingProgress(); updateScrollBottomBtn(); }, { delay: 180 });
     }, { capture: true, passive: true });
 
     window.addEventListener('resize', () => {
@@ -18067,17 +18662,16 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       if (document.hidden) {
         _wasTabHidden = true;
         if (isPiPActive() || isEdgePiPActive()) pipLeftChat = true;
-        if (isPiPActive() || _wasRunning || isModelGenerating()) {
+        if (_wasRunning || isModelGenerating()) {
           startBgKeepAlive(false);
-          if (isPiPActive()) {
-            drawPiPFrame();
-            startPiPLoop();
-            if (pipVideo && pipVideo.paused) pipVideo.play().catch(() => {});
-          }
+        }
+        if (isPiPActive()) {
+          drawPiPFrame();
+          startPiPLoop();
+          if (pipVideo && pipVideo.paused) pipVideo.play().catch(() => {});
         }
         return;
       }
-      // Chỉ tự tắt PiP khi thật sự vừa quay lại từ trạng thái ẩn (thoát app / đổi tab), tránh bị window.blur/focus trong app đóng nhầm PiP
       const returnedFromHidden = _wasTabHidden;
       _wasTabHidden = false;
       if (returnedFromHidden && CFG.pipAutoCloseOnReturn !== false && pipLeftChat) {
@@ -18098,10 +18692,6 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     window.addEventListener('focus', () => { if (!document.hidden && _wasTabHidden) onWakeTab(); });
     window.addEventListener('pageshow', () => { if (!document.hidden && _wasTabHidden) onWakeTab(); });
 
-    scanPage(true);
-    setTimeout(() => scanPage(true), 250);
-    setTimeout(initUpdateCheck, 1800);
-
     document.addEventListener('keydown', e => {
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'f') {
         e.preventDefault(); e.stopPropagation();
@@ -18113,9 +18703,19 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
         if (document.querySelector('.grim-turn-head.is-menu-open')) { e.preventDefault(); closeAllTurnMenus(); return; }
         if (searchBarEl && searchBarEl.classList.contains('is-open')) { e.preventDefault(); searchBarEl.classList.remove('is-open'); return; }
         const hub = document.getElementById('grim-hub-menu');
-        if (hub && hub.classList.contains('is-open')) { e.preventDefault(); hub.classList.remove('is-open'); return; }
+        if (hub && hub.classList.contains('is-open')) {
+          e.preventDefault();
+          if (typeof window.__grimCloseHub === 'function') window.__grimCloseHub();
+          else hub.classList.remove('is-open');
+          return;
+        }
         const bd = document.getElementById('grim-modal-backdrop');
-        if (bd && bd.classList.contains('open')) { e.preventDefault(); bd.classList.remove('open'); return; }
+        if (bd && bd.classList.contains('open')) {
+          e.preventDefault();
+          if (typeof window.__grimCloseSettingsModal === 'function') window.__grimCloseSettingsModal();
+          else bd.classList.remove('open');
+          return;
+        }
       }
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
         const ta = findActiveInput();
@@ -18125,20 +18725,33 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       }
     }, true);
 
+    const CHROME_CLICK_SEL = 'header, ms-header, ms-toolbar, ms-playground-toolbar, [data-pico-pc="topbar"], nav, mat-sidenav, ms-navbar, ms-nav-bar, ms-nav-sidebar, ms-side-nav, [data-pico-pc="leftnav"], ms-run-settings, ms-right-side-panel, .right-side-panel, [data-pico-pc="rightpanel"], ms-system-instructions, [data-grim-sys-panel="1"], .mat-drawer-backdrop';
     document.addEventListener('click', e => {
-      const b = e.target.closest('button.run-button, ms-run-button button, button[aria-label*="Run" i], button[type="submit"]');
-      if (b && !b.disabled && !/stop|dừng|cancel/i.test((b.textContent || '') + ' ' + (b.getAttribute('aria-label') || ''))) {
-        resetGenTimer(); startBgKeepAlive(true); playSound('send');
-      }
-      setTimeout(() => { safeRun('sysFreeze', syncSysPromptFreeze); safeRun('launchTrig', syncLaunchTriggers); }, 110);
       const target = e.target instanceof Element ? e.target : e.target?.parentElement;
       if (!target) return;
+      const b = target.closest('button.run-button, ms-run-button button, button[aria-label*="Run" i], button[type="submit"]');
+      if (b && !b.disabled) {
+        const isStopClick = b.classList.contains('stoppable') ||
+          /\b(stop|dừng|cancel)\b/i.test((b.textContent || '') + ' ' + (b.getAttribute('aria-label') || '')) ||
+          !!b.querySelector('.stop-icon, .stoppable-spinner');
+        if (isStopClick) {
+          _userStoppedGen = true;
+        } else {
+          resetGenTimer(); startBgKeepAlive(true); playSound('send');
+        }
+      }
+      if (target.closest(CHROME_CLICK_SEL) && !target.closest('#grim-top-launch, #grim-nav-launch, #grim-fab, #grim-hub-menu, #grim-modal-backdrop, .grim-submodal-backdrop')) {
+        setTimeout(() => {
+          if (window.__grimUiOverlayOpen) return;
+          safeRun('sysFreeze', syncSysPromptFreeze); safeRun('launchTrig', syncLaunchTriggers); safeRun('topMetricsClk', syncTopbarMetrics);
+        }, 110);
+      }
       if (!target.closest('.grim-turn-head, #grim-tap-act')) closeAllTurnMenus();
       if (tapActEl && tapActEl.classList.contains('is-open') && !target.closest('#grim-tap-act')) {
         if (!target.closest('ms-chat-turn')) hideTapTurnBar();
       }
       const nativeRerun = target.closest('button.rerun-button, button[name="rerun-button"], ms-button[name="rerun-button"], button[aria-label*="Rerun" i]');
-      if (nativeRerun) { startBgKeepAlive(true); const rt = nativeRerun.closest('ms-chat-turn'); if (rt) safeRun('swipeSnapNative', () => snapshotTurnBeforeRerun(rt)); }
+      if (nativeRerun) { resetGenTimer(); startBgKeepAlive(true); const rt = nativeRerun.closest('ms-chat-turn'); if (rt) safeRun('swipeSnapNative', () => snapshotTurnBeforeRerun(rt)); }
       const nativeMore = target.closest('ms-chat-turn-options button, .actions-container button[aria-haspopup="menu"], .actions-container button[aria-label*="More" i], .actions-container button[aria-label*="Tùy chọn" i]');
       if (nativeMore) {
         const mt = nativeMore.closest('ms-chat-turn');
@@ -18164,7 +18777,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       }
     }, true);
 
-    // Khi chạm để lướt đọc trên Mobile/Tablet, tự bật .grim-turn-active để ô chỉnh nhanh sticky trượt theo màn hình ngay mà không cần bấm riêng
+    // Chạm trên Mobile/Tablet: chỉ gắn .grim-turn-active (gỡ wakeTurnNativeActions khỏi pointerdown để tránh khựng)
     document.addEventListener('pointerdown', e => {
       if (GRIM_PAUSED || CFG.zenMode) return;
       const target = e.target instanceof Element ? e.target : e.target?.parentElement;
@@ -18175,12 +18788,11 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
         if (el !== touchedTurn) el.classList.remove('grim-turn-active');
       });
       touchedTurn.classList.add('grim-turn-active');
-      safeRun('wakeTurnTouch', () => wakeTurnNativeActions(touchedTurn));
       safeRun('syncReloadTouch', () => syncNativeReloadBtn(touchedTurn));
     }, { passive: true, capture: true });
 
     setInterval(() => {
-      if (GRIM_PAUSED || document.hidden) return;
+      if (GRIM_PAUSED || document.hidden || window.__grimUiOverlayOpen) return;
       if (Date.now() - lastUserScrollTs < 700) return;
       checkGenTransition();
       safeRun('pipDockTick', syncPipSideDock);
