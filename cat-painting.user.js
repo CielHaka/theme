@@ -2,10 +2,10 @@
 // @name         🎨 Cat Painting (Trang Trí & Đọc Truyện · 4-in-1)
 // @author       @Mèo-xù
 // @namespace    https://github.com/CielHaka/theme
-// @version      1.5.10
+// @version      1.5.11
 // @updateURL    https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
 // @downloadURL  https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
-// @description  Cat Painting v1.5.10 — Cân thẳng lề trái dòng tên AI & khung Thoughts kiểu cũ, Tích hợp sẵn bộ đếm số từ & ký tự mỗi phản hồi (mặc định BẬT, tự nhường Studio Lab, tùy chỉnh trong Cài đặt nâng cao ở Giao diện), Mở rộng chỉnh màu chữ & 10 kiểu dấu ấn cho Tên User/AI và Đếm từ/chữ. (by @Mèo-xù)
+// @description  Cat Painting v1.5.11 — Sửa triệt để lỗi rơi bộ đếm xuống chân tin khi chọn Cạnh tên, Đồng bộ 100% ô Thời gian với Đếm từ/chữ (màu, dấu ấn & dấu phân cách), Thêm chọn Font riêng cho Tên User/AI (mặc định Google AI, hỗ trợ theo font chính & đa dạng font) và nút dẫn nhanh sang tab Hồ sơ. (by @Mèo-xù)
 // @match        https://aistudio.google.com/*
 // @run-at       document-end
 // @noframes
@@ -30,7 +30,7 @@
   const LS_CFG = 'grimoireVN_cfg_v20';
   const LS_AV = 'picoY2K_av_v20';
   const LS_BG = 'grimoireVN_bg_v10';
-  const APP_VER = '1.5.10';
+  const APP_VER = '1.5.11';
   const GRIM_AUTHOR = '@Mèo-xù';
 
   // ==================== 0. BỘ ĐO HIỆU NĂNG DEV ẨN (window.__grimPerf) ====================
@@ -350,6 +350,37 @@
     return FONTS[type].some(f => f.id === mapped) ? mapped : FONTS[type][0].id;
   };
   const getFontObj = (type, id) => FONTS[type].find(f => f.id === sanitizeFontId(type, id)) || FONTS[type][0];
+  const ROLE_FONT_CHOICES = (() => {
+    const seen = new Set();
+    const out = [];
+    for (const f of [...FONTS.body, ...FONTS.head]) {
+      const k = f.name.toLowerCase();
+      if (seen.has(k)) continue;
+      seen.add(k);
+      out.push(f);
+    }
+    return out;
+  })();
+  const sanitizeRoleFontId = id => {
+    if (!id || id === 'native' || id === 'body' || id === 'head') return id || 'native';
+    const mapped = LEGACY_VI_FONT_MAP[id] || id;
+    if (ROLE_FONT_CHOICES.some(f => f.id === mapped)) return mapped;
+    return 'native';
+  };
+  const getRoleFontMeta = id => {
+    const sid = sanitizeRoleFontId(id);
+    if (sid === 'native') return { id: 'native', name: '🌐 Mặc định Google AI', kind: 'gốc', q: '', stack: '' };
+    if (sid === 'body') {
+      const bf = getFontObj('body', CFG.bodyFont);
+      return { id: 'body', name: '🔗 Theo font nội dung chính', kind: bf.name, q: '', stack: 'var(--font-ui)' };
+    }
+    if (sid === 'head') {
+      const hf = getFontObj('head', CFG.headFont);
+      return { id: 'head', name: '✨ Theo font tiêu đề', kind: hf.name, q: '', stack: 'var(--font-display)' };
+    }
+    return ROLE_FONT_CHOICES.find(f => f.id === sid) || { id: 'native', name: '🌐 Mặc định Google AI', kind: 'gốc', q: '', stack: '' };
+  };
+  const getCssSafeMetaSep = () => ((CFG.turnMetaSep || '•').trim() || '•').replace(/["\\]/g, '');
 
   // ==================== 3. 8 COMBO MÀU CHỮ & GIAO DIỆN ====================
   const THEMES = [
@@ -1054,6 +1085,7 @@
     turnWordCountPos: 'header',
     turnMetaSep: '•',
     rolePrefix: '',
+    roleFont: 'native',
     customRoleColor: '',
     customMetaColor: '',
     dialogueHighlight: 'always', liveStreamHighlight: true, readingProgress: true, readingStats: true, autoSaveProfile: true,
@@ -1168,6 +1200,7 @@
   if (!['header', 'footer'].includes(CFG.turnWordCountPos)) CFG.turnWordCountPos = 'header';
   if (typeof CFG.turnMetaSep !== 'string' || !CFG.turnMetaSep.trim()) CFG.turnMetaSep = '•';
   if (typeof CFG.rolePrefix !== 'string') CFG.rolePrefix = '';
+  CFG.roleFont = sanitizeRoleFontId(CFG.roleFont);
   if (typeof CFG.customRoleColor !== 'string') CFG.customRoleColor = '';
   if (typeof CFG.customMetaColor !== 'string') CFG.customMetaColor = '';
   if (!['slim', 'mini', 'standard'].includes(CFG.pipSize)) CFG.pipSize = 'slim';
@@ -1202,7 +1235,7 @@
     customText: CFG.customText, customBold: CFG.customBold, customCode: CFG.customCode,
     customQuote: CFG.customQuote, customEm: CFG.customEm, customMdBorder: CFG.customMdBorder,
     customRoleColor: CFG.customRoleColor, customMetaColor: CFG.customMetaColor,
-    rolePrefix: CFG.rolePrefix, turnWordCount: CFG.turnWordCount,
+    rolePrefix: CFG.rolePrefix, roleFont: CFG.roleFont, turnWordCount: CFG.turnWordCount,
     turnWordCountFmt: CFG.turnWordCountFmt, turnWordCountPos: CFG.turnWordCountPos, turnMetaSep: CFG.turnMetaSep,
     bgPreset: CFG.bgPreset, bgPattern: CFG.bgPattern, useCustomBg: CFG.useCustomBg,
     opacity: CFG.opacity, bgOpacity: CFG.bgOpacity, bgDim: CFG.bgDim, bgBlur: CFG.bgBlur,
@@ -2882,8 +2915,8 @@
     const genStyle = EMPH_MODES[CFG.emphStyle] ? CFG.emphStyle : 'simple';
     const ROLE_SEL = 'ms-chat-turn .grim-role-txt, .grim-preview .grim-role-txt, .grim-rp-uname, .grim-rp-aname';
     const ROLE_ALL = 'html body ms-chat-turn .grim-role-txt, html body .grim-preview .grim-role-txt, html body .grim-rp-uname, html body .grim-rp-aname';
-    const META_SEL = 'ms-chat-turn .grim-turn-wc, ms-chat-turn .sl-word-counter, .grim-preview .grim-turn-wc, .grim-rp-wc';
-    const META_ALL = 'html body ms-chat-turn .grim-turn-wc, html body ms-chat-turn .grim-turn-wc *, html body ms-chat-turn .sl-word-counter, html body ms-chat-turn .sl-word-counter *, html body .grim-preview .grim-turn-wc, html body .grim-rp-wc';
+    const META_SEL = 'ms-chat-turn .author-label .timestamp, ms-chat-turn .turn-label .timestamp, ms-chat-turn .grim-turn-wc, ms-chat-turn .sl-word-counter, .grim-preview .grim-turn-wc, .grim-preview .grim-time-prev, .grim-rp-time, .grim-rp-wc';
+    const META_ALL = 'html body ms-chat-turn .author-label .timestamp, html body ms-chat-turn .turn-label .timestamp, html body ms-chat-turn .grim-turn-wc, html body ms-chat-turn .grim-turn-wc *, html body ms-chat-turn .sl-word-counter, html body ms-chat-turn .sl-word-counter *, html body .grim-preview .grim-turn-wc, html body .grim-preview .grim-time-prev, html body .grim-rp-time, html body .grim-rp-wc';
 
     const qWeight = clamp(parseInt(ps.quote?.weight, 10) || 600, 400, 700);
     const rWeight = clamp(parseInt(ps.role?.weight, 10) || 600, 400, 800);
@@ -2957,7 +2990,7 @@
       buildPartCSS('bold', BOLD_SEL, BOLD_ALL, P.boldCol, 'font-weight: 700 !important;') +
       buildPartCSS('quote', QUOTE_SEL, QUOTE_ALL, P.quoteCol, `font-weight: ${qWeight} !important;`) +
       buildPartCSS('em', IT_SEL, IT_ALL, P.emCol, 'font-style: italic !important;') +
-      buildPartCSS('role', ROLE_SEL, ROLE_ALL, CFG.customRoleColor || P.boldCol, `font-weight: ${rWeight} !important;`) +
+      buildPartCSS('role', ROLE_SEL, ROLE_ALL, CFG.customRoleColor || P.boldCol, `font-weight: ${rWeight} !important;${getRoleFontMeta(CFG.roleFont).stack ? ` font-family: ${getRoleFontMeta(CFG.roleFont).stack} !important;` : ''}`) +
       buildPartCSS('meta', META_SEL, META_ALL, CFG.customMetaColor || P.muted, `font-weight: ${mWeight} !important;`) + `
       .pico-quote[data-q-part="start"] {
         border-right: none !important;
@@ -4882,24 +4915,50 @@
         display: inline-flex !important; align-items: center !important; gap: 3px !important;
         line-height: 1.3 !important; vertical-align: baseline !important;
       }
+      ms-chat-turn .author-label .timestamp,
+      ms-chat-turn .turn-label .timestamp {
+        display: inline-flex !important; align-items: center !important;
+        margin-left: 0 !important; margin-right: 0 !important;
+        font-size: 0.92em !important; line-height: 1.3 !important; opacity: 0.88 !important;
+        white-space: nowrap !important;
+      }
+      ms-chat-turn .author-label .timestamp::before,
+      ms-chat-turn .turn-label .timestamp::before {
+        content: none !important; display: none !important; margin: 0 !important;
+      }
+      .grim-meta-sep {
+        display: inline-flex !important; align-items: center !important;
+        margin: 0 0.44em !important; font-size: 0.88em !important; line-height: 1.3 !important;
+        color: ${CFG.customMetaColor || P.muted} !important; opacity: 0.72 !important;
+        pointer-events: none !important; user-select: none !important;
+      }
       .grim-turn-wc {
         display: inline-flex !important; align-items: center !important; gap: 0 !important;
         font-size: 0.92em !important; line-height: 1.3 !important; opacity: 0.88 !important;
         white-space: nowrap !important; pointer-events: none !important; user-select: none !important;
       }
-      ms-chat-turn .author-label .grim-turn-wc::before,
-      ms-chat-turn .turn-label .grim-turn-wc::before {
-        content: attr(data-sep) !important;
-        margin: 0 0.42em !important; opacity: 0.72 !important;
+      ms-chat-turn .author-label .sl-word-counter,
+      ms-chat-turn .turn-label .sl-word-counter {
+        display: inline-flex !important; align-items: center !important;
+        font-size: 0.92em !important; line-height: 1.3 !important; opacity: 0.88 !important;
+      }
+      ms-chat-turn .author-label .sl-word-counter::before,
+      ms-chat-turn .turn-label .sl-word-counter::before {
+        content: none !important; display: none !important; margin: 0 !important;
+      }
+      ms-chat-turn .sl-word-counter-chars::before {
+        content: "${getCssSafeMetaSep()}" !important;
+        margin: 0 0.42em !important; opacity: 0.75 !important;
       }
       .grim-turn-wc--footer {
         display: flex !important; justify-content: flex-start !important;
         margin-top: 6px !important; font-size: 11px !important; opacity: 0.76 !important;
       }
-      .grim-turn-wc--footer::before { content: none !important; display: none !important; }
       html[data-grim-zen="1"] .grim-turn-wc,
+      html[data-grim-zen="1"] .grim-meta-sep,
       html[data-grim-zen="1"] .sl-word-counter,
-      html[data-grim-paused="1"] .grim-turn-wc { display: none !important; }
+      html[data-grim-paused="1"] .grim-turn-wc,
+      html[data-grim-paused="1"] .grim-meta-sep { display: none !important; }
       ms-chat-turn .turn-content > *:first-child,
       ms-chat-turn ms-text-chunk:first-child,
       ms-chat-turn ms-cmark-node:first-child,
@@ -5948,6 +6007,31 @@
     return pfx ? (pfx + ' ' + base) : base;
   }
 
+  function syncHeaderMetaSeps(el) {
+    if (!el || !el.isConnected) return;
+    const sep = (CFG.turnMetaSep || '•').trim() || '•';
+    const ensureSepBefore = (targetEl, clsName) => {
+      if (!targetEl || !targetEl.isConnected || targetEl.parentElement !== el) {
+        const old = el.querySelector(':scope > .' + clsName);
+        if (old) old.remove();
+        return;
+      }
+      let sp = el.querySelector(':scope > .' + clsName);
+      if (!sp) {
+        sp = document.createElement('span');
+        sp.className = 'grim-meta-sep ' + clsName;
+        sp.setAttribute('data-pico', '1');
+        sp.setAttribute('aria-hidden', 'true');
+      }
+      if (sp.textContent !== sep) sp.textContent = sep;
+      if (sp.nextSibling !== targetEl) el.insertBefore(sp, targetEl);
+    };
+    const tsEl = el.querySelector(':scope > .timestamp');
+    ensureSepBefore(tsEl, 'grim-time-sep');
+    const wcEl = el.querySelector(':scope > .grim-turn-wc') || el.querySelector(':scope > .sl-word-counter');
+    ensureSepBefore(wcEl, 'grim-wc-sep');
+  }
+
   function patchAuthorLabelEl(el, force = false) {
     if (!el || !el.isConnected || el.closest(ROLE_SKIP_ANC)) return false;
 
@@ -5972,6 +6056,7 @@
         cachedTn.nodeValue = restM ? (restM[3] || '').trimStart() : '';
       }
       if (cachedSp && cachedSp.isConnected) {
+        syncHeaderMetaSeps(el);
         if (!force && el.dataset && el.dataset.grimRoleSig === sig && cachedSp.textContent === wantFull) return true;
         if (cachedSp.textContent !== wantFull) cachedSp.textContent = wantFull;
         if (el.dataset) el.dataset.grimRoleSig = sig;
@@ -6005,6 +6090,7 @@
       if (el.dataset) el.dataset.grimRoleSig = kind + ':' + wantFull;
       if (wantBase !== baseRole || (CFG.rolePrefix || '').trim()) el.setAttribute('data-grim-custom-role', '1');
       else el.removeAttribute('data-grim-custom-role');
+      syncHeaderMetaSeps(el);
       return true;
     };
 
@@ -6068,7 +6154,7 @@
 
   function syncTurnWordCounts(force = false) {
     if (GRIM_PAUSED || CFG.turnWordCount === false) {
-      document.querySelectorAll('.grim-turn-wc').forEach(el => el.remove());
+      document.querySelectorAll('.grim-turn-wc, .grim-wc-sep').forEach(el => el.remove());
       return;
     }
     const turns = document.querySelectorAll('ms-chat-turn');
@@ -6076,6 +6162,10 @@
     const fmt = CFG.turnWordCountFmt || 'en';
     const sep = (CFG.turnMetaSep || '•').trim() || '•';
     const cfgSig = pos + '|' + fmt + '|' + sep;
+
+    if (pos === 'header') {
+      document.querySelectorAll('.grim-turn-wc--footer').forEach(el => el.remove());
+    }
 
     for (let i = 0; i < turns.length; i++) {
       const t = turns[i];
@@ -6099,13 +6189,23 @@
       if (pos === 'header') {
         targetHost = ownHeader;
         if (!targetHost && isModel) {
-          const prevT = t.previousElementSibling;
-          if (prevT && prevT.tagName === 'MS-CHAT-TURN' && !isUserTurnEl(prevT)) {
-            targetHost = prevT.querySelector('.author-label, .turn-label');
+          // Lùi tối đa 4 lượt Model liên tiếp (trường hợp Thoughts/Tool nằm trước khung trả lời chính)
+          let prevT = t.previousElementSibling;
+          for (let hop = 0; hop < 4 && prevT; hop++, prevT = prevT.previousElementSibling) {
+            if (prevT.tagName !== 'MS-CHAT-TURN') continue;
+            if (prevT.classList.contains('pico-user') || isUserTurnEl(prevT)) break;
+            if (prevT.classList.contains('grim-collapsed') || prevT.classList.contains('pico-pruned') || prevT.classList.contains('pico-thought-only')) break;
+            const prevHdr = prevT.querySelector('.author-label, .turn-label');
+            if (prevHdr) { targetHost = prevHdr; break; }
+            if (prevT.querySelector('ms-text-chunk:not(ms-thought-chunk *)')) break;
           }
         }
-      }
-      if (!targetHost) {
+        // Khi người dùng đã chọn "Cạnh tên" mà lượt không có nhãn tên hiển thị -> TUYỆT ĐỐI không rơi xuống chân tin
+        if (!targetHost) {
+          t.querySelectorAll('.grim-turn-wc, .grim-wc-sep').forEach(el => el.remove());
+          continue;
+        }
+      } else {
         targetHost = t.querySelector('.turn-content') || t.querySelector('.chat-turn-container') || t;
         isFooter = true;
       }
@@ -6117,6 +6217,7 @@
         if (oldOwn) oldOwn.remove();
         const oldInT = t.querySelector('.grim-turn-wc');
         if (oldInT) oldInT.remove();
+        if (!isFooter) syncHeaderMetaSeps(targetHost);
         continue;
       }
 
@@ -6124,6 +6225,7 @@
       const rawLen = (t.textContent || '').length;
       const prevCache = _turnWcCache.get(t);
       if (!force && prevCache && prevCache.rawLen === rawLen && prevCache.cfgSig === cfgSig && prevCache.host === targetHost && prevCache.badge && prevCache.badge.isConnected) {
+        if (!isFooter) syncHeaderMetaSeps(targetHost);
         continue;
       }
 
@@ -6137,6 +6239,7 @@
       let badge = targetHost.querySelector(':scope > .grim-turn-wc');
       if (words === 0 && chars === 0) {
         if (badge) badge.remove();
+        if (!isFooter) syncHeaderMetaSeps(targetHost);
         _turnWcCache.set(t, { rawLen, cfgSig, host: targetHost, badge: null });
         continue;
       }
@@ -6147,9 +6250,9 @@
       }
       const nextCls = isFooter ? 'grim-turn-wc grim-turn-wc--footer' : 'grim-turn-wc';
       if (badge.className !== nextCls) badge.className = nextCls;
-      if (badge.getAttribute('data-sep') !== sep) badge.setAttribute('data-sep', sep);
       const labelTxt = formatTurnWordCountText(words, chars);
       if (badge.textContent !== labelTxt) badge.textContent = labelTxt;
+      if (!isFooter) syncHeaderMetaSeps(targetHost);
       _turnWcCache.set(t, { rawLen, cfgSig, host: targetHost, badge });
     }
   }
@@ -14842,6 +14945,8 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     loadGoogleFont(getFontObj('body', CFG.bodyFont).q);
     loadGoogleFont(getFontObj('head', CFG.headFont).q);
     loadGoogleFont(getFontObj('code', CFG.codeFont).q);
+    const _rfMeta = getRoleFontMeta(CFG.roleFont);
+    if (_rfMeta && _rfMeta.q) loadGoogleFont(_rfMeta.q);
     if (!styleNode) {
       styleNode = h('style', { id: 'grim-classic-vn-css' });
       (document.head || document.documentElement).append(styleNode);
@@ -14908,6 +15013,83 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
         if (p && p.parentNode) p.remove();
         tabCache.delete(tk);
       });
+    };
+
+    const jumpToProfileCast = () => {
+      switchTab('tab2');
+      setTimeout(() => {
+        const el = document.getElementById('grim-sec-cast');
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          el.classList.add('grim-pulse-hl');
+          setTimeout(() => el.classList.remove('grim-pulse-hl'), 1200);
+        }
+      }, 80);
+    };
+
+    const makeRoleFontDropdown = (labelTxt = 'Font chữ tên User / AI:') => {
+      const curMeta = getRoleFontMeta(CFG.roleFont);
+      const wrap = h('div', { className: 'grim-fdd' });
+      const chev = h('span', {}, '⌄');
+      const curNameEl = h('span', { className: 'grim-fdd-name', style: curMeta.stack ? `font-family:${curMeta.stack} !important;` : '' }, curMeta.name);
+      const curKindEl = h('span', {}, curMeta.kind || '');
+      const listEl = h('div', { className: 'grim-fdd-list' });
+
+      const buildOptions = () => {
+        const specials = [
+          getRoleFontMeta('native'),
+          getRoleFontMeta('body'),
+          getRoleFontMeta('head')
+        ];
+        const allItems = [...specials, ...ROLE_FONT_CHOICES];
+        listEl.replaceChildren(...allItems.map(f => {
+          const isSel = sanitizeRoleFontId(CFG.roleFont) === f.id;
+          return h('button', {
+            className: 'grim-fdd-opt' + (isSel ? ' is-on' : ''), type: 'button',
+            on: {
+              click: () => {
+                CFG.roleFont = f.id;
+                saveCfg(); refreshAll();
+                const updated = getRoleFontMeta(CFG.roleFont);
+                curNameEl.textContent = updated.name;
+                if (updated.stack) curNameEl.setAttribute('style', `font-family:${updated.stack} !important;`);
+                else curNameEl.removeAttribute('style');
+                curKindEl.textContent = updated.kind || '';
+                wrap.classList.remove('is-open');
+                chev.textContent = '⌄';
+                buildOptions();
+              }
+            }
+          },
+            h('span', { style: (f.stack ? `font-family:${f.stack} !important;` : '') + 'font-size:13px;' }, (isSel ? '♥ ' : '') + f.name),
+            f.kind ? h('small', {}, f.kind) : null
+          );
+        }));
+      };
+
+      const trig = h('button', {
+        className: 'grim-fdd-trig', type: 'button',
+        on: {
+          click: () => {
+            const willOpen = !wrap.classList.contains('is-open');
+            bodyBox.querySelectorAll('.grim-fdd.is-open').forEach(x => {
+              x.classList.remove('is-open');
+              const c = x.querySelector('.grim-fdd-chev');
+              if (c) c.textContent = '⌄';
+            });
+            if (willOpen) {
+              loadFontGroup('body');
+              loadFontGroup('head');
+              buildOptions();
+              wrap.classList.add('is-open');
+              chev.textContent = '⌃';
+            }
+          }
+        }
+      }, curNameEl, h('span', { className: 'grim-fdd-meta' }, curKindEl, h('span', { className: 'grim-fdd-chev' }, chev)));
+
+      wrap.append(h('span', { className: 'grim-fdd-lbl' }, labelTxt), trig, listEl);
+      return wrap;
     };
 
     function switchTab(k) {
@@ -15584,8 +15766,11 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       );
 
       const rpUserBar = h('div', { style: 'display:none;font-family:var(--font-code);font-size:8.8px;font-weight:800;padding:2px 7px;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' });
-      const rpUserWc = h('small', { className: 'grim-rp-wc' }, '• 8 words • 39 chars');
-      const rpUserMeta = h('div', { className: 'grim-rp-meta' }, h('span', { className: 'grim-rp-uname' }, 'User'), h('small', {}, '· 7:12 PM'), rpUserWc);
+      const rpUserSep1 = h('span', { className: 'grim-meta-sep', style: 'margin:0 3px !important;' }, '•');
+      const rpUserTime = h('small', { className: 'grim-rp-time' }, '7:12 PM');
+      const rpUserSep2 = h('span', { className: 'grim-meta-sep grim-rp-wc-sep', style: 'margin:0 3px !important;' }, '•');
+      const rpUserWc = h('small', { className: 'grim-rp-wc' }, '8 words • 39 chars');
+      const rpUserMeta = h('div', { className: 'grim-rp-meta grim-rp-zone', title: 'Chạm để đổi tên ở tab Hồ sơ', on: { click: e => { e.stopPropagation(); jumpFn('tab2', 'grim-sec-cast'); } } }, h('span', { className: 'grim-rp-uname' }, 'User'), rpUserSep1, rpUserTime, rpUserSep2, rpUserWc);
       const rpUser = h('div', { className: 'grim-rp-card grim-rp-zone', title: 'Chạm chỉnh màu Khung tin User', on: { click: e => { e.stopPropagation(); openComponentColorPicker(CFG.skin === 'grimoire' ? 'text' : 'userBg'); } } },
         rpUserBar, rpUserMeta,
         h('div', {},
@@ -15595,8 +15780,11 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       );
 
       const rpModelBar = h('div', { style: 'display:none;font-family:var(--font-code);font-size:8.8px;font-weight:800;padding:2px 7px;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' });
-      const rpModelWc = h('small', { className: 'grim-rp-wc' }, '• 128 words • 640 chars');
-      const rpModelMeta = h('div', { className: 'grim-rp-meta' }, h('span', { className: 'grim-rp-aname' }, 'Model'), h('small', {}, '· 7:13 PM'), rpModelWc);
+      const rpModelSep1 = h('span', { className: 'grim-meta-sep', style: 'margin:0 3px !important;' }, '•');
+      const rpModelTime = h('small', { className: 'grim-rp-time' }, '7:13 PM');
+      const rpModelSep2 = h('span', { className: 'grim-meta-sep grim-rp-wc-sep', style: 'margin:0 3px !important;' }, '•');
+      const rpModelWc = h('small', { className: 'grim-rp-wc' }, '128 words • 640 chars');
+      const rpModelMeta = h('div', { className: 'grim-rp-meta grim-rp-zone', title: 'Chạm để đổi tên ở tab Hồ sơ', on: { click: e => { e.stopPropagation(); jumpFn('tab2', 'grim-sec-cast'); } } }, h('span', { className: 'grim-rp-aname' }, 'Model'), rpModelSep1, rpModelTime, rpModelSep2, rpModelWc);
       const rpModelFoot = h('div', { style: 'display:none;font-family:var(--font-code);font-size:8.2px;opacity:0.75;margin-top:4px;padding-top:3px;border-top:1px dashed currentColor;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' });
       const rpModel = h('div', { className: 'grim-rp-card grim-rp-zone', title: 'Chạm chỉnh màu Khung phản hồi AI', on: { click: e => { e.stopPropagation(); openComponentColorPicker(CFG.skin === 'grimoire' ? 'text' : 'aiBg'); } } },
         rpModelBar, rpModelMeta,
@@ -15705,11 +15893,17 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
         rpModelMeta.querySelector('.grim-rp-aname').textContent = getFormattedRoleText(false);
         const showWcPrev = CFG.turnWordCount !== false;
         const sepPrev = (CFG.turnMetaSep || '•').trim() || '•';
+        rpUserSep1.textContent = sepPrev;
+        rpModelSep1.textContent = sepPrev;
+        rpUserSep2.textContent = sepPrev;
+        rpModelSep2.textContent = sepPrev;
+        rpUserSep2.style.display = showWcPrev ? 'inline-flex' : 'none';
+        rpModelSep2.style.display = showWcPrev ? 'inline-flex' : 'none';
         rpUserWc.style.display = showWcPrev ? 'inline' : 'none';
         rpModelWc.style.display = showWcPrev ? 'inline' : 'none';
         if (showWcPrev) {
-          rpUserWc.textContent = `${sepPrev} ${formatTurnWordCountText(8, 39)}`;
-          rpModelWc.textContent = `${sepPrev} ${formatTurnWordCountText(128, 640)}`;
+          rpUserWc.textContent = formatTurnWordCountText(8, 39);
+          rpModelWc.textContent = formatTurnWordCountText(128, 640);
         }
         rpUserMeta.style.display = 'flex';
         rpModelMeta.style.display = 'flex';
@@ -15875,16 +16069,26 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     };
 
     const syncCachedPreviewNames = () => {
-      const pane = tabCache.get('tab1');
-      if (!pane) return;
-      const uName = getRoleDisplayName(true);
-      const aName = getRoleDisplayName(false);
-      pane.querySelectorAll('.grim-rp-uname').forEach(el => {
-        if (el.textContent !== uName) el.textContent = uName;
-      });
-      pane.querySelectorAll('.grim-rp-aname').forEach(el => {
-        if (el.textContent !== aName) el.textContent = aName;
-      });
+      const p1 = tabCache.get('tab1');
+      const p3 = tabCache.get('tab3');
+      const uName = getFormattedRoleText(true);
+      const aName = getFormattedRoleText(false);
+      const showWc = CFG.turnWordCount !== false;
+      const sepPrev = (CFG.turnMetaSep || '•').trim() || '•';
+      if (p1) {
+        p1.querySelectorAll('.grim-rp-uname').forEach(el => { if (el.textContent !== uName) el.textContent = uName; });
+        p1.querySelectorAll('.grim-rp-aname').forEach(el => { if (el.textContent !== aName) el.textContent = aName; });
+        p1.querySelectorAll('.grim-meta-sep').forEach(el => { if (el.textContent !== sepPrev) el.textContent = sepPrev; });
+        p1.querySelectorAll('.grim-rp-wc-sep').forEach(el => { el.style.display = showWc ? 'inline-flex' : 'none'; });
+        const wcs = p1.querySelectorAll('.grim-rp-wc');
+        if (wcs[0]) { wcs[0].style.display = showWc ? 'inline' : 'none'; wcs[0].textContent = formatTurnWordCountText(8, 39); }
+        if (wcs[1]) { wcs[1].style.display = showWc ? 'inline' : 'none'; wcs[1].textContent = formatTurnWordCountText(128, 640); }
+      }
+      if (p3) {
+        p3.querySelectorAll('.grim-role-txt').forEach(el => { if (el.textContent !== aName) el.textContent = aName; });
+        p3.querySelectorAll('.grim-meta-sep').forEach(el => { if (el.textContent !== sepPrev) el.textContent = sepPrev; });
+        p3.querySelectorAll('.grim-turn-wc').forEach(el => { el.textContent = formatTurnWordCountText(1550, 6993); });
+      }
     };
     window.__grimSyncPreviewNames = syncCachedPreviewNames;
 
@@ -15903,7 +16107,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       });
       const existingPane = tabCache.get(activeTab);
       if (existingPane && existingPane.isConnected) {
-        if (activeTab === 'tab1') syncCachedPreviewNames();
+        if (activeTab === 'tab1' || activeTab === 'tab3') syncCachedPreviewNames();
         return;
       }
 
@@ -16715,7 +16919,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
                       h('button', {
                         className: 'grim-btn' + ((CFG.turnMetaSep || '•') === sp ? ' on' : ''), type: 'button',
                         style: 'padding:4px 2px;font-size:10.5px;', textContent: sp,
-                        on: { click: () => { CFG.turnMetaSep = sp; saveCfg(); syncTurnWordCounts(true); if (typeof window.__grimSyncPreviewNames === 'function') window.__grimSyncPreviewNames(); renderPage(true); } }
+                        on: { click: () => { CFG.turnMetaSep = sp; saveCfg(); refreshAll(); syncVisibleAuthorLabels(true); syncTurnWordCounts(true); if (typeof window.__grimSyncPreviewNames === 'function') window.__grimSyncPreviewNames(); renderPage(true); } }
                       })
                     )
                   )
@@ -16734,9 +16938,18 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
                 ),
                 pfxInp
               ),
-              h('button', {
-                className: 'grim-btn on', type: 'button', style: 'width:100%;font-size:10.5px;',
-                textContent: '🎨 Chỉnh màu chữ & kiểu dấu ấn Tên / Đếm từ (Chữ & Thoại) →',
+              h('div', { style: `padding-top:6px;border-top:1px dashed ${bookLine};margin-bottom:7px;` },
+                makeRoleFontDropdown('Font chữ tên User / AI (mặc định Google AI):')
+              ),
+              h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:5px;' },
+                h('button', {
+                  className: 'grim-btn', type: 'button', style: 'font-size:10.2px;padding:6px 5px;',
+                  textContent: '🪪 Đổi tên & Avatar (Hồ sơ) →',
+                  on: { click: jumpToProfileCast }
+                }),
+                h('button', {
+                  className: 'grim-btn on', type: 'button', style: 'font-size:10.2px;padding:6px 5px;',
+                  textContent: '🎨 Màu & dấu ấn (Chữ & Thoại) →',
                 on: {
                   click: () => {
                     window.__grimNextPartTab = 'role';
@@ -16748,6 +16961,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
                   }
                 }
               })
+              )
             ];
           }, false)
         );
@@ -17262,10 +17476,12 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
         };
 
         const previewBox = h('div', { className: 'grim-preview' },
-          h('div', { style: 'display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:11.5px;margin:0 0 6px 0;opacity:0.92;' },
+          h('div', { style: 'display:flex;align-items:center;flex-wrap:wrap;gap:0;font-size:11.5px;margin:0 0 6px 0;opacity:0.95;' },
             h('span', { className: 'grim-role-txt' }, getFormattedRoleText(false)),
-            h('span', { style: 'opacity:0.65;' }, `${(CFG.turnMetaSep || '•').trim() || '•'} 3:39 PM`),
-            h('span', { className: 'grim-turn-wc', 'data-sep': (CFG.turnMetaSep || '•').trim() || '•' }, formatTurnWordCountText(1550, 6993))
+            h('span', { className: 'grim-meta-sep' }, (CFG.turnMetaSep || '•').trim() || '•'),
+            h('span', { className: 'grim-time-prev' }, '3:39 PM'),
+            h('span', { className: 'grim-meta-sep' }, (CFG.turnMetaSep || '•').trim() || '•'),
+            h('span', { className: 'grim-turn-wc' }, formatTurnWordCountText(1550, 6993))
           ),
           h('h4', { style: `margin:0 0 6px 0;font-family:var(--font-display);color:${P.boldCol};` }, 'Chương I · Dưới Ánh Trăng Bạc'),
           h('p', { style: 'margin:0 0 6px 0;' },
@@ -17295,6 +17511,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
           makeFontDropdown('body', 'Nội dung (body)', 'bodyFont'),
           makeFontDropdown('head', 'Tiêu đề (heading)', 'headFont'),
           makeFontDropdown('code', 'Ô Code & Nút nhỏ (code)', 'codeFont'),
+          makeRoleFontDropdown('Tên User / AI (mặc định Google AI)'),
           h('div', { style: 'margin-top:8px;' },
             makeStepperRow('Cỡ chữ:', () => CFG.fontSize, v => { CFG.fontSize = v; applyLiveCssVarsOnly(); saveCfg(); }, 11, 22, 0.5, v => v + 'px', { onLive: v => { CFG.fontSize = v; applyLiveCssVarsOnly(); }, onCommit: () => { saveCfg(true); scheduleRefreshAll(120); } }),
             makeStepperRow('Cỡ chữ ô Code:', () => Math.round((typeof CFG.codeFontScale === 'number' ? CFG.codeFontScale : 0.80) * 100), v => { CFG.codeFontScale = clamp(v / 100, 0.65, 1); applyLiveCssVarsOnly(); saveCfg(); }, 65, 100, 5, v => `${v}% (${Math.round(CFG.fontSize * v / 10) / 10}px)`, { onLive: v => { CFG.codeFontScale = clamp(v / 100, 0.65, 1); applyLiveCssVarsOnly(); }, onCommit: () => { saveCfg(true); scheduleRefreshAll(120); } }),
@@ -17445,19 +17662,24 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
                     on: { click: () => { CFG.rolePrefix = pf; saveCfg(); syncVisibleAuthorLabels(true); if (typeof window.__grimSyncPreviewNames === 'function') window.__grimSyncPreviewNames(); renderPartEditor(); } }
                   }))
                 )
-              )
+              ),
+              h('button', {
+                className: 'grim-btn', type: 'button', style: 'width:100%;font-size:10.5px;margin-top:2px;',
+                textContent: '🪪 Đổi tên User / AI (Mở tab Hồ sơ) →',
+                on: { click: jumpToProfileCast }
+              })
             );
           }
 
           if (isMeta) {
             partBody.append(
               h('div', {},
-                h('div', { className: 'grim-fdd-lbl' }, 'Dấu phân cách (giờ · từ · chữ):'),
+                h('div', { className: 'grim-fdd-lbl' }, 'Dấu phân cách (đồng bộ Thời gian · Từ · Chữ):'),
                 h('div', { style: 'display:grid;grid-template-columns:repeat(5,1fr);gap:4px;' },
                   ['•', '·', '✦', '|', '—'].map(sp => h('button', {
                     className: 'grim-btn' + ((CFG.turnMetaSep || '•') === sp ? ' on' : ''), type: 'button', style: 'padding:4px 2px;font-size:10.5px;',
                     textContent: sp,
-                    on: { click: () => { CFG.turnMetaSep = sp; saveCfg(); syncTurnWordCounts(true); if (typeof window.__grimSyncPreviewNames === 'function') window.__grimSyncPreviewNames(); renderPartEditor(); } }
+                    on: { click: () => { CFG.turnMetaSep = sp; saveCfg(); refreshAll(); syncVisibleAuthorLabels(true); syncTurnWordCounts(true); if (typeof window.__grimSyncPreviewNames === 'function') window.__grimSyncPreviewNames(); renderPartEditor(); } }
                   }))
                 )
               )
@@ -17465,7 +17687,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
           }
         };
 
-        [['quote', 'Lời thoại "..."'], ['bold', 'Chữ đậm **'], ['em', 'Chữ nghiêng *'], ['role', 'Tên User / AI'], ['meta', 'Đếm từ & chữ']].forEach(([pk, plbl]) => {
+        [['quote', 'Lời thoại "..."'], ['bold', 'Chữ đậm **'], ['em', 'Chữ nghiêng *'], ['role', 'Tên User / AI'], ['meta', 'Giờ & Đếm từ']].forEach(([pk, plbl]) => {
           partTabs[pk] = h('button', {
             className: 'grim-btn' + (pk === activePartTab ? ' on' : ''), type: 'button', style: 'padding:4px 5px;font-size:10.2px;',
             textContent: plbl,
@@ -17497,7 +17719,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
                   click: () => {
                     CFG.emphStyle = 'simple';
                     CFG.customText = ''; CFG.customBold = ''; CFG.customCode = ''; CFG.customQuote = ''; CFG.customEm = ''; CFG.customMdBorder = '';
-                    CFG.customRoleColor = ''; CFG.customMetaColor = ''; CFG.rolePrefix = '';
+                    CFG.customRoleColor = ''; CFG.customMetaColor = ''; CFG.rolePrefix = ''; CFG.roleFont = 'native';
                     ['text', 'heading', 'inlineCode'].forEach(k => { CFG.compColors[k] = ''; });
                     CFG.partStyle = JSON.parse(JSON.stringify(DEFAULT_CFG.partStyle));
                     saveCfg(); refreshAll(); renderPage();
