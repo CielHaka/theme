@@ -2,10 +2,10 @@
 // @name         🎨 Cat Painting (Trang Trí & Đọc Truyện · 4-in-1)
 // @author       @Mèo-xù
 // @namespace    https://github.com/CielHaka/theme
-// @version      1.5.12
+// @version      1.5.13
 // @updateURL    https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
 // @downloadURL  https://raw.githubusercontent.com/CielHaka/theme/main/cat-painting.user.js
-// @description  Cat Painting v1.5.12 — Sửa triệt để lỗi bấm PiP lần 1 mở nhầm Mini-Player (đợi sẵn metadata/khung hình để mở PiP hệ thống ngay lần chạm đầu), Loại bỏ hoàn toàn khựng/giật màn hình khi và sau khi bật PiP (captureStream(0) đẩy khung theo nhu cầu, tự hủy luồng video khi tắt PiP, bỏ reflow & quét DOM thừa trên chat dài). (by @Mèo-xù)
+// @description  Cat Painting v1.5.13 — Sửa dứt điểm lỗi cửa sổ PiP bị đen/mất hình từ lần mở thứ 2 trở đi (bỏ captureStream(0) bị lỗi SurfaceView trên Android/Chrome, dùng captureStream(2) siêu nhẹ + tạo mới canvas sạch mỗi lần mở + chống race-condition khi đóng/mở nhanh), giữ nguyên độ mượt không khựng v1.5.12 và nhận diện chuẩn trạng thái Đang suy nghĩ. (by @Mèo-xù)
 // @match        https://aistudio.google.com/*
 // @run-at       document-end
 // @noframes
@@ -30,7 +30,7 @@
   const LS_CFG = 'grimoireVN_cfg_v20';
   const LS_AV = 'picoY2K_av_v20';
   const LS_BG = 'grimoireVN_bg_v10';
-  const APP_VER = '1.5.12';
+  const APP_VER = '1.5.13';
   const GRIM_AUTHOR = '@Mèo-xù';
 
   // ==================== 0. BỘ ĐO HIỆU NĂNG DEV ẨN (window.__grimPerf) ====================
@@ -11739,7 +11739,7 @@
     if (_pipStatsCache.el === lastModel && (_pipStatsCache.rawLen === rawLen || (now - _pipStatsCache.ts) < 900)) {
       return { mm, ss, liveWords: _pipStatsCache.liveWords, isThinkingOnly: _pipStatsCache.isThinkingOnly };
     }
-    const hasThought = !!lastModel.querySelector('ms-thought-chunk, ms-thinking-chunk, ms-collapsible-thought-chunk');
+    const hasThought = !!(lastModel.classList.contains('thought-activity-host') || lastModel.querySelector('ms-thought-chunk, ms-thinking-chunk, ms-collapsible-thought-chunk, .natural-trace, ms-agent-activity-steps'));
     const chunks = lastModel.querySelectorAll('ms-text-chunk, ms-cmark-node');
     let txt = '';
     for (let i = 0; i < chunks.length; i++) {
@@ -11980,6 +11980,7 @@
   let pipPlayPromise = null;
   let pipReadyPromise = null;
   let pipManualCapture = false;
+  let pipTeardownTimer = 0;
 
   function isWebkitPiPVideo(v) {
     return !!(v && typeof v.webkitSetPresentationMode === 'function' &&
@@ -12028,15 +12029,25 @@
     _pipIdleTick = 0;
   }
 
-  // Giải phóng hoàn toàn luồng video & bộ mã hóa GPU sau khi đóng PiP để trả lại độ mượt 100% như vừa tải lại trang
+  function cancelScheduledPiPTeardown() {
+    if (pipTeardownTimer) {
+      clearTimeout(pipTeardownTimer);
+      pipTeardownTimer = 0;
+    }
+  }
+
+  // Giải phóng hoàn toàn luồng video, canvas & bộ mã hóa GPU sau khi đóng PiP (tránh lỗi tái sử dụng canvas cũ bị đen màn hình trên Chromium)
   function teardownPiPStream(forceRemove = false) {
+    cancelScheduledPiPTeardown();
     stopPiPLoop();
     clearInterval(pipWarmTimer);
     pipWarmTimer = 0;
     if (!pipVideo) {
+      pipCanvas = null;
       pipPrimed = false;
       pipPlayPromise = null;
       pipReadyPromise = null;
+      pipManualCapture = false;
       return;
     }
     const keepForWebkit = !forceRemove && isWebkitPiPVideo(pipVideo) && typeof pipVideo.requestPictureInPicture !== 'function';
@@ -12054,13 +12065,14 @@
     } catch (e) {}
     try { if (pipVideo.parentNode) pipVideo.remove(); } catch (e) {}
     pipVideo = null;
+    pipCanvas = null;
     pipPrimed = false;
     pipPlayPromise = null;
     pipReadyPromise = null;
     pipManualCapture = false;
   }
 
-  function attachPiPStream(preferManual = true) {
+  function attachPiPStream() {
     if (!pipCanvas || !pipVideo || typeof pipCanvas.captureStream !== 'function') return;
     try {
       const oldSt = pipVideo.srcObject;
@@ -12069,25 +12081,11 @@
       }
     } catch (e) {}
     pipManualCapture = false;
-    const supportsReqFrame = typeof window.CanvasCaptureMediaStreamTrack === 'function' &&
-      typeof window.CanvasCaptureMediaStreamTrack.prototype.requestFrame === 'function';
-    const isSafariWk = isWebkitPiPVideo(pipVideo) && typeof pipVideo.requestPictureInPicture !== 'function';
+    // Dùng 2 FPS cố định (nhẹ hơn 7.5x so với 15 FPS, không tốn GPU khi tắt vì teardownPiPStream hủy hẳn luồng)
+    // Tránh hoàn toàn lỗi đen hình của captureStream(0) khi Android PiP SurfaceView gắn lại hoặc mở lại lần 2+
     let stream = null;
-    if (preferManual && supportsReqFrame && !isSafariWk) {
-      // captureStream(0): 0 FPS tự động — chỉ mã hóa đúng 1 khung khi gọi track.requestFrame(), KHÔNG tốn GPU khi cuộn!
-      try {
-        stream = pipCanvas.captureStream(0);
-        const tr = stream && stream.getVideoTracks && stream.getVideoTracks()[0];
-        if (tr && typeof tr.requestFrame === 'function') {
-          pipManualCapture = true;
-        }
-      } catch (e) { stream = null; }
-    }
-    if (!stream) {
-      // Fallback siêu nhẹ 2 FPS (giảm 7.5x tải GPU so với 15 FPS) cho Safari/trình duyệt không hỗ trợ captureStream(0)
-      try { stream = pipCanvas.captureStream(2); }
-      catch (err) { stream = pipCanvas.captureStream(); }
-    }
+    try { stream = pipCanvas.captureStream(2); }
+    catch (err) { stream = pipCanvas.captureStream(); }
     pipVideo.srcObject = stream;
   }
 
@@ -12115,32 +12113,43 @@
 
   function primePiP() {
     if (!document.body) return;
-    if (pipPrimed && pipVideo && pipVideo.isConnected) {
-      try {
-        if (!pipVideo.srcObject) attachPiPStream(true);
-        drawPiPFrame();
-        if (pipVideo.paused && !isPiPActive()) {
-          pipPlayPromise = pipVideo.play();
-          if (pipPlayPromise && pipPlayPromise.catch) pipPlayPromise.catch(() => {});
-        }
-        if (pipVideo.readyState < 1 && !pipReadyPromise) {
-          pipReadyPromise = buildPiPReadyPromise(pipVideo);
-        }
-      } catch (e) {}
-      return;
+    cancelScheduledPiPTeardown();
+    if (pipPrimed && pipVideo && pipVideo.isConnected && pipCanvas) {
+      const curSt = pipVideo.srcObject;
+      const liveTrack = curSt && typeof curSt.getVideoTracks === 'function'
+        ? curSt.getVideoTracks().find(tr => tr && tr.readyState === 'live')
+        : null;
+      if (liveTrack) {
+        try {
+          drawPiPFrame();
+          if (pipVideo.paused && !isPiPActive()) {
+            pipPlayPromise = pipVideo.play();
+            if (pipPlayPromise && pipPlayPromise.catch) pipPlayPromise.catch(() => {});
+          }
+          if (pipVideo.readyState < 1 && !pipReadyPromise) {
+            pipReadyPromise = buildPiPReadyPromise(pipVideo);
+          }
+        } catch (e) {}
+        return;
+      }
+      // Track đã bị dừng/mất -> hủy sạch để tạo cặp canvas + video mới 100%, không bao giờ tái sử dụng track chết
+      teardownPiPStream(true);
     }
     pipPrimed = true;
     try {
-      if (!pipCanvas) pipCanvas = document.createElement('canvas');
+      // Luôn tạo canvas mới tinh mỗi lần mở PiP để tránh lỗi đen hình khi gọi captureStream lần 2 trên cùng canvas
+      pipCanvas = document.createElement('canvas');
       const initD = getPiPDims();
       const sc = initD.scale || 1;
       pipCanvas.width = Math.round(initD.w * sc);
       pipCanvas.height = Math.round(initD.h * sc);
-      // Thẻ video ẩn gọn, không ép lớp nền lớn trên GPU; sẽ tự gỡ sạch khi tắt PiP
+      // Vẽ sẵn khung hình đầu tiên TRƯỚC khi gọi captureStream để track nhận ngay pixel hợp lệ (không bị khung đen đầu)
+      drawPiPToCanvas(pipCanvas);
+      // Dùng 16×8px opacity 0.01 z-index 1 (không bị Chromium loại paint do z-index:-1/opacity:0.001), tự gỡ khỏi DOM khi tắt PiP
       pipVideo = h('video', {
         muted: true, playsinline: true, autoplay: true, width: pipCanvas.width, height: pipCanvas.height, 'data-pico': '1',
         'x-webkit-airplay': 'deny',
-        style: 'position:fixed;right:0;bottom:0;width:2px;height:2px;opacity:0.001;pointer-events:none;z-index:-1;'
+        style: `position:fixed;right:2px;bottom:2px;width:16px;height:${Math.max(8, Math.round(16 * initD.h / initD.w))}px;opacity:0.01;pointer-events:none;z-index:1;`
       });
       pipVideo.muted = true;
       pipVideo.defaultMuted = true;
@@ -12152,7 +12161,7 @@
       pipVideo.setAttribute('playsinline', '');
       pipVideo.setAttribute('webkit-playsinline', '');
       pipVideo.setAttribute('autoplay', '');
-      attachPiPStream(true);
+      attachPiPStream();
       document.body.append(pipVideo);
       pipReadyPromise = buildPiPReadyPromise(pipVideo);
       drawPiPFrame();
@@ -12166,7 +12175,7 @@
           pipPlayPromise = pipVideo.play();
           if (pipPlayPromise && pipPlayPromise.catch) pipPlayPromise.catch(() => {});
         }
-      }, 50);
+      }, 60);
 
       // Chỉ bật nhịp giữ nóng nhẹ (4s) trên iOS WebKit; Android Chrome & PC KHÔNG chạy timer nền khi PiP đang tắt
       clearInterval(pipWarmTimer);
@@ -12184,15 +12193,20 @@
       const onChange = () => {
         pipBusy = false;
         if (isPiPActive()) {
+          cancelScheduledPiPTeardown();
           pipOpenedAt = Date.now();
           pipLeftChat = false;
           setPipUserWanted(true);
           hidePipRecoverPill();
           if (typeof closeEdgePiP === 'function' && isEdgePiPActive()) closeEdgePiP();
+          if (pipVideo && pipVideo.paused) pipVideo.play().catch(() => {});
+          // Đẩy khung ngay lập tức + sau khi Android PiP SurfaceView hoàn tất hoạt ảnh gắn cửa sổ (~160ms & ~420ms)
           drawPiPFrame();
+          requestAnimationFrame(() => { if (isPiPActive()) drawPiPFrame(); });
+          setTimeout(() => { if (isPiPActive()) { if (pipVideo && pipVideo.paused) pipVideo.play().catch(() => {}); drawPiPFrame(); } }, 160);
+          setTimeout(() => { if (isPiPActive()) drawPiPFrame(); }, 420);
           startPiPLoop();
           if (isModelGenerating() || _wasRunning) startBgKeepAlive();
-          if (pipVideo && pipVideo.paused) pipVideo.play().catch(() => {});
         } else {
           stopPiPLoop();
           if (!isModelGenerating() && !_wasRunning) {
@@ -12209,10 +12223,12 @@
           } else if (CFG.pipAutoCloseOnReturn === false && !document.hidden && pipLeftChat && pipUserWanted && !isEdgePiPActive()) {
             setTimeout(() => { if (!isPiPActive() && !isEdgePiPActive() && pipUserWanted) showPipRecoverPill(); }, 350);
           }
-          // Đóng PiP xong -> dọn sạch luồng video & track GPU sau 120ms để cuộn mượt ngay lập tức như vừa tải trang
-          setTimeout(() => {
+          // Đóng PiP xong -> dọn sạch luồng video & canvas sau 150ms (có thể hủy nếu người dùng vừa bấm mở lại ngay)
+          cancelScheduledPiPTeardown();
+          pipTeardownTimer = setTimeout(() => {
+            pipTeardownTimer = 0;
             if (!isPiPActive() && !pipBusy) teardownPiPStream(false);
-          }, 120);
+          }, 150);
         }
         updateHubTileStates();
         if (typeof syncPipSideDock === 'function') syncPipSideDock();
@@ -12264,19 +12280,15 @@
         }
       });
 
-      // Nếu thiết bị/WebView lạ không nạp metadata với captureStream(0) sau 320ms -> tự hạ về captureStream(2) ngay trong cùng thao tác chạm
       const fallbackTm = setTimeout(() => {
         if (settled || !pipVideo) return;
+        drawPiPFrame();
         if (pipVideo.readyState >= 1) { done(true); return; }
-        if (pipManualCapture) {
-          attachPiPStream(false);
-          drawPiPFrame();
+        if (pipVideo.paused) {
           pipPlayPromise = pipVideo.play();
           if (pipPlayPromise && pipPlayPromise.catch) pipPlayPromise.catch(() => {});
-        } else {
-          drawPiPFrame();
         }
-      }, 320);
+      }, 260);
 
       const hardTm = setTimeout(() => {
         done(!!(pipVideo && pipVideo.readyState >= 1));
@@ -12355,6 +12367,7 @@
         return;
       }
 
+      cancelScheduledPiPTeardown();
       primePiP();
       if (!pipVideo) { openEdgePiP(); return; }
       setPipUserWanted(true);
@@ -12382,7 +12395,7 @@
         }).catch(err => {
           const isMetaRace = err && (err.name === 'InvalidStateError' || /metadata|ready/i.test(String(err.message || '')));
           if (canRetry && isMetaRace && pipVideo && pipVideo.isConnected) {
-            if (pipManualCapture && pipVideo.readyState < 1) attachPiPStream(false);
+            if (pipVideo.readyState < 1) attachPiPStream();
             drawPiPFrame();
             if (pipVideo.paused) pipVideo.play().catch(() => {});
             setTimeout(() => enterStdPiP(false), 160);
